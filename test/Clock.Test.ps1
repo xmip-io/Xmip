@@ -48,7 +48,7 @@ BeforeAll {
     # TLS connection's deadline was set at one reading, tls::bounded's
     # deadline, on 2026-12-06). A ratchet: lower it as the decisions move
     # (ADR-0068, amendments 2026-11-15 and 2026-11-16); never raise it.
-    [int] $script:MonotonicCeiling = 93
+    [int] $script:MonotonicCeiling = 88
 
     # The files whose decisions read the Clock handed in (ADR-0068,
     # amendments 2026-11-15, 2026-11-16 and 2026-11-17): none reads std's
@@ -85,7 +85,6 @@ BeforeAll {
         'module/platform/runtime/src/held_work.rs'
         'module/platform/runtime/src/queue_watch.rs'
         'module/platform/runtime/src/send_step.rs'
-        'module/platform/runtime/src/send_step/behind.rs'
         'module/platform/runtime/src/send_step/dispatch.rs'
         'module/platform/runtime/src/send_step/due.rs'
         'module/platform/runtime/src/send_step/figures.rs'

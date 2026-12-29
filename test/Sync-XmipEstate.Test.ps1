@@ -810,24 +810,26 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
         [string] $script:Estate = Join-Path -Path $TestDrive -ChildPath 'converted'
         [string] $source = 'git = "https://github.com/xmip-io/xmip-core-'
         [hashtable] $files = @{
-            'Cargo.toml'                     = @(
+            'Cargo.toml'                         = @(
                 '[workspace]', 'members = [', ']', '', '[package]', 'name = "xmip"', '',
                 '[dependencies]'
                 ('a = { package = "xmip-core-a", ' + $source + 'a", branch = "main", ' +
                 'default-features = false, features = ["x"] }')
-                'serde = "1"', '', '# The estate crates, patched.'
+                'serde = "1"', '', '# A registry crate, replaced.', '[patch.crates-io]'
+                'url = { path = "module/foundation/a/url" }', '', '# The estate crates, patched.'
                 '[patch."https://github.com/xmip-io/xmip-core-a"]'
                 'xmip-core-a = { path = "module/foundation/a" }'
                 '[patch."https://github.com/xmip-io/xmip-core-b"]'
                 'xmip-core-b = { path = "module/foundation/b" }'
             )
-            'module/foundation/a/Cargo.toml' = @('[package]', 'name = "xmip-core-a"')
-            'module/foundation/b/Cargo.toml' = @(
+            'module/foundation/a/Cargo.toml'     = @('[package]', 'name = "xmip-core-a"')
+            'module/foundation/a/url/Cargo.toml' = @('[package]', 'name = "url"')
+            'module/foundation/b/Cargo.toml'     = @(
                 '[package]', 'name = "xmip-core-b"', '', '[dependencies]'
                 ('a = { package = "xmip-core-a", ' + $source + 'a", branch = "main", ' +
                 'optional = true }  # kept')
             )
-            'module/foundation/c/Cargo.toml' = @(
+            'module/foundation/c/Cargo.toml'     = @(
                 '[package]', 'name = "xmip-core-c"', '', '[dependencies]'
                 ('xmip-core-b = { ' + $source + 'b", branch = "main" }'), '',
                 '[dev-dependencies]'
@@ -854,7 +856,7 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
         }
     }
 
-    It 'writes the root''s members and one entry a key, at its folder, and no [patch]' {
+    It 'writes the root''s members and one entry a key, at its folder, and patches none of them' {
         [string[]] $root = @(& $script:Read 'Cargo.toml')
 
         $root | Should-ContainCollection '    "module/foundation/c",'
@@ -864,7 +866,15 @@ Describe 'Update-XmipWorkspace turns an estate crate named by its git URL into t
         [string] $off = 'default-features = false'
         $root | Should-ContainCollection "a = { workspace = true, $off, features = [`"x`"] }"
         $root | Should-ContainCollection 'serde = "1"'
-        ($root -join "`n") | Should-NotMatchString '\[patch|patched'
+        ($root -join "`n") | Should-NotMatchString '\[patch\."|patched'
+    }
+
+    It 'keeps the crate that replaces a registry one, a member by its folder' {
+        [string[]] $root = @(& $script:Read 'Cargo.toml')
+
+        $root | Should-ContainCollection '    "module/foundation/a/url",'
+        $root | Should-ContainCollection '[patch.crates-io]'
+        $root | Should-ContainCollection 'url = { path = "module/foundation/a/url" }'
     }
 
     It 'keeps each member''s optional, features, default features and comment' {

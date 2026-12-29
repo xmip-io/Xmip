@@ -76,40 +76,6 @@ function Get-XmipWorkspacePlan {
 }
 
 
-function Get-XmipWorkspaceMember {
-    <#
-        .SYNOPSIS
-            Every member of the workspace, each estate crate on disk but the
-            root's: Name, its package, and Folder, relative and
-            `/`-separated, sorted ordinally. The plan's members without the
-            rest of the plan, for what needs no more.
-    #>
-    [CmdletBinding()]
-    [OutputType([pscustomobject])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Root
-    )
-
-    [List[pscustomobject]] $crates = [List[pscustomobject]]::new()
-
-    foreach ($crate in @(Get-XmipEstateCrate -RepositoryRoot $Root)) {
-        [string] $folder = [IO.Path]::GetRelativePath($Root, $crate.Directory).Replace('\', '/')
-
-        if ($folder -ne '.') {
-            $crates.Add([pscustomobject]@{ Name = $crate.Name; Folder = $folder })
-        }
-    }
-
-    $crates.Sort([Comparison[pscustomobject]] {
-            param([pscustomobject] $Left, [pscustomobject] $Right)
-            [string]::CompareOrdinal($Left.Folder, $Right.Folder)
-        })
-
-    return $crates.ToArray()
-}
-
-
 function Get-XmipWorkspaceMount {
     <#
         .SYNOPSIS

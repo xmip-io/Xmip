@@ -1390,6 +1390,12 @@ book without a bound. Needed: the ticket's flags read and `INVALID`
 refused; the signed date held to a window of the clock; the nonces a
 node holds bounded, the oldest given up first.
 
+*Narrowed 2026-12-28:* a Party's HTTP Basic, password and API key are proven
+against the secret it shares, read at each verification; SMB sends are signed;
+the client certificate, SigV4 and Shared Key were proven before. Left: an opaque
+bearer token, Digest and SCRAM inward, which no transport carries a challenge
+for, and NTLM, Kerberos and OAuth inward, which the service links none of.
+
 ## 36. A green root CI run is not evidence for the composed estate
 
 **At GA:** after GA. A moving user never runs Xmip's root CI or its landing
@@ -1992,178 +1998,6 @@ Both runs verify delivery and the absence of a redundant due read.
 - **The wake 0.02 to 0.05 ms and a send thread 0.03 to 0.05 ms**, under
   the rule; its sequences, 0.18 to 0.28 ms, are the same on one node.
 
-## 47. Debatching recovery after interrupted staging
-
-**At GA:** required. A failed or interrupted batch must leave no orphaned
-child Streams. A retry must distinguish a committed batch from one whose
-worker stopped before publication.
-
-Decided 2026-10-22 and 2026-10-27 (ADR-0031, amendments of both dates;
-ADR-0066, amendment 2026-10-27): debatching runs on receive and in a Xmip
-Work Process, one splitting implementation called from both, a splitting
-unit of the capability `debatch`; batching runs only in a Work Process
-(the owner: *It is not stream friendly.*). A debatch is all or nothing,
-its records in their inbound order, each written as soon as it is
-complete and routed only once every record is split and validated, each
-then a Journey of its own carrying three values that keep the records
-together (drafted `debatch.message`, `debatch.position`, `debatch.count`).
-
-**Built.** The standard Debatch unit recognizes a configured literal
-delimiter. Receive and compiled Work Processes use the same incremental
-splitter and can stage each complete record under its parent in the Ledger.
-On receive, the Location and Port checks run per record. Framing and
-validation failures are collected by position. Private Streams are discarded
-on rejection. A successful publication or Work Process turn releases the
-private markers in its own transaction. A late discard leaves committed
-children intact. The configured record count and record size are required.
-The whole input can exceed the normal ceiling on the large lane when no
-whole-input preparation step is required.
-
-**Built.** Small Debatch inputs can commit children inline. Private Streams
-staged by current writers have a durable directory and an inactivity lease.
-A replacement writer can reclaim them without the old worker. Batch can
-avoid retaining a second list of member Messages. Encoding borrows the
-ordered Sections. A Receive worker releases through its sealed parent
-and leaves later groups to their workers. See the runtime model
-for `batch_persist` and `debatch_persist` in node tuning.
-
-**Open.** Old unindexed private Streams cannot be enumerated. Known
-Debatch parent and Stream IDs allow a verified private child to rejoin
-cleanup on retry or explicit reindexing. Unknown IDs and Streams without
-proof of private ownership remain outside automatic recovery. A stalled
-worker that makes no progress for five minutes can lose its private children.
-The runtime checks estimated metadata against a shared budget, which bounds
-admission but does not measure allocator or database overhead. A retry of the same
-publication preserves identifiers. Receive now records a stable source key
-with publication or sealing, including across restart. Anonymous retries
-remain indistinguishable. Indexed receipts have a configurable capacity
-and optional replay window. Older unindexed receipts remain protected
-outside that limit. At capacity, new identified inputs retry until
-headroom or eligible expiry. Storage reclaims interrupted private originals
-and contract-conversion outputs in pages. The original and published
-payload survive, as do complete authorized originals refused at Message
-creation. Message-level identification can require staging the entire
-Stream before admission. See
-“Redelivery after a lost Receive acknowledgement” in the runtime model.
-Persisted Receive debatching now prepares
-children separately and releases sealed groups in pages. Queue readers
-can see a prefix during release. Work Process Batch membership, Section
-metadata and legacy transfers can still grow with record count. The Message
-reader validates Section descriptors in place and resolves them in order.
-The encoded record and final Section list still occupy memory together.
-Combine and the Ledger reader now share their completed Batch vectors
-without copying the Section array into another allocation. A waiting
-Instance still transfers the complete checkpoint on each turn. The sole
-compiled Batch can now keep previous IDs encoded until Combine. Total
-checkpoint traffic still grows quadratically across a long series of
-single arrivals. The writer now borrows the earlier checkpoint during
-its version check and uses those fields to update the index. A
-Work Process Debatch still holds staged descriptors, encoded records and queue
-entries for one atomic turn. Inline children now go directly into the final
-write one at a time. Automatic Batch caches reserve their estimated cost
-against the shared Debatch allowance. Explicit in-memory Batch caching and
-the assembled output Section list remain outside that reservation.
-Storage consumes input chunks and Message records one by one while the
-atomic write still holds all staged rows. Compiled Debatch releases each live child and
-its Journeys after preparing their records. Pickup totals grow with the
-number of subscriptions. Loaded units still exchange child arrival and
-publish lists. The loop guard now
-counts the Debatch call once for its ordered output. Persisted Receive uses
-a separate paged path. The writer releases non-cacheable records as it
-seals them. The writer now drops decision lookups before encryption
-and enforces the cache allowance as rows arrive. Large encrypted writes
-use a reusable page inside one SQLite transaction or one native RocksDB
-WriteBatch. The staged rows, index entries and native RocksDB batch still
-scale with the atomic decision. A single record can exceed a page target.
-Engines implementing only the slice API collect pages for compatibility.
-Replicated writes within the replay allowance keep a packed copy.
-
-A Linux probe on Pluto (2026-12-21) wrote one atomic group of 65,536-byte
-records through Copied with a 1,048,576-byte replay allowance. It sampled
-process peak resident memory immediately before and after the write,
-with all input already resident. Every record was read back and checked.
-These are individual measurements, including native engine allocations.
-They exclude the input and do not measure a whole Work Process.
-
-| Records | Input (MB) | SQLite extra peak (MB) | RocksDB extra peak (MB) |
-| ---: | ---: | ---: | ---: |
-| 256 | 16.8 | 6.3 | 35.3 |
-| 2,048 | 134.2 | 6.3 | 270.7 |
-| 8,192 | 536.9 | 7.0 | 1,078.6 |
-
-**Native RocksDB investigation, 2026-12-21.** Pluto reproduced the peak
-with RocksDB 11.8.1 alone, reusing one synthetic value. The native batch
-held 537,411,596 bytes before submission. The program's RSS rose by 537.6 MB
-during assembly and peak RSS rose another 540.9 MB during the write.
-The [memtable insertion code](https://github.com/facebook/rocksdb/blob/v11.8.1/db/memtable.cc#L1060-L1090)
-allocates and copies entries while the batch still exists. These
-measurements include allocator and engine overhead. Preallocating the
-batch, reducing the write buffer, deferring sync and a disposable control
-without the WAL each left the extra peak above 1,076 MB.
-
-A second native test compared plain WriteBatch with TransactionDB
-[WriteUnprepared](https://github.com/meta/rocksdb/wiki/WriteUnprepared-Transactions).
-Three alternating runs per method used fresh databases, 8,192 distinct
-32-byte keys, 65,565-byte values, compression off, a 67,108,864-byte
-write buffer and one explicit WAL sync after commit. The unprepared
-transaction flushed at 1,048,576 bytes. Timing covered insertion through
-sync, excluding database open and readback. Every value matched before
-and after reopening. These are native engine results only.
-
-| Method | Median extra peak RSS | Median elapsed | Range |
-| --- | ---: | ---: | ---: |
-| WriteBatch | 1,079.6 MB | 1,042 ms | 1,034–1,081 ms |
-| WriteUnprepared | 209.9 MB | 835 ms | 835–841 ms |
-
-TransactionDB started about 67 MB higher. A smaller 4,194,304-byte
-write buffer kept the extra peak near 64 MB for 16,384 records, but
-writes stalled. For 2,048 records its median was 2,049 ms versus 217 ms
-at the larger buffer. Separate checks saw no uncommitted keys through
-the database reader, after rollback or after process exit before commit
-with the WAL synced. No machine power loss or Xmip failover was simulated.
-
-Next, test the native policy behind the existing engine interface in an
-isolated build. The [native API](https://github.com/facebook/rocksdb/blob/v11.8.1/include/rocksdb/c.h)
-has both settings. The current Rust binding lacks the corresponding
-write policy and batch flush threshold setters. A local patch against
-[rust-rocksdb 7c67cfa](https://github.com/rust-rocksdb/rust-rocksdb/blob/7c67cfa1e6b27775c466217ad4b80f036b340cb3/src/transactions/options.rs)
-exposes both settings. All 25 TransactionDB tests passed on Pluto,
-including visibility, rollback, commit and reopen. The patch has not
-been submitted or adopted. Evaluate small-write overhead, repeated keys, index deletes,
-existing database compatibility, startup recovery, snapshot readers,
-replication and promotion before adopting it. Keep private Ledger staging
-as an alternative. Independent visible writes would break atomicity.
-
-Oversized replay uses an encrypted temporary file. File creation and
-writing add latency under the writer lock. Disk use depends on the size
-of writes and how long readers hold them. A failed file write during a
-paged transaction aborts it. Raw changes already accepted by the engine
-fall back to memory if their replay file cannot be written.
-The public row-based history reader materializes individual rows on
-request. Sending a large single change from memory borrows its key and value.
-For large replica writes and snapshot frames the standby decodes each
-key and value directly from validated pages. It still needs space for the
-decoded changes in one logical record and a receive frame. Full copies
-stop each database scan at the entry or byte target, whichever comes
-first. An individual value can still exceed that target. Small frames
-still use the ordinary decoder.
-Send replays the ordered Section bytes on failover. Formats requiring
-a new envelope or record separators still need explicit serialization.
-Other record grammars need their own splitters. Literal delimiters do not
-handle quoting, XML or EDI envelopes.
-
-**Preparation recovery.** New multi-chunk Receive preparation outputs are
-tracked until completion. Storage reclaims interrupted output in bounded
-passes after inactivity. This does not discover older untracked chunks
-or cover ordinary raw input writes.
-
-**Streaming gaps.** Receive preparation still has an output ceiling. Convert and
-some content paths still materialize bounded data. The Send path streams
-the Section bytes but does not execute the full outbound preparation
-chain described in ADR-0031. Verify on-demand text conversion, binary
-pass-through, ordering and replay per Location before relying on that
-chain.
-
 ## 48. The surfaces' library carries no technology's declaration
 
 **At GA:** after GA. Every transport's settings are already offered and checked
@@ -2282,29 +2116,6 @@ capability's (problem 29). Since 2026-11-16 the JWS format itself — read
 compact or flattened, signed flattened, its keys over aws-lc-rs — is
 `xmip-core-library-jose`'s (ADR-0050, amendment 2026-11-16), which a JOSE
 engine would build on; JWE is not built.
-
-## 53. The XSLT engine pulls in url's DNS lookup
-
-**At GA:** required. BizTalk maps are XSLT 1.0, and no node links an XSLT
-engine, so a moving BizTalk user runs none of their maps.
-
-Stylesheet's first engine was `xrust` (XSLT 1.0, Apache-2.0), built as
-`xmip-core-transform-xrust`. It depends on `url`, not optionally, and
-`url`'s `Url::socket_addrs` resolves a host name through the standard
-library's `ToSocketAddrs`: a name lookup over the network. The offline gate
-(`test/Offline.Test.ps1`, ADR-0045, amendment 2026-10-22) admits no crate
-that can reach a network, even where nothing calls it, so the engine is not
-linked and Stylesheet has none: a step naming one is refused when it is
-opened. The repository `xmip-core-transform-xrust` is mounted at
-`module/core/capability/transform/xrust` since 2026-11-28 (the owner, that
-day: *Mount the rest, they should have code*), a member of the estate's
-workspace that no unit and no node build links, so the gate, which reads
-only what the standard units compile, still holds. Open: an XSLT engine
-whose dependencies reach no network — `xrust` without `url`, upstream or by
-its fetcher taking a path, or another engine — and, for `xrust`, the XML it
-reads with its own parser (problem 237).
-
----
 
 ## 54. Human tasks and waiting on people
 
@@ -2820,41 +2631,6 @@ and 88 to 127), and reads no name an act carries. Needed besides: the
 table's `pause` and `resume` deleted, or gated as every act at a node's
 door is; and `--who` and `-Who` deleted, with their help.
 
-## 68. A receive riding on HTTP terminates no TLS
-
-**At GA:** required. BizTalk's HTTP and AS2 receives run over HTTPS in IIS and
-Mule's HTTP Listener takes TLS, while Xmip's HTTP, AS2, AS4, Peppol and MSMQ
-Receive Locations listen in the clear alone.
-
-Found by the design review of 2026-11-10; the owner wants every protocol
-to come directly into the node and to be safe on an open network. HTTP,
-AS2, AS4, Peppol and MSMQ Receive Locations, and WebDAV's far end, listen
-in the clear only: one entered `https://`, `as2s://`, `as4s://`,
-`msmqs://` or `webdavs://` is refused as it binds (`http::server::listen`;
-ADR-0033, amendment 2026-11-13), whether or not the node has a `receive`
-certificate. So none of them can be received over TLS, and a Peppol access
-point cannot be received on the network, whose AS4 profile requires TLS.
-tcp already terminates TLS through the node's guard (ADR-0033, amendment
-2026-10-19). Not built:
-
-- **The connection read through the guard.** `http::inbound` (and the
-  `transport::serving` it keeps callers on) generic over the stream
-  `transport::Guard` answers, `tls::GuardedServer`, rather than a bare
-  `TcpStream`, the handshake's peer written on the arrival as tcp's is.
-- **Each technology keeping its guard.** `Configured::guarded_by`
-  overridden by HTTP, AS2, AS4, Peppol and MSMQ: kept where the address's
-  scheme asks for TLS, refused to be built without one, as tcp does.
-- **One place deciding.** `http::server::listen` serving TLS where a guard
-  is given and refusing a secure scheme only where none is.
-- **Peppol's own address.** A Peppol Location is entered `peppol://`, and
-  its access point binds through AS4, which reads the address under AS4's
-  schemes; `peppol://` is not one of them, and there is no secure Peppol
-  scheme.
-
-Tests: a secure-scheme Location on a node with a `receive` certificate
-serves a TLS client and refuses a plain one; on a node without, it is
-refused at bind as now.
-
 ## 72. An S3-compatible endpoint that ignores `If-Match` receives an object twice
 
 **At GA:** after GA. Only an S3-compatible store that ignores the `If-Match` S3
@@ -3248,33 +3024,9 @@ Investigate browser possession verification separately. Its median
 fastest-of-five was 1.964 ms on Windows and 0.328 ms under WSL on the
 same machine. Keep certificate validation and the 1 ms checks intact.
 
-## 101. The send step claims again what waits behind a Send Port's or a Group's sequence
-
-**At GA:** required. After a Party's outage a Send Port's backlog kept in
-the Port's own order is claimed again at every scan, so the catch-up a
-BizTalk user expects as routine drains slowly.
-
-Found 2026-11-22 by the round's workers, building problem 93 (ADR-0066,
-amendment 2026-11-22): the send step does not keep what waits behind a
-sequence's head as the Work Process step now does (`sequence::Heads`). Its
-scan reads its queue whole for its figures, the retries waiting and what
-failed; at each `send_scan` it claims again every Message it found behind a
-head (`send_step::behind`); and it takes a page Xmip Storage read short, an
-entry let go of between the range of the queue's index and its own read,
-for its queue's end, reading on only at its next scan. Putting it on
-`Heads` replaces `send_step::behind` and its take-up with the hand-over,
-keeping the next of a sequence taken up beside the send ahead of it
-(ADR-0018, amendment 2026-11-15), against some thirty send tests.
-
-*Narrowed 2026-12-05* (ADR-0018, amendment 2026-12-05; problem 328): the
-send step reads each queue on from where its reads have gone, never whole
-but at the scan of every queue, and what waits behind the head of a
-sequence its Stream holds end to end, a Receive Location's own, is kept by
-`sequence::Heads` and handed over as the head moves. Open: a Message
-behind its Send Port's, its Send Location's or its Group's sequence is
-still claimed again at each `send_scan` (`send_step::behind`), and a page
-Xmip Storage reads short is still taken for the queue's end, read on at
-the next read.
+*Narrowed 2026-12-28:* each Work Process says in its health how many wait in its
+queue, how many of them behind a sequence's head, and how many failed. Left: the
+drain measured on a real cluster.
 
 ## 102. A standby says its primary went silent when the primary closed the connection
 
@@ -3339,19 +3091,6 @@ copying and finding its primary for nearly four minutes, never finishing
 its whole copy, until DS2 was upgraded too. Every upgrade of a cluster runs two builds side by side for a while; what a
 Storage node says to one of another build, and whether a standby refuses
 it plainly rather than trying again, is not decided.
-
-## 107. A node calls a standby copied whole "following", and a cluster one standby short "fine"
-
-**At GA:** required. An operator sees a cluster built for high availability as
-fine while a Storage standby is stopped and no copy of its writes exists, and a
-standby still copying is called following.
-
-Found 2026-11-22 on the Hyper-V environment, proving problem 95: a node
-shows a standby being copied whole as "a standby following the primary",
-the words it shows a ready standby by, and its record's mood stays fine
-while a Storage node's standby is stopped and the cluster has no copy of
-its writes. A standby copying is not yet a copy, and an operator should
-see both apart.
 
 ## 108. A Storage node's stop drains for 150 to 264 ms
 
@@ -3487,35 +3226,6 @@ Windows against its 1.07 ms bound, built from the commit before the change
 as well; on Linux it takes 0.38 ms. A Windows run of persist's timing
 program fails it.
 
-## 123. With three or more Storage nodes a standby not named can race the named successor
-
-**At GA:** required. With three or more Storage nodes a planned switchover can
-promote no one, so Messages wait until the stopped primary returns, the outage
-high availability exists to prevent.
-
-Found 2026-11-23 building problem 92: a primary stopped in order names the
-first standby handed every write its successor. With three or more Storage
-nodes another standby can ask for the same epoch at the same moment;
-neither is then promoted, and the cluster waits for the former primary to
-return, as it did before the switchover.
-
-Found 2026-12-06 by the estate code review, and not traced to its end:
-the race can also promote the wrong standby. A primary stopping in order
-answers that it is no primary from the moment it stops
-(`persist/.src/storage/standby/served.rs`, line 36), so a standby not
-named, finding no primary, may be promoted: the one promoted is the one
-holding most of the latest epoch, the first listed of equals
-(`finding.rs`, `promotes`, lines 162 to 180), and the check that it is
-unrivalled before it is promoted reads epochs and primaries, never the
-writes each holds (`unrivalled`, lines 109 to 134). A standby not named,
-listed first and holding as many writes as the successor when it looks,
-is promoted; the writes the stopping primary acknowledged while it
-drained went to the named successor alone, and are lost when the
-successor and the former primary are copied whole from the one
-promoted. Needed beside the race's end: a standby not named never
-promoted while a primary stopping in order hands over, and the writes
-each holds compared again before a promotion.
-
 ## 124. On Windows a Storage node's console stop takes seconds
 
 **At GA:** after GA. A Storage node's console stop takes seconds on Windows, a
@@ -3599,32 +3309,6 @@ NETSDK1147, the `maui-tizen` workload not installed, so `Xmip.Internal`
 of `module/core/operation/gui` cannot pass on a Linux computer and the
 module's other projects go unverified there.
 
-## 144. A Storage handover leaves no record an operator can find
-
-**At GA:** required. After a Storage failover no audit record, Event or surface
-tells an operator it happened, where BizTalk operators read a failover in
-Windows' event log and their monitoring.
-
-Found 2026-11-24 by the same review: neither a hand-over nor a promotion
-writes an audit record or raises an Event; one in-memory sentence, written
-over by the next, and the epoch are all that say it happened. Readiness and
-the switchover reach no ABI, CLI, PowerShell or GUI surface, and the
-Resilience Report reads a cluster's file, never a handover that happened
-(ADR-0072, amendment 2026-12-09).
-
-## 150. A node opens no Promote unit a module library holds
-
-**At GA:** required. A BizTalk user's custom C# pipeline component, rebuilt
-from the .NET module template as a Promote unit, is refused by every node that
-loads it.
-
-Found 2026-11-24 building the packages for developers (ADR-0075): a
-library holding a Promote unit is opened by the runtime's loader in a test
-(`ffi/loaded_promotion.rs`), but a node refuses a `promote` claim
-(`Libraries::open`) and runs no step entry (`configure::step::unrun`). A
-loaded Promote unit is to become a unit a node opens beside the linked
-standard units, its settings read from the module's declaration.
-
 ## 151. Only the Promote unit and the Work Process have a table across the module boundary
 
 **At GA:** required. The custom C# decoders, disassemblers, encoders and map
@@ -3635,6 +3319,11 @@ Found 2026-11-24 the same day: Prepare, Demote, Transform, Validate as a
 unit and Debatch have no table in `xmip_module.h` and no class in
 `Xmip.Module`; a .NET Work Process unit needs the process's turn form
 across the boundary; Rust has no export macro for a Promote unit.
+
+*Narrowed 2026-12-28:* Prepare, Demote, Transform and Debatch have a table
+(`xmip_module.h`, section 15) and a class in `Xmip.Module`, and a Promote unit an
+export macro in Rust. Left: a .NET Work Process unit, and a Work Process calling
+a loaded unit other than a Debatch.
 
 ## 152. No landing builds a .NET module or the template's content
 
@@ -3860,18 +3549,6 @@ Found 2026-11-25: `runtime::signed::own_folder` (Rust) and
 `Get-XmipAccountFolder` (PowerShell) each spell where an account keeps its
 Xmip state. Needed: one, the other asking it through the ABI.
 
-## 196. No network Stream without TLS is received by the assembled service
-
-**At GA:** required. A plain TCP, MLLP or UDP Receive Location refuses every
-sender without a TLS client certificate, where BizTalk's MLLP adapter takes
-such HL7 senders daily.
-
-Found 2026-11-25 linking far ends: a node built with the `ip` identifier
-refuses every Stream over a network transport not mutually authenticated by
-TLS, because no authenticator verifies `ip`, so no UDP or plain TCP Receive
-Location of xmip-service is proven receiving; only POP3 is. Needed: an
-authenticator for `ip`, or the refusal said in words at the Location.
-
 ## 197. The serial technology opens every port 8N1
 
 **At GA:** after GA. Serial parity matters for HART modems and M-Bus level
@@ -3882,17 +3559,6 @@ Found 2026-11-25 with the pseudo-terminal far ends: a HART modem speaks odd
 parity and an M-Bus level converter even, so neither works on a real line
 until a Location can set parity. Needed: parity, data and stop bits on a
 serial Location, each protocol's default its own.
-
-## 202. A node's published Instances are current only for what it turned
-
-**At GA:** required. In a cluster of several nodes the live view shows an
-Instance another node turned as it was, a stale Waiting or Failed, where
-BizTalk's console reads one MessageBox.
-
-Found 2026-11-25 with 192: a node publishes the newest 20 Instances of each
-Work Process, but only for Instances it read at start or turned itself, so
-one turned by another node of the cluster is shown as it was. Needed: the
-window read from the Ledger, or each node's turns published to the others.
 
 ## 203. The VS Code designer is not checked with data objects
 
@@ -4743,41 +4409,6 @@ PowerShell loads built by every landing with the surfaces, or the module
 refusing a library older than its source in words, naming the command that
 rebuilds it.
 
-## 254. A web host's secure listener takes every connection, its handshake bounded read by read
-
-**At GA:** required. Anyone reaching a web host's secure port can tie up a
-thread per silent or trickling connection, a denial of service a moving user's
-security review rejects.
-
-Found 2026-12-02 while every other listener of Xmip's own parts was bounded
-(the outside review of 2026-11-28, on unbounded accepts; ADR-0031, amendment
-2026-12-02): `SecureListener` (`runtime/src/secure_listener.rs`,
-`accept_all`) starts a thread for every connection's handshake with no
-count, and `secured::proven` bounds that handshake by a read timeout of
-`HANDSHAKE_WITHIN`, ten seconds, on each read, so a browser-facing host
-holds a thread for every peer that connects and says nothing, for ten
-seconds each, and for good for one sending a byte inside each read's wait
-(ADR-0009, amendment 2026-11-07: *not built*). Its accept pauses after a
-failure since 2026-11-07 (`net::accepting::each` since 2026-12-02). The
-operate listener's, Xmip Storage's and the sync listener's mechanics fit
-(`net::accepting::Counts`, `tls::bounded`), and two things more are needed:
-counts the host hands its listener — a web host has no `[tuning]`, so
-`xmip_operate.h` section 21's listen and `Xmip.Abi` take them, with
-defaults — and the handshake bounded in all over the recording
-`tls::possession::handshaken` makes of it, which reads the socket itself.
-
-Found 2026-12-06 by the estate code review: a TCP Receive Location that
-terminates TLS bounds its handshake read by read too. Its guard lets
-each read of the handshake wait `HANDSHAKE`, five seconds
-(`transport/.src/guard.rs`, line 43; `Guard::answer`, lines 92 to 113),
-and drives `tls::peer::answered`, not `tls::bounded`, which bounds a
-handshake in all; and the Location answers each connection's handshake
-on its receive's own thread (`tcp/src/lib.rs`, lines 130 and 139 to
-150), so one client sending a byte every four seconds holds the
-Location, and nothing else arrives through it, for as long as it keeps
-on. Needed besides: the guard's handshake through `tls::bounded`, and
-off the thread that receives.
-
 ## 255. A probe does not judge a table that disagrees with its descriptor
 
 **At GA:** after GA. A node still refuses at start, in words, a module whose
@@ -5604,29 +5235,6 @@ recorded with its reason.
 **Lean: A.** Whose duties the Act lays on Xmip, a manufacturer's or an
 open-source software steward's, is problem 453's first question.
 
-## 281. A stored record that fails its tag is refused and audited nowhere
-
-**At GA:** required. An operator whose store was altered at rest must see it
-in the audit, as a security review and NIS2's incident handling expect; today
-the read fails and nothing records why.
-
-Found 2026-12-03 marking the register for GA, when problem 29 (storage,
-encryption at rest and a home for keys) was resolved: its step 2 says a
-record that fails its tag is audited as a failure. `persist`'s
-`EncryptedStore::get` (`.src/encrypted_store.rs`) returns
-`PersistError::Refused` for it and its documentation says *the caller audits
-it as a failure with that scope and reason (ADR-0062)*; Xmip Storage's
-client passes the refusal on (`.src/storage/client/expected.rs`). No caller
-in the runtime or the audit capability matches `PersistError::Refused` to
-audit it.
-
-| option | effect |
-|---|---|
-| **A. `persist` audits the refusal where it detects it, through the audit trait handed in** | one place, every caller covered; `persist` takes an audit dependency it has no other use for |
-| **B. Each caller audits the refusal it receives** | no new dependency; every caller must remember, which is how it was missed |
-
-**Lean: A**, the rule placed once in the lowest layer that owns it.
-
 ## 282. `Start-XmipTest` tests the estate of the folder it is started in
 
 **At GA:** after GA. The estate's own tooling, not what a user of Xmip
@@ -5711,23 +5319,6 @@ files built it right.
 
 **Lean: A.**
 
-## 286. An archive presents no identity a node hands it
-
-**At GA:** required. A BizTalk user's tracking database and a Mule user's
-object store ask a secret at sign-in; an archive that cannot present one
-archives only where nothing is asked.
-
-Found 2026-12-04 moving every sign-in mechanism into its own module. A node
-hands its transports the presenters it links
-(`.src/service/built/authenticate.rs`) and its archives none.
-`archive/mariadb` logs in with no secret and refuses a configured password
-in words, since no login plugin's presenter reaches it (`src/lib.rs`,
-`NoSecret`). The S3 and Azure Blob archives sign with the `presenting` their
-builder hands them, which the System Test's cabinets do
-(`test/core/system-test/src/remote.rs`). Needed: the node hands each archive
-the presenters it links and the identity clause 3 of ADR-0019 resolves for
-it, as it does a Send Location.
-
 ## 288. Xmip cannot act for the sender toward a Kerberos service
 
 **At GA:** after GA. BizTalk carries a Windows sender to its send side by an
@@ -5781,42 +5372,6 @@ it answers any signed request; it signs where a query would have said the
 key is not taken. Needed: the server answers a query for a key the check
 admits for the user with `PK_OK`, admitting nothing by it, with a test that
 OpenSSH's order of query, then signature, signs in.
-
-## 292. An NTLM logon names no workstation, no target service and no channel binding
-
-**At GA:** required. A Windows file server set to require the client's
-target name refuses the session (Microsoft, *Microsoft network server:
-Server SPN target name validation level*, learn.microsoft.com,
-`SmbServerNameHardeningLevel` 2), where BizTalk's File adapter logs on
-through Windows, which sends it.
-
-Found 2026-12-04 moving the NTLM logon into `authenticate/ntlm`'s
-presenter. Its AUTHENTICATE names no workstation, its blob carries the
-server's target information and no `MsvAvTargetName` and no
-`MsvAvChannelBindings` (MS-NLMP 2.2.2.1, 3.1.5.1.2), since what a presenter
-is handed about its channel, `authenticate::present::Channel`, says only
-whether TLS protects it. The SMB transport named a `workstation` setting
-until that day, and the setting is deleted: a setting of one transport
-for what a mechanism's module writes, and SMB2 itself carries no
-workstation. SMB2 over TCP has no TLS to
-bind to; a binding matters where NTLM rides on TLS, which no transport
-presents over yet. Needed: `Channel` carries the far end's service, `cifs/`
-and the server's name for SMB, and the TLS channel's `tls-server-end-point`
-hash where there is one, set by the transport as it frames the presentation;
-`ntlm` writes both into its blob, each with a test against its own gate,
-which holds a response to both (ADR-0054); and whether the workstation is
-the node's host name or a setting again is the owner's.
-
-Found 2026-12-06 by the estate code review: a user name Windows
-uppercases otherwise fails the logon. The response key uppercases the
-user by Rust's full Unicode mapping (`library/ntlm/src/response.rs`,
-`response_key`, line 49), which writes `ß` as `SS` and changes the
-name's length, where Windows uppercases each UTF-16 unit by itself and
-leaves `ß` as it is; so a Party whose user name holds such a letter
-answers with another NTLMv2 response than a Windows server computes and
-is refused, while Xmip's own gate, reading the same library, agrees with
-it. Needed besides: the user uppercased one unit for one as Windows
-does, with a test of a name holding `ß`.
 
 ## 293. A file an SFTP or FTP send could not remove stays where no Receive Location of its node lists
 
@@ -6076,6 +5631,12 @@ unsafe file, listed in `test/Unsafe.Test.ps1`, PAM on Linux and macOS and
 Secur32 on Windows, the refusal's words true where the binding is absent,
 and a test against each operating system's own accounts.
 
+*Narrowed 2026-12-28:* both ask their host, PAM loaded as a node runs and
+`LogonUserW` on Windows. Left: the service links neither, and the gate finds an
+authenticator by the mechanism presented, `username`, so a Location accepting
+`pam` or `windows` is never reached (ADR-0019, clause 1): how one is chosen is
+the owner's to say.
+
 ## 318. No Work Process asks whether a Party's work may run in it
 
 **At GA:** after GA. A BizTalk orchestration runs what its subscription
@@ -6193,6 +5754,10 @@ Let's Encrypt is one service provider using that protocol, not the protocol
 or the only issuer.
 
 Size: medium to large.
+
+*Read 2026-12-28:* the node asks a role before each call is read, a host through
+the same gate, and the certificate programs their own. Left: site verification,
+and requests for rights (ADR-0077).
 
 ## 325. Nothing stands above a cluster
 
@@ -6354,166 +5919,6 @@ and the 14 writes of a 100 KB file.
 
 Size: large, about four days with 329.
 
-## 332. A Message kept in its sequence asks Xmip Storage more than one side by side
-
-**At GA:** required. A Receive Location that names no Correlation sends one
-Stream at a time end to end (ADR-0024, amendment 2026-10-22), and an ordered
-backlog still makes more Storage reads than a parallel backlog. Each extra
-request costs a round trip when the Storage node is across the network.
-
-2026-12-20, shared hosts. On Pluto the in-memory loopback test
-`send_drain` ran seven times after a warm-up. The ratio of processor time
-per ordered Message to the side-by-side value was 1.52–1.62 (median 1.61).
-Four warm runs confined to six physical cores gave 1.63–1.66, despite
-lower absolute times. Each ratio uses the test's fastest of five for
-each path. Neither the database disk nor the link to the Windows host
-carries these Messages. The machines also run other workloads. Record
-host load, affinity and warm-up with any comparison. The existing limit
-remains 1.5. Combining ready claim replies into one write did not bring
-the ratio below that limit and was discarded. The following change keeps the original claim and
-durability checks.
-
-On the same host, Send now defers a lane's next head check while a local
-send is responsible for it. Settlement schedules another check, including
-when a claim is refused. Across five instrumented drains of 2,000 Messages,
-median ReadHeld calls fell from 9,516 to 5,645 and WaitQueues calls from
-3,626 to 10. The instrumented runs count requests separately from timing.
-After one warm-up, seven uninstrumented runs with ordinary host scheduling
-gave ratios of 0.97–1.02 (median 1.00), with median ordered processor time
-511 µs per Message. All seven met the 1.5 limit. Confirm on Windows and
-investigate the remaining reads against the parallel control before closing.
-
-A second change carries the immediate successor from a fresh head read
-to the local send. Only a single matching sequence with that predecessor
-still active can wait beside it. Settlement takes the waiting send under
-the same lock. A new pass checks the head and the disk barrier before
-sending. Median ReadHeld calls fell again to 4,118 per 2,000 Messages,
-including the claimed reads. Median WaitQueues calls were six. A separate
-warm-up and seven repeats gave CPU ratios of 0.87–1.04 (median 0.99).
-This is a request reduction. The two sets of CPU timings overlap.
-
-Two sets of ten standalone backlog tests each had one timeout. In two
-diagnostic captures the next holder was missing from the waiting list,
-no send was in flight and the dispatcher had no pending request. A scan
-that passed a Message settled since its page was read could rewind the
-cursor without scheduling a fresh read. It now requests one fresh read
-per affected queue from the earliest skipped place. Retries keep their
-own due time. All 32 consecutive repeats after this change completed
-within the original timeout, five drains of 2,000 Messages per repeat.
-
-The fresh read was also requested for already completed sends. In three
-of 30 in-memory cross-node wake tests this caused a redundant due read.
-The latest settlement now records whether it requested another read.
-A stale page skips every settled entry and schedules a read only when
-requested. All 30 wake repeats and 24 ordered backlog repeats passed.
-
-The optimized Windows run at below-normal priority passed 23 of 26
-timing tests. Ordered Send used 2.461 ms of processor time per Message
-against 2.831 ms in parallel. Three 1 ms limits remain open. The next
-ordered Send took 1.325 ms elapsed, the next Work Process in each of
-four sequences took 2.060 ms and checking a new browser session took
-3.974 ms of processor time. The cross-node wake added 0.528 ms with
-the Ledger in memory. Full RocksDB delivery took 3.392 ms locally and
-3.468 ms across nodes. Keep platform results separate.
-
-Three subsequent Windows repeats passed both ordered Send checks. The
-next Message took 0.915, 0.949 and 0.923 ms. The two other checks still
-missed in isolation, at 1.328 ms for Work and 2.696 ms for the browser.
-Pluto passed all 26 timing tests. After warm-up the ordered Send CPU
-ratio ranged from 0.87 to 1.04 across seven repeats, median 1.01.
-
-Found 2026-12-05 resolving problem 328, in the runtime's `measured` program
-on a Linux laptop (`tests/measured/send_drain.rs`): 2,000 Streams of one
-Location sent over Xmip Storage on loopback, the whole program's processor
-time 781 µs a Message in order against 466 side by side, a next at the far
-end in 290 µs. Counted by `fixture::Failing`: a Message in order asked 5.7
-reads of a queue or a head against 1.0 side by side, and the send step's
-watch waited 1.8 times a Message against none. Traced, the reads are the
-head read as a Message is handed over (`sequence::Heads::handed`, about
-1.6), its read by place (`send_step::handing`, 1), its head read again
-before it goes (`sequence::may_go`, 1), and, where it is taken up beside
-the send ahead of it, the head read twice more and the sequence's first
-two read (`send_step::sent`, `SendStep::wait_beside`, about 1.6 together).
-Needed: a head's read at the hand-over carried to the Message's pass, its
-read by place answered from what was read of the queue before, the watch
-asked only for what the node did not do itself, and `send_drain`'s bound
-of twice tightened to half again.
-
-Progress 2026-12-16: a send handed over by a sequence no longer reads its
-queue place before claiming it. It admits from the bounded identifiers
-already kept, then reads the current entry, Journey, Message and Stream
-under its claim. The same combined read replaces the separate Journey,
-Message and Stream reads of a Work Process turn; both use the current
-entry's identity, due time and failure status. The sequence's durability
-barrier remains. The read-elimination regression refuses separate
-single-place reads while draining an ordered backlog. Carrying head proofs
-and removing redundant local watches remain open; the whole problem is
-not resolved by removing this one read.
-The local Windows optimized run kept the same four timing failures as its
-baseline. Ordered-send CPU was 3.159 ms before and 3.049 ms after per
-Message, but parallel controls and elapsed figures varied too; this is
-not evidence of an overall speedup. The four-sequence Work Process drain
-remains above its millisecond bound, 2.057 ms a Message at best. The
-Ledger suite passed all 116 tests, including the refused-read regression.
-
-Progress 2026-12-17: Work hand-overs also admit from identifiers before their
-claimed read. Cached head proofs retain pending disk barriers and evict failed
-ones; observed Behind positions can be reused once for watch registration, never
-to authorize progress. Locally owned Work turns and Send heads no longer need
-Storage to echo their own progress. Independent heads are batched by `read_heads`,
-preserving each barrier, and Instance correlation selection plus its record read
-uses one `read_instance_for` request. These are request reductions, not permission
-to weaken sequencing or a claim that the timing problem is resolved.
-
-Further 2026-12-17 work: direct Send head checks retain the observed successor,
-avoiding a second read without treating that hint as authority. Work completion
-metadata is handed back to its dispatcher without workers taking the head-cache
-lock across a network read. Work batches its durable claim, claimed records and
-optional uncorrelated Instance into one `claim_read` packet. All primitive
-permissions are checked before claiming, and dependent read errors and panics
-return the successful claim for existing settlement. Disk-sync, ownership,
-sequencing, version and key checks remain enforced.
-
-Final 2026-12-17 optimized Windows run: 22 of 24 runtime timing gates pass.
-The ordered Send drain is 884 microseconds per next Message and its CPU cost
-is 2.765 ms against 1.997 ms independently, passing the tightened 1.5-times bound.
-Four-sequence Work still takes 1.255 ms per sequence's next, above its unchanged
-millisecond bound. On Pluto/Linux that Work figure is 1.158 ms, and the ordered
-Send CPU ratio is 1.627 times, missing 1.5. Figures are the fastest of five;
-the different platforms and the revised Work observer are not interchangeable
-baselines. This problem remains open.
-
-Lifecycle-history verification later on 2026-12-17 kept the same limits: the
-Work Process turn gate passed (median 456 microseconds over 200 turns), and
-independent backlog sequences passed at 253 microseconds per Message. Four
-ordered sequences still failed at 1.449 ms per next Message. The new durable
-lifecycle projection is included in those measurements; its incremental cost
-has not been isolated from the earlier run. Functional lifecycle tests do not
-resolve this timing failure.
-
-Size: medium, a day or two.
-
-## 333. A wake on the membership table costs nearly its millisecond
-
-**At GA:** required. A node's membership row written wakes every wait on
-the table, and the wake costs some 850 µs of processor time a round on a
-laptop, so a machine a little busier passes the millisecond, and each
-node of a cluster pays it at every start, stop and switchover.
-
-Found 2026-12-06 in the speed round, persist's `measured` program on a
-Linux laptop (`tests/measured/membership.rs`,
-`a_wait_on_the_membership_is_woken_within_a_millisecond_of_a_row_s_write`):
-the fastest of five 846 to 878 µs of wall clock and 832 to 857 µs of the
-process's processor time a round, a plain wake beside it 69 to 91 µs, the
-same before and after that round's change to persist's queue reads; once,
-the machine busier, 1.20 ms, and the test failed. Writing a row costs 18
-µs (`a_node_s_row_is_written_within_a_millisecond_beyond_storage_s_own_write`),
-so the rest is the wake and what the woken wait reads. Needed: a profile of
-one round, what the wait reads of the table once woken bounded by what
-moved, and the test's figure well under its bound.
-
-Size: small to medium, half a day to a day.
-
 ## 334. What a node favors moves none of RocksDB's memory, and Pressure does not name it
 
 **At GA:** after GA. `[tuning] favor` (ADR-0031, amendment 2026-12-06)
@@ -6592,39 +5997,6 @@ the baseline checksums in the processor where it can.
 
 Size: medium, a day, and the patch carried at each RocksDB release until
 upstream takes it.
-
-## 339. A PostgreSQL literal is safe only under `standard_conforming_strings`
-
-**At GA:** required. A PostgreSQL server run with
-`standard_conforming_strings` off, as older applications still ask, lets
-a backslash in a value end Xmip's literal: a row's text or an archived
-item's identifier becomes SQL the server runs.
-
-Found 2026-12-06 by the estate code review: Xmip writes a PostgreSQL text
-literal by doubling its quotes and leaving backslashes as they are
-(`module/core/library/sql/src/postgresql.rs`, lines 1 to 6 and 28 to 40),
-which is right only while the setting is on. The server reports the
-setting at login and the client keeps it
-(`module/core/library/postgresql/src/client.rs`, lines 80 and 81,
-`parameter` at line 95), but nothing reads it: the PostgreSQL transport
-speaks the one fixed dialect
-(`module/core/capability/transport/postgresql/src/lib.rs`, lines 89 to
-91) and answers no `session_dialect`, which MariaDB and MySQL answer from
-`NO_BACKSLASH_ESCAPES` (`transport/.src/sql/wire.rs`, line 81;
-`mariadb/src/lib.rs`, line 173), and the PostgreSQL archive speaks it too
-(`module/core/operation/archive/postgresql/src/lib.rs`, line 40, through
-`archive/.src/sql.rs`, lines 73 and 142 to 152). With the setting off, a
-value `x\'); DROP TABLE inbox; --` is written `'x\''); …'`: the backslash
-escapes the first quote, the second ends the literal, and what follows
-runs. Bytes in the `bytea` hex form, `'\x…'`, are read as an escape there
-and stored corrupted.
-
-Needed: the dialect chosen from the setting the session reported, as
-MariaDB's is from its mode, once in `xmip-core-library-sql`, or a session
-with the setting off refused at login; and a test against a server with
-it off.
-
-Size: small, half a day.
 
 ## 343. The System Tests wait by polling for what they could be told
 
@@ -6874,74 +6246,6 @@ check off the listener's thread.
 
 Size: medium, one to two days.
 
-## 368. A Work Process flow's turn that never finishes
-
-**At GA:** required. A designed Work Process whose catch-all error boundary
-leads back into its own scope spins a processor for good, and one whose
-forked branches meet at one timer never ends, where a BizTalk
-orchestration of the same shape completes or fails.
-
-Found 2026-12-06 by the estate code review: past `MOST_STEPS`, a turn
-throws its loop error at the flow that ran too long
-(`module/core/capability/process/.src/flow/turn.rs`, lines 187 to 199).
-Caught by a catch-all boundary whose catch leads back into the same scope,
-the scope is interrupted and one flow added at the catch
-(`.src/flow/turn/scopes.rs`, lines 42 to 56), which is ready at once,
-passes the bound at its first step and is thrown again: the loop never
-ends and the turn's thread spins. Nothing refuses a catch that leads into
-its own scope as the program is compiled. And a timer step holds one timer
-for its node: a second flow reaching a timer while another waits there
-starts none (`scopes.rs`, lines 115 to 118), and the timer, once due, moves
-only the first flow standing at it (`turn.rs`, lines 162 to 173), so with
-two branches of a fork through one intermediate timer the second waits for
-good, the Join after it never completes and the Instance never ends.
-Needed: the loop error thrown past the scope that caught it, or a catch
-leading into its own scope refused as the program is compiled; every flow
-at a timer woken by it; a test of each shape.
-
-Size: small to medium, a day.
-
-## 370. A read-only SQL contract passes a statement that writes
-
-**At GA:** required. A Location or Send Port whose contract says its SQL is
-read-only lets through a statement that deletes or drops, so a moving user
-relying on it as a guard, as on a read-only database role, loses data.
-
-Found 2026-12-06 by the estate code review: a statement beginning with
-`WITH` is classed by the first `SELECT`, `INSERT`, `UPDATE`, `DELETE`,
-`MERGE` or `VALUES` at parenthesis depth zero after it
-(`module/core/capability/contract/sql/src/statement.rs`, lines 189 to 226),
-so `WITH d AS (DELETE FROM orders RETURNING *) SELECT * FROM d`, whose
-`DELETE` stands inside the parentheses, is classed a `SELECT` and passes as
-read-only, on PostgreSQL a write. And the lexer drops every `/* */` comment
-(`contract/sql/src/lexer.rs`, line 84), MySQL's and MariaDB's executable
-`/*! ... */` among them, so `SELECT 1; /*!50000 DROP TABLE orders */` reads
-as a `SELECT` and nothing, where those servers run the `DROP`. Needed: a
-common table expression's bodies classed too, a statement read-only only
-where all of them are; an executable comment read as the statement it
-holds, or refused where a contract names a class; a test of each.
-
-Size: small, half a day.
-
-## 371. A Cedar policy that errors is skipped on Allow
-
-**At GA:** required. A Cedar `forbid` that fails to evaluate, on an
-attribute the request lacks say, lets through what it was written to stop,
-where a moving user's policy review expects an authorization that cannot
-decide to refuse.
-
-Found 2026-12-06 by the estate code review: the Cedar authorizer answers
-Allowed whenever Cedar's decision is Allow, before it reads the
-evaluation's errors (`module/core/capability/authorize/cedar/src/lib.rs`,
-lines 69 to 72); the errors are read only where the decision is Deny and
-no policy forbade (lines 93 to 99). Cedar skips a policy whose evaluation
-errors, so a `forbid` that errors on one request leaves a `permit` to
-decide it, and the request is allowed. Needed: any evaluation error
-refusing the attempt, naming the policy and its error, whatever the
-decision; a test of a `forbid` that reads an attribute the request lacks.
-
-Size: small, a few hours.
-
 ## 372. Two processes creating the keychain's key at once lose a store
 
 **At GA:** after GA. On the Mac the window is two node processes started
@@ -6984,35 +6288,6 @@ so the order is no longer the configuration's to get right; a test of a
 refusal behind each.
 
 Size: small, half a day.
-
-## 374. The authorize modules read evidence each its own way
-
-**At GA:** required. A policy written over an identity's evidence decides
-one way under attribute-based rules and another under Cedar or OPA, and a
-claim or Location rule admits more than it says, so a moving user's
-authorization does not mean what its configuration reads.
-
-Found 2026-12-06 by the estate code review: evidence holding several
-values under one name, a token's groups say, is read in three ways.
-Attribute-based authorization takes the first value found across every
-identity the caller holds
-(`module/core/capability/authorize/abac/src/attribute.rs`, lines 169 to
-171); Cedar and OPA take the first value under the name and no other
-(`authorize/cedar/src/request.rs`, lines 119 to 126;
-`authorize/opa/src/input.rs`, lines 50 to 57), one function written twice,
-so a policy asking whether a group is among the caller's sees only the
-first. The claim authorizer allows every Message where its policy requires
-nothing (`authorize/claim/src/lib.rs`, lines 157 to 165), where an empty
-policy is more likely a mistake than a choice. And a Location admits a
-caller whose value it lists, by whichever mechanism the value was
-established (`authorize/location/src/lib.rs`, lines 124 to 130), so a
-value a mechanism that only identifies took from a header passes as the
-authenticated identity of that name. Needed: the evidence read by one
-function in `authorize`, every value kept, which each technology calls; an
-empty claim policy refused as it is configured; a Location's identities
-named with their mechanism, or held to those that authenticate.
-
-Size: medium, one to two days.
 
 ## 375. The cluster's own ACME and provisioning slip at their edges
 
@@ -7136,26 +6411,6 @@ member read as absent; a reference's digits alone; the file removed by
 what was locked, where the system allows.
 
 Size: small, a day for all.
-
-## 384. The web host relays a browser's certificate unchecked against revocation
-
-**At GA:** required. An operator whose certificate the cluster's authority
-revoked still acts on the cluster through a web host, for as long as the
-certificate would have lasted, where a moving user expects a revocation to
-end their access at once.
-
-Found 2026-12-06 by the estate code review: a browser's certificate a web
-host relays is verified with no revocation list
-(`module/platform/runtime/src/plane/vouched.rs`, line 149, `None`) and the
-verification kept until the end of the certificate's path (lines 109 to
-124 and 155), where the operate listener a surface reaches directly checks
-the authority's list at every handshake
-(`module/platform/runtime/src/presented.rs`, lines 37 to 41). Related:
-problem 27, identity tested once. Needed: the relayed chain verified
-against the list the node holds, and what is kept let go as the list
-changes; a test that a revoked operator is refused through a web host.
-
-Size: small, half a day.
 
 ## 386. A stop that waits on a thread for good
 
@@ -7312,39 +6567,6 @@ answered for what it did.
 
 Size: small, half a day.
 
-## 395. The web host's secure connection bridge ends on one bad connection
-
-**At GA:** required. One browser presenting a large certificate, or one
-connection failing at the wrong moment, can end the web monitor's HTTPS
-listener or its whole process, where a BizTalk or MuleSoft user expects an
-administration console to stay up for everyone else.
-
-Found 2026-12-06 by the estate code review, in the bridge between the
-runtime's TLS and Kestrel
-(`module/core/operation/operate/dotnet/Xmip.Surface.Relay`):
-
-- A connection's two pumps run on threads of their own with a `try` and a
-  `finally` and no `catch` (`SecureConnection.cs`, `Pumped`, lines 109 to
-  127). A pipe Kestrel completes with an exception makes `FlushAsync` or
-  `ReadAsync` throw on that thread (lines 146 and 169), and an exception
-  unhandled on a thread ends the web host's process.
-- A browser's certificate is read into 16 KB and cut there
-  (`Xmip.Operate/SecureSurfaceSession.cs`, lines 25 to 36). A longer one
-  fails `LoadCertificate` in the connection's constructor
-  (`SecureConnection.cs`, line 52), which `AcceptAsync` lets out, catching
-  `ChannelClosedException` alone (`SecureListener.cs`, lines 45 to 61): the
-  session is never disposed, and Kestrel's accept loop for the listener
-  may end. Any client the anchors accept, an Observer's among them,
-  presenting a leaf over 16 KB reaches it.
-
-Problem 254 holds what the listener takes before a handshake; these are
-what the bridge does after one. Needed: each pump catching what its pipe
-throws and closing its own connection; the certificate read whole, however
-long; and a connection that cannot be made refused alone, its session
-disposed and the accept going on.
-
-Size: small, a day.
-
 ## 398. A pause admitted at a scope is audited as Execute though declined
 
 **At GA:** after GA. The audit says an operator paused a scope that was
@@ -7441,69 +6663,6 @@ program is, its audit record of the interruption written where it can be.
 
 Size: small, half a day.
 
-## 402. The SQL script archive loses or refuses what it kept
-
-**At GA:** required. An item archived to a SQL script may be missing after
-a crash though its receipt was given, and one bad line makes every item of
-its data type unrestorable; a BizTalk or MuleSoft user expects an archive
-to give back what it acknowledged.
-
-Found 2026-12-06 by the estate code review, in
-`module/core/operation/archive`:
-
-- The SQL script archive appends a statement to its script and answers
-  with the receipt, never syncing the file (`sql/src/lib.rs`, lines 90 to
-  99), so the receipt comes before the item is kept. Two archives writing
-  one script at once may interleave their lines, and a crash may leave
-  half of one.
-- Its restore reads the script line by line and fails at the first line
-  that does not parse (lines 102 to 116). A line a crash cut, two lines
-  interleaved, or a newline in an identifier or a metadata value, which
-  the ISO SQL literal writes as it is (`sql/src/statement.rs`, lines 26 to
-  37), makes every item of the script fail to restore.
-- The last statement for an identifier wins (lines 113 to 115, and the
-  test `the_last_statement_for_an_identifier_wins`), where ADR-0040,
-  amendment 2026-11-19, writes no archived item over. Two data types whose
-  names sanitize alike, `text/plain` and `text_plain`, share one script;
-  and an empty data type writes `.sql`, which `target_of` refuses (lines 64
-  to 70 and 80), so its receipt never restores.
-- The column archives' `archive` closes the connection after the insert
-  and fails where the close does (`.src/sql.rs`, lines 267 to 282): the
-  row is kept, the caller is told it was not, and archiving it again keeps
-  it twice, with nothing to tell the two apart. Their restore creates the
-  table a receipt names (lines 284 to 299), and SQLite's the file and its
-  directory (`sqlite/src/lib.rs`, lines 63 to 92), where it should find
-  nothing.
-
-Needed: the script written and synced before the receipt, one writer at a
-time, each line framed so no value breaks it and a bad line refused alone;
-no item written over and data types kept apart; the column archives
-answering for the insert, an item kept once by its identifier; and a
-restore that creates nothing.
-
-Size: medium, two days.
-
-## 403. The archive's metadata does not escape its own separators
-
-**At GA:** required. An item whose metadata holds barcode data in an
-ISO/IEC 15434 envelope, as GS1's does, comes back from every column
-archive with the value cut, where a BizTalk or MuleSoft user expects an
-archive to give back what it kept.
-
-Found 2026-12-06 by the estate code review: the column archives and the
-SQL script keep an item's metadata as one text, its pairs between record
-separators (U+001E) and each key from its value by a unit separator
-(U+001F) (`module/core/operation/archive/.src/metadata.rs`, lines 19 to
-45), and a key or a value holding either is written as it is. The module
-says the two appear in no key or value an integration writes, yet an
-ISO/IEC 15434 envelope ends each of its formats with U+001E: such a value
-is split on restore and its remainder dropped, in Parquet, SQLite, the SQL
-script, PostgreSQL, SQL Server and MariaDB alike. Needed: the encoding
-escaping its separators and its own escape, or each pair kept in a column
-or a structure of its own, with a test of a value holding both.
-
-Size: small, half a day.
-
 ## 405. The VS Code extension's executable and library settings are not machine-scoped
 
 **At GA:** required. A developer who opens a cloned repository in VS Code
@@ -7523,51 +6682,6 @@ both settings `"scope": "machine"`, as VS Code's own `git.path` is, and the
 copy made in a directory of the user's own.
 
 Size: small, an hour.
-
-## 406. OTLP exports a window's figure as a cumulative sum
-
-**At GA:** required. A count Xmip exports over OpenTelemetry reads to a
-collector as a counter that restarts at every export, so a MuleSoft or
-BizTalk user's dashboards show rates and totals that are wrong.
-
-Found 2026-12-06 by the estate code review: a figure of a window, what was
-counted in the last measuring window, is exported as an OTLP Sum,
-cumulative and monotonic
-(`module/core/operation/observe/otlp/src/metrics.rs`, lines 128 to 134),
-its start the window's start (line 144), and the runtime publishes every
-such count with its window starting and ending at the moment it publishes
-(`module/platform/runtime/src/running/publication.rs`, lines 315 and 316).
-A cumulative point whose start moves with every export is, by
-OpenTelemetry's data model, a counter reset each time. And the exporter's
-`close` joins its sender, whose send is bounded at each read and not as a
-whole (`exporter.rs`, lines 160 to 175), so a stop may wait on a slow
-collector. Problem 25 holds that no service links the exporter yet; this
-is what it would export once one does. Needed: a window's figure exported
-as a delta Sum over its true window, or as a Gauge; and the close bounded
-as a whole.
-
-Size: small, half a day.
-
-## 407. The Audit page queries and verifies the whole file each publication
-
-**At GA:** required. An Observer who leaves the Audit page open with its
-chains verified makes the web host read and hash the whole audit file
-several times a second, and a few such tabs load the machine; a BizTalk
-administrator expects a console page left open to cost nothing.
-
-Found 2026-12-06 by the estate code review: a page of the web host and the
-Desktop reads its view again at each change its surface is told of
-(`module/core/operation/gui/src/Xmip.Gui/Surface/ClusterView.cs`, lines
-120 to 131), and the Audit page's read is a fresh query of the audit
-(`Pages/Audit.razor`, `Read`, lines 143 to 177). With `?verify=yes` the
-query walks and hashes every chain in the file. A publication comes
-several times a second while Messages flow, so the file is read and
-verified as often, for each tab, by any role that may read the audit.
-Problem 243 holds the web views' other gaps. Needed: the audit read again
-only when it changed, and a verify asked once, its answer kept until the
-file grows.
-
-Size: small, half a day.
 
 ## 408. An audit record cut by its fallback sink is reported kept
 
@@ -8001,6 +7115,13 @@ directory keeps it, and Audit records who looked it up. ITIL's
 configuration item owner is the nearest standard.
 
 Size: medium, about a day; after the demo (the owner, 2026-12-08).
+
+*Narrowed 2026-12-28:* `contact` stands on a Party, a Receive Location and a Send
+Port, and is said in the endpoint's health, the Parties Report and the designer.
+An endpoint that names none shows its Party's. Left: the directory's entry and
+the Audit of who looked it up; the contact on a Dead Message Queue row, an
+Instance and the Firewall & Proxy Report; the node's own `[[receive_locations]]`
+and `[[send_locations]]`.
 
 ## 447. A Location names its own secret instead of its Party
 
@@ -8449,35 +7570,6 @@ the other.
 
 Size: small, an hour.
 
-## 485. A Storage node started before the other refuses to accept work
-
-**At GA:** required. A deploy starts a cluster's Storage nodes one at a
-time, and the first refuses to start.
-
-Found 2026-12-10 landing the Firewall and Proxy round, with the fix of
-problem 479 tried: `xmip-service`'s test
-`failover::every_file_dropped_arrives_once_when_the_primary_storage_node_stops_in_order_and_returns`
-starts the test cluster's first Storage node alone, and it exits at
-accept-work: *what is paused on `xmip:///<cluster>/node/<first Storage node>`
-could not be read: Xmip Storage: no Storage node answered*. Since 2026-12-09 a node reads
-what is paused on it from Xmip Storage as it starts (`scope_pause`), and a
-Storage node is promoted only once every one listed answers (`persist`'s
-`standby`), so the first started has no primary to read from. The other
-19 tests of `xmip-service` pass.
-
-Needed: a node started before Xmip Storage has a primary waits for one
-before it reads what is paused on it, or a Storage node reads it from its
-own copy.
-
-Progress, 2026-12-15: the service failover fixture now launches both Storage
-processes before awaiting either's acceptance, as the runtime's Storage
-fixtures already do. Its failover and whole-file assertions are unchanged.
-This removes a bootstrap ordering deadlock from that test; it does not change
-the production refusal when a peer arrives after the settlement bound. That
-behavior remains open here.
-
-Size: small, a day.
-
 ## 640. A file a broken receive held lies claimed until its node starts again
 
 **At GA:** after GA. An SFTP file whose receive broke is received when its
@@ -8666,20 +7758,6 @@ to be done (`ROADMAP.md` the order): each holds a decision an ADR records
 as decided and not built, which no problem held. Numbered from 430: 332
 to 429 are kept for the problems recorded in work waiting to land.
 
-## 430. A node refuses every Port and Location that attaches a Preparation Step, Promotion, Demotion or Transformation
-
-**At GA:** required. A BizTalk user's pipelines and port maps, and a Mule
-user's DataWeave, are refused by every node.
-
-Decided 2026-10-22 (ADR-0066, amendment 2026-10-22): a node runs compiled
-units for Preparation, Promotion, Demotion, Transformation and Debatch,
-attached to Ports and Locations. Not built: every attachment is refused at
-start (`configure::step::unrun`, called from the runtime's
-`src/running/starting.rs`). Pieces are held apart — a Promote unit from a
-module (150), the other tables across the module boundary (151), Debatch
-(47), the CMS and XSLT engines (52, 53); this problem holds the whole, a
-node that runs what is attached.
-
 ## 433. Refresh and verify provisioned directory membership
 
 **At GA:** required. Installed Operations uses the administrator-provisioned
@@ -8865,87 +7943,6 @@ uninstall Xmip from the node's machine, its drain waited for; the node's
 certificate is revoked at the authority; and what the node held, its
 configuration, data and audit, is archived, deleting nothing. Not built:
 all of it. Waits on problems 31 and 456.
-
-## 530. Text compares differently on each database server
-
-**At GA:** required. Before the first release the schema changes in place;
-after it, a comparison changed is an upgrade every installation on a
-database server runs over every text column it keeps.
-
-Found 2026-12-09 by the deploy worker reading the generated scripts.
-MariaDB's databases are made `utf8mb4_bin`, compared byte for byte, as Xmip
-compares text (`storage::schema::dialect`). PostgreSQL's take the server's
-locale: `CREATE DATABASE ... TEMPLATE template0` names none. SQL Server's
-take the instance's collation, usually case-insensitive
-(`SQL_Latin1_General_CP1_CI_AS`). So `secret.name`,
-`audit_chain_head.writer` and `administration.kind` compare unlike Xmip:
-the unique constraint on `secret.name` takes `Orders.sftp` and
-`orders.sftp` as one secret on SQL Server and as two elsewhere, and an
-index over a text column is ordered by locale on PostgreSQL and byte for
-byte on MariaDB and the embedded engines.
-
-Options: (a) every text column compared byte for byte on every server: on
-PostgreSQL 17 and later the database made `LOCALE_PROVIDER builtin LOCALE
-'C.UTF-8'`, a binary collation on SQL Server (`Latin1_General_100_BIN2`),
-as MariaDB already is; (b) declared per column: a name a person types
-compared without case, the rest byte for byte. Lean (a): one comparison,
-Xmip's own, on every engine.
-
-Size: small, half a day with the scripts regenerated and a test per server.
-
-## 531. The administration database keeps five kinds of data in one table
-
-**At GA:** required. Before the first release a kind moves to a table of
-its own in place; after it, each move is an upgrade every installation runs
-over its rows.
-
-Found 2026-12-09 by the deploy worker. `administration (kind, id, body)`
-holds registration, Modules, Handlers, deployment and operator state
-(`AdministrationKind`, `storage/record.rs`), each `body` bytes no server
-reads a column of. That is against the owner's rule of 2026-10-10: *every
-type of data goes into dedicated tables, dedicated columns*. ADR-0056 gave
-membership its own table by it, ADR-0014 operator acts and ADR-0015
-secrets.
-
-Needed: each kind its own table, every value its own column, in the
-administration database's schema at version 1; the embedded engines'
-entries filed under each table; `AdministrationKind` deleted with its last
-use.
-
-Size: medium, one to two days, with what reads each kind.
-
-## 532. Drops that still wait on a thread
-
-**At GA:** required. A value dropped rather than stopped still waits,
-within a bound, for its thread to end, so a node's stop can take that bound
-longer than an operator is told.
-
-Found 2026-12-09 by the platform worker's final pass. A destructor neither
-fails nor blocks (rust-style.md section 7c, C-DTOR-BLOCK); a value whose
-thread is joined offers `stop` returning `Result`, and its drop only asks
-the thread to end. These drops still join or wait, each bounded, because a
-caller outside the platform's crates drops the value rather than stopping
-it:
-
-- runtime: `plane::remote` (the follow, up to `FOLLOW_ENDS`; operate's C
-  ABI), `plane::listener::Listener` (operate `ffi/served.rs`, the root's
-  `.src/service/opened.rs`), `plane::monitoring::Monitoring`,
-  `plane::gather::Gatherer` (monitoring, `test/core/system-test`),
-  `running`'s serving thread, `SecureListener` (`secure_listener.rs`),
-  `storage::reached::Reached`, `ActWatching` and `DirectoryWatch` (within
-  a bound), `receiving::telling::Telling`, `receiving::turn::Ticket`,
-  `send_step::sent::Sending`;
-- cluster: `delivery::listener::Listener` (operate `ffi/event/hub.rs`,
-  `test/core/system-test` `src/eventing.rs`);
-- persist: `storage::commit::syncer` (its Writer, Committer and Embedded
-  callers), `StorageServer` (the runtime's `reached.rs`, the root's storage
-  test).
-
-Needed: each gains `stop(self) -> Result<...>`, every caller stops it, and
-its drop only asks the thread to end; xcore's `ending::Ends` is the one way
-a thread is joined within a bound.
-
-Size: medium, a day, with operate's and the System Tests' callers.
 
 ## 533. The 400-line gate does not count what stands below an early test module
 
@@ -10032,18 +9029,6 @@ Found 2026-12-28 building problems 376 and 380, in `codec` and the conversions:
   as `ª` and `²`, and writes a carriage return raw, which reads back as a line
   feed;
 - the Schematron and XML Schema contracts name every issue, with no most.
-
-Size: small.
-
-## 726. The delivery of a routing's audit rests on a timer after a failure
-
-**At GA:** required. The runtime waits on events, never on a timer (the owner,
-2026-12-27).
-
-Found 2026-12-28 building problem 724. Where Xmip Storage or the audit's sink
-refuses a routing's record, the delivery sleeps 5 s on a thread of its own and
-tries again (`module/platform/runtime/src/pickup/delivery.rs`). What it waits
-for tells: Storage answering again and the sink writing again.
 
 Size: small.
 
@@ -14869,3 +13854,325 @@ Found 2026-12-05. Redpanda's Admin API was asked in the clear and with no login.
 **Resolved 2026-12-28:** `admin_tls` asks it over Xmip's TLS and `admin_login`
 presents the Location's user and secret, which in the clear goes to this machine
 alone. Tried on Redpanda 26.3.
+
+## 47. Debatching recovery after interrupted staging — **Resolved**
+
+Decided 2026-10-22 and 2026-10-27 (ADR-0031 and ADR-0066): a failed or
+interrupted batch leaves no orphaned child Streams.
+
+**Resolved:** a staged child has a lease and is swept where its batch was never
+committed, a hand-on refuses a child without its marker, and Storage opened
+again publishes every child sealed before it stopped. Read and confirmed
+2026-12-28.
+
+## 53. The XSLT engine pulls in url's DNS lookup — **Resolved**
+
+Found when the XSLT 1.0 engine, `xrust`, was built: it depends on `url`, which
+resolves host names behind the estate's back, so no node linked it.
+
+**Resolved 2026-12-28:** Xmip's own `url`, an address as RFC 3986 writes it and
+no lookup, takes that crate's place, and 26 third-party crates leave the build.
+A node applies XSLT 1.0 maps.
+
+## 68. A receive riding on HTTP terminates no TLS — **Resolved**
+
+Found by the design review of 2026-11-10: every receive riding on HTTP listened
+in the clear alone.
+
+**Resolved 2026-12-28:** http, as2, as4, msmq, peppol, aws-sns, azure-event-grid
+and webdav serve a secure scheme (`https://`, `peppols://`) over TLS with the
+node's own certificate, HTTP/2 or HTTP/1.1 as the caller offers. A secure
+address at a node with no certificate is refused as it starts.
+
+## 101. The send step claims again what waits behind a Send Port's or a Group's sequence — **Resolved**
+
+Found 2026-11-22 (ADR-0066, amendment 2026-11-22): what waited behind a Send
+Port's or a Group's own sequence was claimed again at every scan.
+
+**Resolved 2026-12-28:** a queue entry names every place its Message holds, and
+what is found behind one is kept by that sequence's head and handed over as the
+head moves. 300 orders behind one head are claimed once each.
+
+## 150. A node opens no Promote unit a module library holds — **Resolved**
+
+Found 2026-11-24. A Promote unit in a module library was opened in a test and by
+no node.
+
+**Resolved 2026-12-28:** a node opens and calls it, and two modules of one
+capability both start.
+
+## 196. No network Stream without TLS is received by the assembled service — **Resolved**
+
+Found 2026-11-25 linking far ends: a node refused every network Stream without a
+TLS client certificate.
+
+**Resolved 2026-12-28:** `accept.mechanism` takes `ip` with
+`transport = "claimed"`. The caller's address is what it is, a claim: never
+proven, and it names no Party.
+
+## 202. A node's published Instances are current only for what it turned — **Resolved**
+
+Found 2026-11-25. A node published an Instance another node had turned as it was
+before.
+
+**Resolved 2026-12-28:** the newest 20 Instances of each Work Process are read
+from the Ledger once a scan, whoever turned them, so what is shown is at most
+one scan old.
+
+## 254. A web host's secure listener takes every connection, its handshake bounded read by read — **Resolved**
+
+Found 2026-12-02. A silent or trickling caller held a thread of a web host's
+secure listener, its handshake bounded read by read.
+
+**Resolved 2026-12-28:** each handshake of a transport's TLS listener runs on a
+thread of its own and is bounded as a whole by `receive_handshake`; at most 32
+handshakes and 64 connections stand at once, and a caller past that is turned
+away. The web host's listener was bounded already.
+
+## 281. A stored record that fails its tag is refused and audited nowhere — **Resolved**
+
+Found 2026-12-03. A stored record that failed its tag was refused and said
+nowhere.
+
+**Resolved 2026-12-28:** each refusal is audited as `storage.refused`, in the
+runtime, administration and audit databases alike.
+
+## 286. An archive presents no identity a node hands it — **Resolved**
+
+Found 2026-12-04. An archive could present no identity a node hands it.
+
+**Resolved 2026-12-28:** `[retention]` takes `secret` or `party`, never both,
+read from Xmip Storage at each connect and presented by the mechanisms the
+program links. An archive that presents none refuses either. The service links
+the file archive alone, which asks for no identity (open problem 723).
+
+## 292. An NTLM logon names no workstation, no target service and no channel binding — **Resolved**
+
+Found 2026-12-04. An NTLM logon named no service, so a Windows server holding
+clients to its own name refused it.
+
+**Resolved 2026-12-28:** a response is bound to the service it is made for and,
+where TLS carries it, to the far side's certificate. SMB names
+`cifs/<server>` as the address writes it. No workstation is said: the node's
+name is nothing a Party is told unasked.
+
+## 332. A Message kept in its sequence asks Xmip Storage more than one side by side — **Resolved**
+
+Found 2026-12-20. A Message kept in its sequence asked Xmip Storage more than
+one sent side by side.
+
+**Resolved 2026-12-28:** the request that hands a Message on answers who heads
+its sequences next, so a Message waiting beside it asks nothing of its own. In
+order costs 1.25 times side by side in processor time, against a limit of 1.5
+(544 and 435 µs a Message; one run on a shared Linux machine). Storage servers
+are updated before their clients (request 93).
+
+## 333. A wake on the membership table costs nearly its millisecond — **Resolved**
+
+Found 2026-12-06 in the speed round: a membership row written cost near its
+millisecond of processor time.
+
+**Resolved 2026-12-28:** the write changes only what differs in the table's index
+and reads its count there: 129 and 164 µs of processor time on a Linux desktop.
+
+## 339. A PostgreSQL literal is safe only under `standard_conforming_strings` — **Resolved**
+
+Found 2026-12-06 by the estate code review: with `standard_conforming_strings`
+off, a backslash in a value ended Xmip's literal.
+
+**Resolved 2026-12-28:** Xmip's client asks for `standard_conforming_strings = on`
+at login, and a session that says otherwise is written nothing.
+
+## 368. A Work Process flow's turn that never finishes — **Resolved**
+
+Found 2026-12-06 by the estate code review: a catch leading back into its own
+scope spun for good, and forked flows meeting at one timer never ended.
+
+**Resolved 2026-12-28:** such a loop is thrown past its scope, and every flow
+waiting at one timer or batch is woken by it.
+
+## 370. A read-only SQL contract passes a statement that writes — **Resolved**
+
+Found 2026-12-06 by the estate code review: a read-only SQL contract passed a
+statement that wrote inside a `WITH`.
+
+**Resolved 2026-12-28:** the contract refuses every write a query carries, and
+any text that PostgreSQL, SQL Server, MariaDB and SQLite read differently.
+
+## 371. A Cedar policy that errors is skipped on Allow — **Resolved**
+
+Found 2026-12-06 by the estate code review: a Cedar `forbid` that failed to
+evaluate was skipped.
+
+**Resolved 2026-12-28:** a policy that fails to evaluate refuses the request,
+whatever Cedar decided, and the refusal names the policy.
+
+## 374. The authorize modules read evidence each its own way — **Resolved**
+
+Found 2026-12-06 by the estate code review: each authorize module read an
+identity's evidence its own way.
+
+**Resolved 2026-12-28:** one reader gives every module both identities and every
+value of each claim. A comparison holds where any value does, and `<>`,
+`not like` and `not in` where every value does. A claim policy that requires
+nothing is refused as it is made. Cedar reads evidence as a set, OPA as a list.
+
+## 384. The web host relays a browser's certificate unchecked against revocation — **Resolved**
+
+Found 2026-12-06 by the estate code review: a web host relayed a browser's
+certificate with no look at whether the cluster's authority had revoked it.
+
+**Resolved 2026-12-28:** a relayed certificate is checked against the
+authority's revocations, and a relay whose own certificate is revoked is
+refused too.
+
+## 395. The web host's secure connection bridge ends on one bad connection — **Resolved**
+
+Found 2026-12-06 by the estate code review: a large browser certificate was cut
+at 16 KB, and an exception in one bridge ended the web monitor's listener.
+
+**Resolved 2026-12-28:** a certificate is read whole, and a bridge that ends
+with an exception ends its own connection alone.
+
+## 402. The SQL script archive loses or refuses what it kept — **Resolved**
+
+Found 2026-12-06 by the estate code review: an item archived to a SQL script
+could be missing after its receipt, and one bad line hid the others.
+
+**Resolved 2026-12-28:** the script is synced before the receipt is given, two
+writers lock it, and a line cut short hides no other. An item kept again answers
+the same receipt, other bytes under its name are refused, and a restore creates
+nothing.
+
+## 403. The archive's metadata does not escape its own separators — **Resolved**
+
+Found 2026-12-06 by the estate code review: a column archive cut a metadata
+value holding a separator, as GS1's barcode envelopes do.
+
+**Resolved 2026-12-28:** a separator, and the escape itself, are escaped in every
+key and value.
+
+## 406. OTLP exports a window's figure as a cumulative sum — **Resolved**
+
+Found 2026-12-06 by the estate code review: a window's count went out as an
+OpenTelemetry Sum that began anew at every export.
+
+**Resolved 2026-12-28:** a Sum starts where the node did, over every publication,
+and a gauge is of the moment it was read. A collector that never finishes its
+answer holds a close for two timeouts at most, and the close says so.
+
+## 407. The Audit page queries and verifies the whole file each publication — **Resolved**
+
+Found 2026-12-06 by the estate code review: an open Audit page read and verified
+the whole file at each publication.
+
+**Resolved:** the page asks where the cluster or its query changes, or on
+Refresh. Confirmed 2026-12-28, with a test.
+
+## 430. A node refuses every Port and Location that attaches a Preparation Step, Promotion, Demotion or Transformation — **Resolved**
+
+Decided 2026-10-22 (ADR-0066): a node runs compiled units attached to Ports and
+Locations. Every attachment was refused at the start.
+
+**Resolved 2026-12-28:** a node runs each Preparation Step, Promotion, Demotion,
+Transformation and Debatch its Ports and Locations attach, opened before it
+listens; a Location's own steps run before its design's. A step that does not
+open refuses the start, one that fails on a send fails that send for good, and a
+Port taking large Messages refuses steps, which hold a Message whole.
+
+## 530. Text compares differently on each database server — **Resolved**
+
+Found 2026-12-09. PostgreSQL and SQL Server compared text by their server's
+default.
+
+**Resolved 2026-12-28:** every database compares text byte for byte: `C.UTF-8` on
+PostgreSQL, which asks version 17 or later, `Latin1_General_100_BIN2` on SQL
+Server and `utf8mb4_bin` on MariaDB. Databases made before are made again.
+
+## 531. The administration database keeps five kinds of data in one table — **Resolved**
+
+Found 2026-12-09. One table, `administration`, was to hold five kinds of data.
+
+**Resolved 2026-12-28:** it is gone. `scope_pause` and `subscription_state` hold
+what an operator does, the only kind that was written; another kind gets its
+own table when something writes it.
+
+## 532. Drops that still wait on a thread — **Resolved**
+
+Found 2026-12-09. A value dropped waited for its thread.
+
+**Resolved 2026-12-28:** a drop asks its thread to end and waits for none; an
+explicit `stop` waits. The standby's copier alone still joins, since a database
+opened again in the same process needs its files let go of.
+
+## 726. The delivery of a routing's audit rests on a timer after a failure — **Resolved**
+
+Found 2026-12-28 building problem 724: a routing's audit record that was refused
+was tried again after five seconds on a thread.
+
+**Resolved 2026-12-28:** it goes again where Xmip Storage answers its watch, or as
+the audit's sink keeps its next record. No timer is left.
+
+## 107. A node calls a standby copied whole "following", and a cluster one standby short "fine" — **Resolved**
+
+Found 2026-11-22 on the Hyper-V environment, proving problem 95: a node
+shows a standby being copied whole as "a standby following the primary",
+the words it shows a ready standby by, and its record's mood stays fine
+while a Storage node's standby is stopped and the cluster has no copy of
+its writes. A standby copying is not yet a copy, and an operator should
+see both apart.
+
+**Resolved 2026-12-28:** a standby still being copied is said to be copying or
+catching up, never following, and a primary one copy short stands as Working
+and says how many of the Storage nodes listed do not keep its writes yet
+(ADR-0056, amendment 2026-12-28).
+
+## 123. With three or more Storage nodes a standby not named can race the named successor — **Resolved**
+
+Found 2026-11-23 building problem 92: a primary stopped in order names the
+first standby handed every write its successor. With three or more Storage
+nodes another standby can ask for the same epoch at the same moment;
+neither is then promoted, and the cluster waits for the former primary to
+return, as it did before the switchover.
+
+**Resolved 2026-12-28:** no standby is elected while a primary stops and hands
+over, or while another holds more of the writes, and a standby asking for the
+same epoch is not in the way of the successor the primary named (ADR-0056,
+amendment 2026-12-28). Test:
+`a_standby_holding_as_much_is_not_promoted_while_its_primary_stops_in_order`.
+
+## 144. A Storage handover leaves no record an operator can find — **Resolved**
+
+Found 2026-11-24 by the same review: neither a hand-over nor a promotion
+writes an audit record or raises an Event; one in-memory sentence, written
+over by the next, and the epoch are all that say it happened. Readiness and
+the switchover reach no ABI, CLI, PowerShell or GUI surface, and the
+Resilience Report reads a cluster's file, never a handover that happened
+(ADR-0072, amendment 2026-12-09).
+
+**Resolved 2026-12-28:** each Storage node audits its own turns, with the
+epoch: `storage.promoted`, `storage.handed-over`, `storage.unsucceeded`,
+`storage.stepped-down` and `storage.primary-lost`, read where every audit
+record is (ADR-0056, amendment 2026-12-28). No Event is raised beside them.
+Test: `a_handover_between_storage_nodes_is_kept_in_the_audit_of_each`.
+
+## 485. A Storage node started before the other refuses to accept work — **Resolved**
+
+Found 2026-12-10 landing the Firewall and Proxy round, with the fix of
+problem 479 tried: `xmip-service`'s test
+`failover::every_file_dropped_arrives_once_when_the_primary_storage_node_stops_in_order_and_returns`
+starts the test cluster's first Storage node alone, and it exits at
+accept-work: *what is paused on `xmip:///<cluster>/node/<first Storage node>`
+could not be read: Xmip Storage: no Storage node answered*. Since 2026-12-09 a node reads
+what is paused on it from Xmip Storage as it starts (`scope_pause`), and a
+Storage node is promoted only once every one listed answers (`persist`'s
+`standby`), so the first started has no primary to read from. The other
+19 tests of `xmip-service` pass.
+
+**Resolved 2026-12-28:** a Storage node started alone waits as long as before
+for the others, then starts and holds all its work as Paused, saying that it
+takes no new work until Xmip Storage has a primary to say what an operator
+paused. Once there is a primary it reads the kept pauses and lets the rest go;
+an operator's act before that reads them first, or is answered FAILED and
+changes nothing (ADR-0056, amendment 2026-12-28). Test:
+`a_storage_node_started_before_the_other_starts_and_takes_work_once_it_is_there`.

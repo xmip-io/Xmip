@@ -1096,13 +1096,9 @@ dependency = ["xmip-core-library-codec"]
         maturity = "reserved"
         [xmip.core.transform.xquery]
         maturity = "reserved"
-        # Mounted and a member of the workspace, linked by nothing: no unit and
-        # no node build takes it, as its url can look a name up over the network
-        # (open problem 53; the owner, 2026-11-28, "Mount the rest, they should
-        # have code").
         [xmip.core.transform.xrust]
         maturity = "scaffolded"
-        description = "The xrust XSLT engine for the Stylesheet unit, XSLT 1.0: a stylesheet compiled once per thread, includes read from beside it and never over a network. Linked by nothing: its url can look a name up over the network (open problem 53). A xmip-core-transform technology."
+        description = "The xrust XSLT engine for the Stylesheet unit, XSLT 1.0: a stylesheet compiled once per thread, includes read from beside it and never over a network. The addresses it names documents by are read by the crate url beside it, which reaches no network (ADR-0045). A xmip-core-transform technology."
         specification = "W3C XSLT 1.0, through xrust"
         dependency = ["xmip-core-library-codec"]
 
@@ -1116,6 +1112,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core",
         "xmip-core-prepare",
         "xmip-core-transform",
+        "xmip-core-transform-xrust",
         "xmip-core-contract",
         "xmip-core-path",
         "xmip-core-promote",
@@ -1837,7 +1834,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.archive.mariadb]
         description = "MariaDB archive target: one item is one row of an archive table. A xmip-core-archive technology."
         maturity = "scaffolded"
-        dependency = ["xmip-core-library-mariadb", "xmip-core-library-sql"]
+        dependency = ["xmip-core-library-mariadb", "xmip-core-transport", "xmip-core-library-sql"]
         specification = "SQL over the MariaDB client/server protocol, through the xmip-core-library-mariadb client"
         [xmip.core.archive.mssql]
         description = "SQL Server archive target: one item is one row of an archive table. A xmip-core-archive technology."
@@ -1851,12 +1848,12 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.archive.postgresql]
         description = "PostgreSQL archive target: one item is one row of an archive table. A xmip-core-archive technology."
         maturity = "scaffolded"
-        dependency = ["xmip-core-library-postgresql", "xmip-core-library-sql"]
+        dependency = ["xmip-core-library-postgresql", "xmip-core-transport", "xmip-core-library-sql"]
         specification = "SQL over the PostgreSQL frontend/backend protocol 3.0, through the xmip-core-library-postgresql client"
         [xmip.core.archive.sql]
         description = "SQL script archive target: one item is one INSERT in a vendor-neutral script any database loads. A xmip-core-archive technology."
         maturity = "scaffolded"
-        dependency = ["xmip-core-library-net", "xmip-core-library-sql"]
+        dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-library-file", "xmip-core-library-net", "xmip-core-library-sql"]
         specification = "ISO/IEC 9075 INSERT statements, one script per data type"
         [xmip.core.archive.sqlite]
         description = "SQLite archive target: one file, no server, the archive a single node keeps beside itself — the SQLite dialect of the capability's SqlArchive. A xmip-core-archive technology."

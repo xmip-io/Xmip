@@ -3,15 +3,14 @@
 
 <#
     The Started kind of environment.resource.ps1: every node of the
-    environment running, started together. A node refuses to accept work
-    until the cluster's Xmip Storage answers, and a Storage node until every
-    Storage node its cluster lists answers (ADR-0056, amendment 2026-11-08),
-    so no node of them starts alone, one machine after another: set starts
-    every node that does not run, and again, every five seconds, each one
-    that stopped, until every one runs or the window is spent. Each machine
-    is reached as Xmip.Environment/Machine reaches it (EnvironmentSsh.ps1,
-    EnvironmentMachine.ps1). Dot-sourced by environment.resource.ps1 and by
-    test/MsdscEnvironment.Test.ps1.
+    environment running, started together. A node takes no work until
+    the cluster's Xmip Storage answers, and a Storage node started alone holds
+    its work until there is a primary (ADR-0056, amendment 2026-12-28), so
+    they are started together: set starts every node that does not run, and
+    again, every five seconds, each one that stopped, until every one runs or
+    the window is spent. Each machine is reached as Xmip.Environment/Machine
+    reaches it (EnvironmentSsh.ps1, EnvironmentMachine.ps1). Dot-sourced by
+    environment.resource.ps1 and by test/MsdscEnvironment.Test.ps1.
 
     Style: doc/governance/powershell-style.md
 #>

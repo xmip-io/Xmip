@@ -141,6 +141,7 @@ members = [
     "module/core/capability/send",
     "module/core/capability/transform",
     "module/core/capability/transform/xrust",
+    "module/core/capability/transform/xrust/url",
     "module/core/capability/transport",
     "module/core/capability/transport/activemq",
     "module/core/capability/transport/amqp",
@@ -573,7 +574,7 @@ assign = ["dep:assign"]
 # is empty off its own platform, so each is a dependency of its own platform
 # alone, in the target tables below (ADR-0062, amendment 2026-11-19).
 audit = ["dep:audit", "dep:audit-file", "dep:audit-syslog", "dep:audit-windows-event-log"]
-authenticate = ["dep:authenticate"]
+authenticate = ["dep:authenticate", "dep:identify"]
 authorize = ["dep:authorize"]
 cluster = ["dep:xcluster"]
 contract = ["dep:contract"]
@@ -1219,6 +1220,13 @@ codegen-units = 256
 [profile.measured.package.xmip-core-test-system-test]
 incremental = false
 
+# `xrust` depends on `url`, whose `Url::socket_addrs` looks a host name up over
+# the network; no node links code that can (ADR-0045). The addresses xrust
+# names documents by are read by this crate instead, which has nothing to
+# reach a network with.
+[patch.crates-io]
+url = { path = "module/core/capability/transform/xrust/url" }
+
 # Every estate crate a member depends on, under the key the member names it
 # by: its package and its mount, the path its submodule is mounted at
 # (ADR-0005, amendment 2026-11-28). A member takes one with
@@ -1617,4 +1625,5 @@ xmip_core_abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 xml_schema = { package = "xmip-core-contract-xml-schema", path = "module/core/capability/contract/xml-schema" }
 xpath = { package = "xmip-core-path-xpath", path = "module/core/capability/path/xpath" }
 xproxy = { package = "xmip-core-proxy", path = "module/core/operation/proxy" }
+xrust = { package = "xmip-core-transform-xrust", path = "module/core/capability/transform/xrust" }
 yaml = { package = "xmip-core-contract-yaml", path = "module/core/capability/contract/yaml" }

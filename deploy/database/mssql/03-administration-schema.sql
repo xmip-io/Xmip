@@ -22,17 +22,30 @@ CREATE TABLE xmip.[schema_version] (
 );
 GO
 
--- registration, Modules, Handlers, deployment and operator state, and when each was last written.
-CREATE TABLE xmip.[administration] (
-    [kind] nvarchar(32) NOT NULL,
-    [id] binary(16) NOT NULL,
-    [body] varbinary(max) NOT NULL,
-    [updated_at] datetime2(7) NOT NULL,
-    CONSTRAINT [administration_key] PRIMARY KEY ([kind], [id])
+-- each scope paused on a node, gone once it is resumed: the node, the scope, and by whom and when it was paused.
+CREATE TABLE xmip.[scope_pause] (
+    [pause] binary(16) NOT NULL,
+    [node] nvarchar(400) NOT NULL,
+    [scope] nvarchar(400) NOT NULL,
+    [paused_by] nvarchar(400) NOT NULL,
+    [paused_at] datetime2(7) NOT NULL,
+    CONSTRAINT [scope_pause_key] PRIMARY KEY ([pause])
 );
 GO
 
-CREATE INDEX [administration_updated] ON xmip.[administration] ([kind], [updated_at]);
+CREATE INDEX [scope_pause_node] ON xmip.[scope_pause] ([node]);
+GO
+
+-- each Subscription an operator paused or resumed, by its queue: the node, its name, whether it is paused, by whom where it is, and since when.
+CREATE TABLE xmip.[subscription_state] (
+    [subscription] binary(16) NOT NULL,
+    [node] nvarchar(400) NOT NULL,
+    [name] nvarchar(400) NOT NULL,
+    [paused] bit NOT NULL,
+    [paused_by] nvarchar(400) NULL,
+    [since] datetime2(7) NOT NULL,
+    CONSTRAINT [subscription_state_key] PRIMARY KEY ([subscription])
+);
 GO
 
 -- each secret a Location names, by its name: its kind, its value sealed by Xmip under the administration database's data key, and when and by whom it was last set; its value is never read back out.

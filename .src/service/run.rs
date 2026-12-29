@@ -104,7 +104,7 @@ pub(crate) fn serve(
     };
     let Opened {
         mut publisher,
-        operate: _operate,
+        mut operate,
         listening,
         authority: serving,
     } = held;
@@ -172,6 +172,9 @@ pub(crate) fn serve(
     stopping();
     let draining = Instant::now();
     let outcomes = running.stop();
+    for listener in &mut operate {
+        listener.stop();
+    }
     let drained = draining.elapsed().as_millis().to_string();
 
     let said = drained_record(audit, &location, by, outcomes, &drained);

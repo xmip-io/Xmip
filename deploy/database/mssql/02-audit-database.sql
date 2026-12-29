@@ -7,7 +7,8 @@
 --
 -- Run as a sysadmin with sqlcmd.
 
-CREATE DATABASE [xmip_audit];
+-- Its text compared byte for byte, as Xmip compares it.
+CREATE DATABASE [xmip_audit] COLLATE Latin1_General_100_BIN2;
 GO
 -- Every commit durable before it returns: Xmip counts a write once
 -- the database has it (runtime-model.md section 3).

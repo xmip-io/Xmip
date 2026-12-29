@@ -102,8 +102,8 @@ nothing in .NET: `Xmip.Abi` is the surfaces' binding inside the estate.
      `XmipReader`, each value to the host's sink as its kind and bytes. The
      Rust mirror is `abi::ffi`; the runtime's loader is
      `ffi/loaded_promotion.rs`, the lifecycle every table begins with moved
-     to `ffi/lifecycle.rs` and shared with the contract's. A node runs no
-     step entry yet (`configure::step::unrun`).
+     to `ffi/lifecycle.rs` and shared with the contract's. A node runs
+     each step entry since 2026-12-28 (ADR-0066).
    - **`Xmip.Module`**, beside `Xmip.Abi` in `xmip-core-abi`
      (`dotnet/Xmip.Module`): the module side of the header, as the abi crate
      is for Rust (ADR-0012 clause 2). The header's C# shapes are `Xmip.Abi`'s,

@@ -71,6 +71,10 @@ pub(crate) fn linked(audit: &ProgramAudit) -> Linked {
         promotion: Some(&standard_units::paths::PROMOTE_UNIT),
         #[cfg(feature = "receive-contracts")]
         demotion: Some(&standard_units::paths::DEMOTE_UNIT),
+        #[cfg(feature = "receive-contracts")]
+        prepares: standard_units::protection::UNITS,
+        #[cfg(feature = "receive-contracts")]
+        transforms: standard_units::stylesheet::UNITS,
         sources: sources(),
         engine: engine(),
         administration: administration(),
@@ -207,7 +211,7 @@ pub(crate) fn key_stores() -> Vec<LinkedKeyStore> {
 pub(crate) fn archives() -> Vec<LinkedArchive> {
     vec![
         #[cfg(feature = "archive-file")]
-        LinkedArchive::new(configure::retention::DEFAULT_ARCHIVE, |place| {
+        LinkedArchive::new(configure::retention::DEFAULT_ARCHIVE, |place, _| {
             Box::new(archive_file::FileArchive::new(place))
         }),
     ]

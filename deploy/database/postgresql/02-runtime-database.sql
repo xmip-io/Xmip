@@ -7,6 +7,8 @@
 --
 -- Run as a superuser, connected to the postgres database.
 
-CREATE DATABASE xmip_runtime OWNER xmip_owner ENCODING 'UTF8' TEMPLATE template0;
+-- Its text compared byte for byte, as Xmip compares it.
+CREATE DATABASE xmip_runtime OWNER xmip_owner ENCODING 'UTF8' LOCALE_PROVIDER builtin
+    BUILTIN_LOCALE 'C.UTF-8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0;
 REVOKE ALL ON DATABASE xmip_runtime FROM PUBLIC;
 GRANT CONNECT ON DATABASE xmip_runtime TO xmip_storage;

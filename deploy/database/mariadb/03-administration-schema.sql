@@ -16,16 +16,28 @@ CREATE TABLE `schema_version` (
     CONSTRAINT `schema_version_key` PRIMARY KEY (`version`)
 ) ENGINE=InnoDB;
 
--- registration, Modules, Handlers, deployment and operator state, and when each was last written.
-CREATE TABLE `administration` (
-    `kind` varchar(32) NOT NULL,
-    `id` binary(16) NOT NULL,
-    `body` longblob NOT NULL,
-    `updated_at` datetime(6) NOT NULL,
-    CONSTRAINT `administration_key` PRIMARY KEY (`kind`, `id`)
+-- each scope paused on a node, gone once it is resumed: the node, the scope, and by whom and when it was paused.
+CREATE TABLE `scope_pause` (
+    `pause` binary(16) NOT NULL,
+    `node` varchar(400) NOT NULL,
+    `scope` varchar(400) NOT NULL,
+    `paused_by` varchar(400) NOT NULL,
+    `paused_at` datetime(6) NOT NULL,
+    CONSTRAINT `scope_pause_key` PRIMARY KEY (`pause`)
 ) ENGINE=InnoDB;
 
-CREATE INDEX `administration_updated` ON `administration` (`kind`, `updated_at`);
+CREATE INDEX `scope_pause_node` ON `scope_pause` (`node`);
+
+-- each Subscription an operator paused or resumed, by its queue: the node, its name, whether it is paused, by whom where it is, and since when.
+CREATE TABLE `subscription_state` (
+    `subscription` binary(16) NOT NULL,
+    `node` varchar(400) NOT NULL,
+    `name` varchar(400) NOT NULL,
+    `paused` boolean NOT NULL,
+    `paused_by` varchar(400) NULL,
+    `since` datetime(6) NOT NULL,
+    CONSTRAINT `subscription_state_key` PRIMARY KEY (`subscription`)
+) ENGINE=InnoDB;
 
 -- each secret a Location names, by its name: its kind, its value sealed by Xmip under the administration database's data key, and when and by whom it was last set; its value is never read back out.
 CREATE TABLE `secret` (

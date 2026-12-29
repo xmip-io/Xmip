@@ -2694,3 +2694,30 @@ and lose the hand-over. The wait for a whole copy is cut short at once, as
 before.
 
 Provenance: the drafting is the assistant's.
+
+## Amendment, 2026-12-28: a Storage node may start alone, and its turns are told
+
+A Storage node started before the others waits for them as long as it did, the
+silence and the time-out together, and then starts, where it refused before
+(the amendment of 2026-11-08). It holds all its work as Paused until there is a
+primary to say what an operator paused, for work an operator stopped must not
+run because a node came back first. An operator's act before that reads what is
+kept first, or fails and changes nothing.
+
+No standby is elected while a primary is stopping and handing over, or while
+another standby holds more of the writes. The epoch a primary promises its
+named successor is kept in memory alone: a crash ends the promise and an
+election follows, as after any lost primary.
+
+Each Storage node audits its own turns with the epoch: `storage.promoted`,
+`storage.handed-over`, `storage.unsucceeded`, `storage.stepped-down` and
+`storage.primary-lost`. A standby being copied is called copying or catching up,
+never following, and a primary one copy short stands as Working, so it is not
+ready by `xmip-service --readiness`, and says how many copies are missing.
+
+The messages between Storage nodes changed form: every Storage node, and every
+node that reaches one, is updated together. No configuration key or default
+changed.
+
+Provenance: open problems 107, 123, 144 and 485, required at GA; the drafting is
+the assistant's.

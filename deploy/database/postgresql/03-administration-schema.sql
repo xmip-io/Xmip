@@ -17,16 +17,28 @@ CREATE TABLE xmip.schema_version (
     CONSTRAINT schema_version_key PRIMARY KEY (version)
 );
 
--- registration, Modules, Handlers, deployment and operator state, and when each was last written.
-CREATE TABLE xmip.administration (
-    kind text NOT NULL,
-    id uuid NOT NULL,
-    body bytea NOT NULL,
-    updated_at timestamptz NOT NULL,
-    CONSTRAINT administration_key PRIMARY KEY (kind, id)
+-- each scope paused on a node, gone once it is resumed: the node, the scope, and by whom and when it was paused.
+CREATE TABLE xmip.scope_pause (
+    pause uuid NOT NULL,
+    node text NOT NULL,
+    scope text NOT NULL,
+    paused_by text NOT NULL,
+    paused_at timestamptz NOT NULL,
+    CONSTRAINT scope_pause_key PRIMARY KEY (pause)
 );
 
-CREATE INDEX administration_updated ON xmip.administration (kind, updated_at);
+CREATE INDEX scope_pause_node ON xmip.scope_pause (node);
+
+-- each Subscription an operator paused or resumed, by its queue: the node, its name, whether it is paused, by whom where it is, and since when.
+CREATE TABLE xmip.subscription_state (
+    subscription uuid NOT NULL,
+    node text NOT NULL,
+    name text NOT NULL,
+    paused boolean NOT NULL,
+    paused_by text NULL,
+    since timestamptz NOT NULL,
+    CONSTRAINT subscription_state_key PRIMARY KEY (subscription)
+);
 
 -- each secret a Location names, by its name: its kind, its value sealed by Xmip under the administration database's data key, and when and by whom it was last set; its value is never read back out.
 CREATE TABLE xmip.secret (

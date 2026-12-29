@@ -260,3 +260,11 @@ screened local tool archives.
 distribute the reviewed set to an internal folder. Downloads are an
 optional input to that same review and require explicit authorization on
 the designated online node. Publication does not activate an update.
+
+## Amendment, 2026-12-28: an address is read by a crate that reaches no network
+
+`xrust` names documents by addresses and asks for the crate `url`, which can look
+a host name up. The estate's root puts a crate of its own of that name in its
+place (`module/core/capability/transform/xrust/url`): an address as RFC 3986
+writes it, read, joined and made of a file's path, and nothing to reach a network
+with. No node links code that looks a name up behind Xmip's back.

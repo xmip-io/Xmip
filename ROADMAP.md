@@ -136,7 +136,6 @@ Everything Xmip says or does lives in one place, so a fix lands once.
 
 - **25.** One thing in several places: row v, the OpenTelemetry and
   Prometheus exporters linked into the service
-- **374.** The authorize modules read evidence each its own way
 
 ### C. A node runs
 
@@ -148,56 +147,25 @@ every module pluggable, and no Message lost or held when a node stops.
 - **33.** Two authentication mechanisms, no secrets kept: HTTP receives,
   client certificates on sends, SMB signing, a database server
 - **45.** Embedded Storage failover and standby recovery
-- **47.** Debatching on receive is decided, not built
 - **60.** What a transport does with what it refuses, and where it resumes
 - **64.** Group work under Integrations and verify dependencies through report probes
-- **68.** A receive riding on HTTP terminates no TLS
 - **93.** A backlog behind a sequence drains one Message a pass
-- **101.** The send step reads its queue whole
-- **107.** A cluster one standby short called fine
-- **123.** A standby not named races the named successor
-- **144.** A Storage handover leaves no record
-- **150.** A node opens no Promote unit a module holds
 - **151.** Only Promote and Work Process cross the module boundary
-- **196.** No network Stream without TLS is received
-- **202.** Published Instances current only for a node's own turns
-- **254.** A web host's secure listener takes every connection
 - **278.** Which transports protect their wire and present who they are: 57
   of 86 lack some of their standard's
-- **286.** An archive presents no identity a node hands it
-- **292.** An NTLM logon names no workstation, no target service and no
-  channel binding
 - **308.** The oracle transport reaches no real Oracle Database
 - **317.** The pam and windows authenticate modules ask no host, so every
   logon is refused
 - **319.** No Location calls a Logic technology
 - **330.** No profile of a Message's processor time; its payload copied
   along its path
-- **332.** A Message kept in its sequence asks Xmip Storage more than one
-  side by side
-- **333.** A wake on the membership table costs nearly its millisecond
-- **339.** A PostgreSQL literal is safe only under
-  `standard_conforming_strings`
 - **365.** The ACME service's own certificate is never renewed
 - **366.** The Prometheus listener serves one connection at a time
-- **368.** A Work Process flow's turn that never finishes
-- **370.** A read-only SQL contract passes a statement that writes
-- **371.** A Cedar policy that errors is skipped on Allow
 - **375.** The cluster's own ACME and provisioning slip at their edges
-- **384.** The web host relays a browser's certificate unchecked for
-  revocation
-- **395.** The web host's secure connection bridge ends on one bad
-  connection
 - **400.** Pausing a paused scope saves its placeholder over the kept record
-- **402.** The SQL script archive loses or refuses what it kept
-- **403.** The archive's metadata does not escape its own separators
 - **477.** Reaches outside the transports dial directly
 - **479.** The root's service and measured tests do not compile with every
   feature
-- **485.** A Storage node started before the other refuses to accept work
-- **530.** Text compares differently on each database server
-- **531.** The administration database keeps five kinds of data in one table
-- **532.** Drops that still wait on a thread
 - **590.** The MAUI heads have not been built since the .NET redo
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
@@ -214,7 +182,6 @@ from BizTalk.
 - **28.** No node runs under a group Managed Service Account
 - **42.** The setup packages are not built or signed
 - **52.** CMS has no engine (JOSE after GA)
-- **53.** No node links an XSLT engine
 - **238.** Migration from other integration platforms, starting with BizTalk
 - **242.** The Operation Desktop's pages: confirmations
 - **243.** The web views: an empty cluster, confirmations
@@ -223,21 +190,15 @@ from BizTalk.
 - **275.** Stressed and Exhausted said from no load
 - **279.** EDI neither acknowledged nor agreed per Party
 - **280.** No release signed as a whole or with an SBOM
-- **281.** A stored record failing its tag is not audited
 - **322.** The Operation Desktop runs on Windows alone
 - **324.** Enforce scoped authorization on every administrative path
 - **325.** Nothing stands above a cluster
 - **326.** DSC creates no VMware machines
 - **405.** VS Code's executable and library settings are not machine-scoped
-- **406.** OTLP exports a window's figure as a cumulative sum
-- **407.** The Audit page queries and verifies the whole file each
-  publication
 - **410.** Deploy leaves a node's key and a machine's answer readable
 - **411.** The firewall resource's test and set disagree
 - **412.** Deploy retries a failed install for good
 - **417.** A person's name in tracked files
-- **430.** A node refuses every Port and Location that attaches a
-  Preparation Step, Promotion, Demotion or Transformation
 - **433.** Refresh and verify provisioned directory membership
 - **444.** Where no directory is present, no TOML directory file signs the
   current user in; asked of the owner 2026-12-08: before the demo or after
@@ -255,7 +216,6 @@ from BizTalk.
   archived
 - **465.** An inbound attempt the machine's firewall drops is counted nowhere
 - **566.** An HTTP request's headers lie unwiped in memory
-- **726.** The delivery of a routing's audit rests on a timer after a failure
 - **729.** A Receive Location does not check what arrives against its Contract
 - **730.** An MQTT Receive Location on several nodes receives each Message once
   a node

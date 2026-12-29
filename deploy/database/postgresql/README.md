@@ -18,8 +18,8 @@ this guide and its scripts are ready ahead of it.
 Xmip is made for **PostgreSQL 19**, the current major release, generally
 available since 2026-11-19
 ([PostgreSQL Global Development Group](https://www.postgresql.org/about/news/postgresql-19-released-3449/)).
-The older major releases the PostgreSQL project still supports are expected
-to work and are not tested.
+The older major releases from PostgreSQL 17 on are expected to work and are
+not tested; the databases are made with a locale provider that 17 brought.
 
 | Platform | How |
 | --- | --- |

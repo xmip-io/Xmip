@@ -765,3 +765,25 @@ with an Oracle Location starts, so its calls need `unsafe`. They lie in one
 folder, `transport/oracle/src/ffi/`, each block saying why it is sound, and
 `test/Unsafe.Test.ps1` holds the folder. Nothing of Oracle's is linked, shipped or
 built with Xmip, and no Oracle Database is part of it.
+
+## Amendment, 2026-12-28: the host's own sign-ins, and who a caller is over TLS
+
+1. **`pam` and `windows` ask the host.** On Linux and macOS the system's PAM
+   library is loaded as a node runs, `authenticate/pam/src/libpam.rs`; on Windows
+   `LogonUserW` is called, `authenticate/windows/src/logon_user.rs`: each the one
+   file of its crate that may, held by `test/Unsafe.Test.ps1`. The service links
+   neither yet (open problem 317).
+2. **What a Party shares proves it.** Basic, a password and an API key are proven
+   against the secret the Party's `receive` identity names, read from Xmip Storage
+   at each verification, so a changed one counts at once.
+3. **An address is a claim.** `accept.mechanism` takes `ip` with
+   `transport = "claimed"`. It is never proven and names no Party.
+4. **A receive riding on HTTP terminates TLS** where its address asks for it, with
+   the node's certificate. One bound holds a handshake in all, each on its own
+   thread; 32 handshakes and 64 connections stand at once.
+5. **NTLM is bound to whom it is made for**: the service, and the far side's
+   certificate where there is one. It names no workstation.
+6. **An example is a crate of its own.** The compiler builds it so, and
+   `test/Unsafe.Test.ps1` counts it so: `xmip-core-abi` keeps its `unsafe` in
+   `export`, the tables of a compiled unit, and its example `conforming` keeps the
+   table a loader is tried on.

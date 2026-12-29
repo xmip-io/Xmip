@@ -507,3 +507,17 @@ it.
 
 Not built, and problem 723: a window for the runtime database's Messages and
 Journeys, and the archives other than the file archive in the service.
+
+## Amendment, 2026-12-28: an archive presents an identity and keeps what it says
+
+1. **`[retention]` names `secret` or `party`**, never both, presented as a Send
+   Location presents its own and read at each connect. An archive that presents
+   none refuses either.
+2. **An item has one receipt.** Kept again it answers the same one, other bytes
+   under its name are refused, and a restore creates nothing. A database table an
+   archive writes to is unique over data type and identifier, compared byte for
+   byte.
+3. **A SQL script is synced before its receipt**, locked between two writers, and a
+   line cut short hides no other.
+4. **Text is compared byte for byte** in every database of Xmip's, which asks
+   PostgreSQL 17 or later. Databases made before are made again.

@@ -48,57 +48,68 @@ BeforeAll {
     # Every other crate: exactly one file, and why it crosses a C interface.
     [System.Collections.Specialized.OrderedDictionary] $script:Allowed = [ordered]@{
         # The far side of xmip_module.h: the conforming module a loader probes.
-        'module/foundation/abi/examples/conforming.rs'                 =
+        'module/foundation/abi/examples/conforming.rs'                  =
         'ADR-0012, the probe fixture'
+        # A step unit's export tables, xmip_module.h sections 14 and 15, its entries
+        # in export/table.rs under the same permission.
+        'module/foundation/abi/.src/export.rs'                          =
+        'ADR-0066, amendment 2026-10-22'
         # A contract's export table (ADR-0061).
-        'module/core/capability/contract/.src/export.rs'               = 'ADR-0061 clause 8'
+        'module/core/capability/contract/.src/export.rs'                = 'ADR-0061 clause 8'
         # A Work Process unit's export table, xmip_module.h section 13.
-        'module/core/capability/process/.src/export.rs'                =
+        'module/core/capability/process/.src/export.rs'                 =
         'ADR-0066, amendment 2026-10-22'
         # The language server loads the runtime's library.
-        'module/core/operation/gui/vscode/.src/runtime.rs'             =
+        'module/core/operation/gui/vscode/.src/runtime.rs'              =
         'ADR-0014, amendment 2026-09-10'
         # Ctrl+C handed to the command line, so a follow ends cleanly:
         # SetConsoleCtrlHandler on Windows, sigaction elsewhere.
-        'module/core/operation/cli/src/system/interrupt.rs'            =
+        'module/core/operation/cli/src/system/interrupt.rs'             =
         'ADR-0014, amendment 2026-11-17'
         # The Windows Event Log and the registry (ADR-0062), audit's
         # windows-event-log technology (amendment 2026-11-16).
-        'module/core/operation/audit/windows-event-log/src/system.rs'  =
+        'module/core/operation/audit/windows-event-log/src/system.rs'   =
         'ADR-0050, amendment 2026-09-25'
         # CryptProtectData and CryptUnprotectData: the key home on Windows.
-        'module/core/capability/secret/dpapi/src/crypt_protect.rs'     = 'ADR-0063 clause 4'
+        'module/core/capability/secret/dpapi/src/crypt_protect.rs'      = 'ADR-0063 clause 4'
+        # The host's own PAM stack on Linux and macOS: libpam, found by the
+        # loader, and the function it asks for the password through.
+        'module/core/capability/authenticate/pam/src/libpam.rs'         =
+        'ADR-0050, amendment 2026-09-25'
+        # The host's own logon on Windows: LogonUserW, its token closed.
+        'module/core/capability/authenticate/windows/src/logon_user.rs' =
+        'ADR-0050, amendment 2026-09-25'
         # A private file's calls to Windows: the owner-only access list and
         # the move that never replaces, for every key and identity the
         # estate keeps on disk (secret::private_file).
-        'module/core/capability/secret/.src/private_file/windows.rs'   = 'ADR-0063 clause 4'
+        'module/core/capability/secret/.src/private_file/windows.rs'    = 'ADR-0063 clause 4'
         # A serial port's own calls to the system: on Windows the COM port
         # opened for overlapped I/O, its settings and the starts of its
         # reads, writes and WaitCommEvent, each waited for by net's one
         # overlapped wait (src/system/overlapped.rs, in net's folder); on
         # Unix the descriptor its watch lends to poll.
-        'module/core/capability/transport/serial/src/system.rs'        =
+        'module/core/capability/transport/serial/src/system.rs'         =
         'ADR-0064, amendment 2026-11-15'
         # The kernel's L2CAP socket address on Linux, `struct sockaddr_l2`,
         # which rustix does not write: handed to bind and connect, and read
         # back from accept; every call on the socket is rustix's own.
-        'module/core/capability/transport/bluetooth/src/system.rs'     =
+        'module/core/capability/transport/bluetooth/src/system.rs'      =
         'ADR-0015, amendment 2026-11-27'
         # A Script runtime's process tree, ended as one: on Windows the job
         # object it runs in, its first thread let run once it is in the job,
         # and the job terminated; on Unix the kill of the group it leads.
-        'module/core/capability/transform/.src/script/process_tree.rs' =
+        'module/core/capability/transform/.src/script/process_tree.rs'  =
         'ADR-0066, amendment 2026-11-20'
         # xmip-core's calls to the operating system: the timed wait's kernel
         # event and high-resolution timer on Windows, the processor time tests
         # measure with, and the one counting allocator every test of bounded
         # memory installs (`xcore::held`), the runtime's Ledger tests' too.
-        'module/foundation/core/src/system.rs'                         =
+        'module/foundation/core/src/system.rs'                          =
         'ADR-0050, amendment 2026-10-17'
         # WinHTTP's machine-wide proxy setting, read from the registry with
         # RegGetValueW: the platform's word on which proxy a node reaches
         # through.
-        'module/core/library/proxy/src/system.rs'                      = 'ADR-0079'
+        'module/core/library/proxy/src/system.rs'                       = 'ADR-0079'
     }
 
     <#
@@ -115,6 +126,11 @@ BeforeAll {
         )
 
         [string] $at = Split-Path -Path (Join-Path -Path $script:Root -ChildPath $Path) -Parent
+
+        # An example is a crate of its own to the compiler, beside the one it shows.
+        if ((Split-Path -Path $at -Leaf) -eq 'examples') {
+            return [System.IO.Path]::GetFullPath($at)
+        }
 
         while ($at -and -not (
                 Test-Path -LiteralPath (Join-Path -Path $at -ChildPath 'Cargo.toml'))) {

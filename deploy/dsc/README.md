@@ -464,10 +464,9 @@ then each node on its machine in the order the file declares them —
 configuration here, brings DSC to the machine and applies `node.dsc.yaml`
 there, the node's proxy settings given before its package — and last
 every node started together, `started.dsc.yaml`: a node
-refuses to accept work until its cluster's Xmip Storage answers, and a
-Storage node until every Storage node the cluster lists does (ADR-0056,
-amendment 2026-11-08), so none of them starts alone, one machine after
-another, and each is started again every five seconds until all run or
+takes no work until its cluster's Xmip Storage answers, and a Storage node
+started alone holds its work until there is a primary (ADR-0056, amendment
+2026-12-28), and each is started again every five seconds until all run or
 three minutes are spent. On an AlmaLinux machine nothing needs to be there
 but sshd: the `pwsh` and `dsc` tarballs are checked against their SHA-256,
 copied over SSH and unpacked in `/var/tmp/xmip-environment/tools`, and

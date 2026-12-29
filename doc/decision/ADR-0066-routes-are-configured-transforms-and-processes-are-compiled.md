@@ -283,10 +283,8 @@ is a call to it with arguments.
 Built 2026-10-22, the reference, not the running: `abi::unit`,
 `configure::step`, `configure::modules`, the Module, Prepare, Promote,
 Demote and Transformation views of the designer and the Operation Desktop
-(ADR-0064, amendment of this date). Running a unit is decided, not built: a
-node refuses to start a Port or Location that attaches one, saying this
-runtime runs no compiled unit yet (`configure::step::unrun`, startup phase
-3). The standard units are separate work (`xmip-core-unit`).
+(ADR-0064, amendment of this date). A node runs them since 2026-12-28 (the
+amendment of that date). The standard units are separate work (`xmip-core-unit`).
 
 ## Amendment, 2026-10-22: the standard units
 
@@ -1367,11 +1365,9 @@ declaration, every default filled in, as one JSON object, their transfer
 form; `promote` per Message, the content through a `XmipReader` and each
 value to the host's sink as its kind and bytes. The runtime's loader is
 `ffi/loaded_promotion.rs`. A unit is written in Rust, or in C# over
-`Xmip.Module` and published with NativeAOT (ADR-0075). Running a step entry
-stays decided, not built: a node still refuses a Port or Location that
-attaches one (`configure::step::unrun`), and its startup opens no Promote
-unit's library yet. Prepare, Demote, Transform, Validate as a unit and
-Debatch have no table yet.
+`Xmip.Module` and published with NativeAOT (ADR-0075). A node runs a step
+entry, and Prepare, Demote, Transform and Debatch have tables of their own,
+since 2026-12-28 (the amendment of that date).
 
 ## Amendment, 2026-11-24: every landing runs Order approval in xmip-service
 
@@ -1929,3 +1925,27 @@ units and runtime together; no stored Instance form changes. The Instance JSON
 carries an optional `expected_completion_unix_nanos`, and shared native wording
 distinguishes a supported finish from the next timer and an indefinite wait.
 This narrow model does not resolve general historical/cohort forecasting.
+
+## Amendment, 2026-12-28: a node runs what its Ports and Locations attach
+
+1. **Opened before listening.** A node opens every Preparation Step, Promotion,
+   Demotion, Transformation and Debatch its Ports and Locations attach as it
+   starts, a standard unit or a module's, and refuses to start where one does
+   not open.
+2. **The Location's own first.** A Location's binding steps run before its
+   design's.
+3. **A failed step is not tried again.** On a send it fails that send, since the
+   same Message fails the same way.
+4. **Large Messages keep to what streams.** A step holds a Message whole, so a
+   Port or Location taking large Messages takes none but a Debatch by a
+   delimiter and what follows it.
+5. **A contract on a Send Location is refused still**, listed with what the steps
+   refuse, once the modules are open.
+6. **The module boundary carries them**: section 15 of `xmip_module.h` gives
+   Prepare, Demote, Transform and Debatch a table, beside Promote and the
+   Work Process. A .NET Work Process unit, and a Work Process calling a loaded unit
+   other than a Debatch, are not built (open problem 151).
+7. **A loop cannot run for good.** A catch leading back into its own scope is
+   thrown past it, and every flow waiting at one timer or batch is woken by it.
+8. **XSLT 1.0 maps are applied**, by `xrust` with Xmip's own `url` in place of the
+   registry's (ADR-0045, amendment 2026-12-28).
