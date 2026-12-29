@@ -9211,25 +9211,27 @@ day in the production Rust, 2755 files: 801 one-word texts stand in three files
 or more. Many are the same letters with another meaning in another protocol
 (`name`, `user`), and stay apart. These are one thing each and have no one home:
 
-- the Context properties Xmip writes, `xmip.arriving`, `xmip.transport.*` and
-  `xmip.message.*`: thirteen in `runtime/src/arrival/identity_context.rs` alone,
-  written out again by what reads them, where `context::property` holds only two;
 - the media types, `application/xml` twenty-two times, `application/json`
   nineteen, `application/octet-stream` twenty-two;
 - the header `Content-Type`, 67 times in 49 files, and `content-type` 16.
 
 **In the runtime it is time and memory for every Message** (the owner, the same
-day: *for tests it is bad, for runtime it is murder*). `MessageContext` is a
-`BTreeMap<String, ScalarValue>`: at each arrival `promote_identity` allocates
-every name above, and the fixed words among the values, the mechanism's and the
-verdict's; and every Promote copies the whole map, names and all, to make the
-next Message.
+day: *for tests it is bad, for runtime it is murder*).
 
-Needed: each a constant in the lowest module that knows it, named by all who use
-it, tests included; a Context that refers to a known name and a fixed word
-without allocating either, and whose next Message shares what did not change;
-the allocations and the time of an arrival and of a Promote counted before and
-after; and a test in the estate that refuses the literal elsewhere.
+**The Message Context is done, 2026-12-29.** Every name Xmip writes there is a
+constant in `context::property`, and `test/PropertyName.Test.ps1` refuses it
+written out anywhere else. A name and a text are an `xcore::Word`, which refers
+to the program's own text or is copied once and shared. Measured in a release
+build with fourteen values, six of them headers: the next Message's Context went
+from 30 allocations and 470 nanoseconds to one and 127; a Message read back from
+its record from 35 and 1220 to 21 and 1110; a whole arrival from 306 allocations
+to 263. `runtime/tests/ledger/allocated.rs` holds the first two counts.
+
+Needed: the media types and the header names each a constant in the lowest module
+that knows it, named by all who use it, tests included, and refused elsewhere by
+the same test; a Stream's media type an `xcore::Word`, since it is copied each
+time a Message is read back; what the transport observed handed to the identifiers
+without being copied; and the arrival's 263 allocations looked at one by one.
 
 ## 740. A node that validates carries every format there is
 

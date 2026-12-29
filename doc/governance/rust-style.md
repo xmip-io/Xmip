@@ -533,6 +533,13 @@ From the Rust API Guidelines (rust-lang.github.io/api-guidelines):
   the lock it belongs to.
 - A function borrows what it reads and takes what it keeps; the caller decides
   where data is copied (C-CALLER-CONTROL).
+- A text with one meaning is a constant in the lowest module that knows it, and
+  everyone names the constant, tests included (the owner, 2026-12-29: *for
+  tests it is bad, for runtime it is murder*). What a Message carries for its
+  whole life is an `xcore::Word`, which refers to a constant and allocates
+  nothing; `.to_string()` on a fixed word makes a copy for every Message. The
+  names Xmip writes into a Message Context are held by
+  `test/PropertyName.Test.ps1`.
 - Every public type implements `Debug`, never empty (C-DEBUG,
   C-DEBUG-NONEMPTY; `missing_debug_implementations`); a secret's is written
   by hand, without its value.

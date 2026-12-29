@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 615909 lines of production
+Where each repository mounts and what it holds: 616419 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -825,7 +825,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      16182
+│   │   │   ├── transport                      16190
 │   │   │   │   ├── kafka                       6932
 │   │   │   │   ├── http                        3758
 │   │   │   │   ├── smb                         3592
@@ -1010,7 +1010,7 @@ hold no source to count.
 │   │   │   │   ├── asyncapi                     284
 │   │   │   │   └── regex                        235
 │   │   │   ├── resilience                       718
-│   │   │   ├── unit                             687
+│   │   │   ├── unit                             688
 │   │   │   ├── authorize                        656
 │   │   │   │   ├── location                     432
 │   │   │   │   ├── abac                         378
@@ -1028,7 +1028,7 @@ hold no source to count.
 │   │   │   │   └── party                        129
 │   │   │   ├── context-operation                391
 │   │   │   ├── schedule                         265
-│   │   │   ├── receive                          179
+│   │   │   ├── receive                          178
 │   │   │   ├── logic                            165
 │   │   │   │   ├── matter                      1239
 │   │   │   │   ├── http-api                     278
@@ -1123,8 +1123,8 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
-│   │   ├── core                                5623
-│   │   ├── message                             2229
+│   │   ├── core                                5799
+│   │   ├── message                             2239
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178
@@ -1142,12 +1142,12 @@ hold no source to count.
 │   │   │   └── binary                            38
 │   │   ├── node                                2044
 │   │   ├── event                               1423
-│   │   ├── context                             1141
+│   │   ├── context                             1360
 │   │   ├── journey                              769
 │   │   ├── stream                               503
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            85989
+│       ├── runtime                            86083
 │       ├── persist                            40718
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
@@ -1157,7 +1157,7 @@ hold no source to count.
 │       └── cluster                             5928
 └── test/
     └── core/
-        ├── system-test                        26673
+        ├── system-test                        26676
         └── module                                83
 ```
 
