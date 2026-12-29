@@ -171,6 +171,11 @@ every module pluggable, and no Message lost or held when a node stops.
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
 - **732.** Text is not translated to and from UTF-8 by itself at a node's edge
+- **735.** A Schematron finding its author marked as a warning refuses the Message
+- **737.** A Message is parsed anew by each step that reads it
+- **738.** A Journey is stored over itself as it advances
+- **739.** A word with one meaning is written out where it is used
+- **740.** A node that validates carries every format there is
 
 ### D. What a buyer checks
 

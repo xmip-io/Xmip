@@ -43,25 +43,16 @@ Audit all significant actions
 
 ## Message immutability
 
-**Amended 2026-08-26. The Stream is immutable. The Message is not.**
+**Amended 2026-12-29. Streams, Messages and Journeys are immutable** (the owner,
+that day: *streams, messages and journeys are immutable. Assignment and
+transformation can create new streams, messages and journeys*).
 
-This section read *"Messages are immutable"* without qualification, and that is
-false in a way that mattered: a Message that could not accumulate could not
-carry promoted properties, validation results or execution history at all —
-which is most of what a Message is for.
-
-**Content is immutable. Context accumulates.**
-
-A Message's Sections point at Streams, and a Stream is never modified. What
-grows is everything around the content: context, promoted properties, Contract
-metadata, validation results, execution history.
-
-Content changes only through Assignment or Transformation, and those create a
-new Stream and a new Message generation rather than editing anything. So:
+It ends the amendment of 2026-08-26, which held that a Message is not immutable,
+since it collects context. It does so by a new Message:
 
 ```text
-metadata changes   the same Message, carrying more
-content changes    a new Stream, a new Message generation
+context changes    a new Message, the same Streams
+content changes    a new Stream and a new Message
 ```
 
 The new generation keeps lineage to the one before it: the generation link, not

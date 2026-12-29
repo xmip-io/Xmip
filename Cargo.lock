@@ -2524,6 +2524,85 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "650eef8c711430f1a879fdd01d4745a7deea475becfb90269c06775983bbf086"
 
 [[package]]
+name = "nimloth"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-functions",
+ "nimloth-schematron",
+ "nimloth-xdm",
+ "nimloth-xml",
+ "nimloth-xpath",
+ "nimloth-xsd",
+ "nimloth-xslt",
+]
+
+[[package]]
+name = "nimloth-functions"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-xdm",
+ "nimloth-xml",
+]
+
+[[package]]
+name = "nimloth-schematron"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-functions",
+ "nimloth-xdm",
+ "nimloth-xml",
+ "nimloth-xslt",
+]
+
+[[package]]
+name = "nimloth-xdm"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+
+[[package]]
+name = "nimloth-xml"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-xdm",
+]
+
+[[package]]
+name = "nimloth-xpath"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-functions",
+ "nimloth-xdm",
+]
+
+[[package]]
+name = "nimloth-xsd"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-functions",
+ "nimloth-xdm",
+ "nimloth-xml",
+ "nimloth-xpath",
+]
+
+[[package]]
+name = "nimloth-xslt"
+version = "0.4.0"
+source = "git+https://github.com/xmip-io/nimloth?rev=ba16f0967e5e2da62e9c94677bc1381f53cfd265#ba16f0967e5e2da62e9c94677bc1381f53cfd265"
+dependencies = [
+ "nimloth-functions",
+ "nimloth-xdm",
+ "nimloth-xml",
+ "nimloth-xpath",
+ "nimloth-xsd",
+]
+
+[[package]]
 name = "nix"
 version = "0.26.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2844,12 +2923,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "peresil"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f658886ed52e196e850cfbbfddab9eaa7f6d90dd0929e264c31e5cec07e09e57"
-
-[[package]]
 name = "petgraph"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3061,7 +3134,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d22152487193190344590e4f30e219cf3fe140d9e7a3fdb683d82aa2c5f4156"
 dependencies = [
  "arrayvec 0.5.2",
- "typed-arena 2.0.2",
+ "typed-arena",
  "unicode-width 0.2.3",
 ]
 
@@ -3131,12 +3204,6 @@ name = "qualname"
 version = "0.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28e26dae27d99798c18cdc1805d2378d86d2058061f6dfcb9e3109a6e529b585"
-
-[[package]]
-name = "quick-error"
-version = "1.2.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a1d01941d82fa2ab50be1e79e6714289dd7cde78eba4c074bc5a4374f650dfe0"
 
 [[package]]
 name = "quick-xml"
@@ -4049,27 +4116,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
-name = "sxd-document"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "94d82f37be9faf1b10a82c4bd492b74f698e40082f0f40de38ab275f31d42078"
-dependencies = [
- "peresil",
- "typed-arena 1.7.0",
-]
-
-[[package]]
-name = "sxd-xpath"
-version = "0.4.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "36e39da5d30887b5690e29de4c5ebb8ddff64ebd9933f98a01daaa4fd11b36ea"
-dependencies = [
- "peresil",
- "quick-error",
- "sxd-document",
-]
-
-[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4244,12 +4290,6 @@ name = "twox-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
-
-[[package]]
-name = "typed-arena"
-version = "1.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a9b2228007eba4120145f785df0f6c92ea538f5a3635a612ecf4e334c8c1446d"
 
 [[package]]
 name = "typed-arena"
@@ -5761,11 +5801,11 @@ dependencies = [
 name = "xmip-core-contract-schematron"
 version = "0.1.0"
 dependencies = [
+ "nimloth",
  "xmip-core",
  "xmip-core-contract",
  "xmip-core-library-codec",
  "xmip-core-library-file",
- "xmip-core-path-xpath",
  "xmip-core-stream",
 ]
 
@@ -5818,6 +5858,7 @@ dependencies = [
 name = "xmip-core-contract-xml-schema"
 version = "0.1.0"
 dependencies = [
+ "nimloth",
  "xmip-core",
  "xmip-core-contract",
  "xmip-core-library-codec",
@@ -6239,6 +6280,7 @@ dependencies = [
  "cmac",
  "encoding_rs",
  "getrandom 0.4.4",
+ "nimloth",
  "quick-xml",
  "sha2",
  "zeroize",
@@ -6789,8 +6831,7 @@ dependencies = [
 name = "xmip-core-path-xpath"
 version = "0.1.0"
 dependencies = [
- "sxd-document",
- "sxd-xpath",
+ "nimloth",
  "xmip-core",
  "xmip-core-contract",
  "xmip-core-library-codec",
@@ -7807,6 +7848,17 @@ dependencies = [
  "xmip-core-library-file",
  "xmip-core-transform",
  "xrust",
+]
+
+[[package]]
+name = "xmip-core-transform-xslt"
+version = "0.1.0"
+dependencies = [
+ "nimloth",
+ "xmip-core",
+ "xmip-core-library-codec",
+ "xmip-core-library-file",
+ "xmip-core-transform",
 ]
 
 [[package]]
@@ -8884,6 +8936,7 @@ dependencies = [
  "xmip-core-stream",
  "xmip-core-transform",
  "xmip-core-transform-xrust",
+ "xmip-core-transform-xslt",
 ]
 
 [[package]]

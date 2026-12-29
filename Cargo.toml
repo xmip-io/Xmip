@@ -142,6 +142,7 @@ members = [
     "module/core/capability/transform",
     "module/core/capability/transform/xrust",
     "module/core/capability/transform/xrust/url",
+    "module/core/capability/transform/xslt",
     "module/core/capability/transport",
     "module/core/capability/transport/activemq",
     "module/core/capability/transport/amqp",
@@ -1235,6 +1236,10 @@ url = { path = "module/core/capability/transform/xrust/url" }
 # optional, and default-features = false. One key names one package.
 # Written from the members by Sync-XmipEstate -Cargo (Update-XmipWorkspace).
 [workspace.dependencies]
+# The XML engine: XPath 3.1, XSLT 3.0, XML Schema 1.1 and Schematron, from the estate's own
+# fork by its commit (ADR-0066, amendment 2026-12-29). Named by the crates
+# test/ThirdParty.Test.ps1 lists.
+xml_engine = { package = "nimloth", git = "https://github.com/xmip-io/nimloth", rev = "ba16f0967e5e2da62e9c94677bc1381f53cfd265", default-features = false }
 abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 acme = { package = "xmip-core-provision-acme", path = "module/core/capability/provision/acme" }
 action = { package = "xmip-core-action", path = "module/core/operation/action" }
@@ -1628,4 +1633,5 @@ xml_schema = { package = "xmip-core-contract-xml-schema", path = "module/core/ca
 xpath = { package = "xmip-core-path-xpath", path = "module/core/capability/path/xpath" }
 xproxy = { package = "xmip-core-proxy", path = "module/core/operation/proxy" }
 xrust = { package = "xmip-core-transform-xrust", path = "module/core/capability/transform/xrust" }
+xslt = { package = "xmip-core-transform-xslt", path = "module/core/capability/transform/xslt" }
 yaml = { package = "xmip-core-contract-yaml", path = "module/core/capability/contract/yaml" }

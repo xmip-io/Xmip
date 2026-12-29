@@ -2056,7 +2056,7 @@ what one holds grows with the payload. Recorded as the owner's rule asks
 | `json-schema`, bare | a piece and one string | streamed since 2026-10-22: well-formedness read through `serde_json`'s reader and discarded |
 | `json-schema`, bound | the document | the schema's keywords look across it (`required`, `oneOf`); a streamed evaluation is a validator of its own |
 | `xml-schema`, bare | a piece, and the namespaces the open elements declare | streamed since 2026-12-02: well-formedness read through the reader streamed (`codec::xml::streamed`) by `codec::xml::well_formed`, which refuses what the tree refuses in the same words at the same byte, the namespace rules in one place for both (`codec::xml::namespaces`); a refusal placed by line and column read again from the Stream's start |
-| `xml-schema`, bound, `schematron`, `wsdl` | the document, as the estate's one XML reader's tree (`codec::xml::tree`); a bound `schematron` also as `sxd-document`'s model, filled from it for the `XPath` engine (2026-11-13) | the XML Schema subset and Schematron's XPath read a tree |
+| `xml-schema`, bound, `schematron`, `wsdl` | the document, as the estate's one XML reader's tree (`codec::xml::tree`); a bound `xml-schema` and `schematron` as the XML engine's model (2026-12-29) | XML Schema and Schematron's XPath are evaluated over a tree |
 | `csv` | a piece and the record that straddles it | streamed since 2026-12-02: the records read through `message::record`'s streamed walk, each placed by the line it opens on; its piece cut now reads a quote as the walk does, where every quote toggled and a quote inside a field cut a later quoted field in two |
 | `fixed-width` | the text | the record walk takes a slice; `message::record`'s streamed walk is what a streamed check reads through |
 | `edi-edifact`, `edi-x12`, `hl7-v2` | the text and its segments | the envelope checks count segments across the interchange; a streamed reader keeps the counts and one segment |
@@ -9153,6 +9153,103 @@ Found 2026-12-29: a `$ref` to another document is refused as the schema is
 bound, by name, where XML Schema reads the files beside its own. Needed: the
 files below the schema's own folder, by a relative reference, and never an
 address (ADR-0045).
+
+## 735. A Schematron finding its author marked as a warning refuses the Message
+
+**At GA:** required. Peppol's and the European invoice's rules mark some
+findings `flag="warning"`, and a sender is not to be refused for one.
+
+Found 2026-12-29 putting `schematron` on the XML engine, which reads `role` and `flag`.
+A `ValidationIssue` carries no severity, so every finding is a departure, as
+before. Needed: a severity on the issue, through the C ABI and every surface
+that shows one, and a Message refused by an error alone.
+
+## 736. The `xrust` engine writes HTML as XML, and an output method it does not know ends in a panic
+
+**At GA:** after GA. Xmip's own engine writes what `xsl:output` names, for the
+same stylesheets.
+
+Found 2026-12-29 correcting `xrust`'s output of text: `method="html"` is written
+as XML, and a `method` that is none of the standard's panics inside `xrust`,
+which the step's own guard catches. Needed: both reported to `xrust` and
+mended there, or the engine let go now that another serves XSLT 1.0.
+
+## 737. A Message is parsed anew by each step that reads it
+
+**At GA:** required. A Message with ten promoted properties is parsed ten
+times, and the time counts against the millisecond.
+
+Found 2026-12-29 checking the order of parsing, validation, addressing and
+transformation (`runtime-model.md`, section 20): `Check::apply`
+(`runtime/src/receiving/contracts/execute.rs`) makes a new `path::Content` for
+every Promote, so the form a path parses is shared by none of them, and the
+Contract before and the Transform after each parse the same Stream again.
+Needed: one parsed form for a Stream, kept until a step makes a new Stream, that
+Validate, Promote, Demote and Transform take; measured before and after.
+
+## 738. A Journey is stored over itself as it advances
+
+**At GA:** required. Streams, Messages and Journeys are immutable, *so storage has
+to be as well* (the owner, 2026-12-29). No entry of a history is lost today.
+
+In the
+code a Journey only ever gets a further entry (`Journey::append`), but Xmip
+Storage keeps one record of it under its id, written whole again with each entry
+and with each change of `state`, which the runtime sets in place. Needed: every
+entry written once, as its own record, and where a Journey stands read from the
+last; measured against the millisecond, since a write then grows no longer with
+the history. The queue's claim on the work stays a record of its own, which
+does change.
+
+## 739. A word with one meaning is written out where it is used
+
+**At GA:** required. A name misspelled in one place is found by no compiler, and a
+Subscription, a policy or an operator's page that reads it finds nothing.
+
+The owner, 2026-12-29: *Why are strings not constants and shared?* Counted that
+day in the production Rust, 2755 files: 801 one-word texts stand in three files
+or more. Many are the same letters with another meaning in another protocol
+(`name`, `user`), and stay apart. These are one thing each and have no one home:
+
+- the Context properties Xmip writes, `xmip.arriving`, `xmip.transport.*` and
+  `xmip.message.*`: thirteen in `runtime/src/arrival/identity_context.rs` alone,
+  written out again by what reads them, where `context::property` holds only two;
+- the media types, `application/xml` twenty-two times, `application/json`
+  nineteen, `application/octet-stream` twenty-two;
+- the header `Content-Type`, 67 times in 49 files, and `content-type` 16.
+
+**In the runtime it is time and memory for every Message** (the owner, the same
+day: *for tests it is bad, for runtime it is murder*). `MessageContext` is a
+`BTreeMap<String, ScalarValue>`: at each arrival `promote_identity` allocates
+every name above, and the fixed words among the values, the mechanism's and the
+verdict's; and every Promote copies the whole map, names and all, to make the
+next Message.
+
+Needed: each a constant in the lowest module that knows it, named by all who use
+it, tests included; a Context that refers to a known name and a fixed word
+without allocating either, and whose next Message shares what did not change;
+the allocations and the time of an arrival and of a Promote counted before and
+after; and a test in the estate that refuses the literal elsewhere.
+
+## 740. A node that validates carries every format there is
+
+**At GA:** required. Xmip's footprint is to be as small as possible, and a node that
+reads one format carries twenty.
+
+The owner, 2026-12-29: *Xmip's footprint shall be as small as possible. That is
+why we are in Rust.* `receive-contracts` is one switch: it links
+`xmip-core-unit`, and with it every contract, every path language, both XSLT
+engines and OpenPGP. A site names its transports and its routes one by one
+(`technologies`), and these it cannot. Measured that day, a personal computer's
+node built for release with the switch on, stripped: 37.6 MB before XPath 3.1,
+XSLT 3.0, XML Schema 1.1 and Schematron, 46.8 MB with them, 44.8 MB without the
+`xrust` engine beside Xmip's own. Built for size, the XML engine takes 2.0 MB
+less and checks Schematron's rules 37 percent slower, so it is built for speed.
+
+Needed: a site that names the contracts, paths, transformations and preparations
+it uses, as it names its transports; the units linking those alone; a design that
+names one the node was not built with refused in words, as now; and the size of
+a node held by a test, so that what a change adds is seen in the change.
 
 # Resolved
 

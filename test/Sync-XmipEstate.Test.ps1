@@ -716,7 +716,9 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
     }
 
     It 'names no estate crate by a git source in any member, and patches none' {
-        [string] $source = 'git\s*=\s*"' + $script:OwnerUrl
+        # Every repository of the estate is named xmip; the owner also keeps
+        # forks of others' code, which the next test holds.
+        [string] $source = 'git\s*=\s*"' + $script:OwnerUrl + 'xmip'
         [string[]] $named = @(
             foreach ($folder in @('.') + @($script:Plan.Member)) {
                 [string] $path = Join-Path -Path $script:Root -ChildPath $folder, 'Cargo.toml'
@@ -731,6 +733,24 @@ Describe 'The estate is one Cargo workspace, its root holding every crate' {
         Get-Content -LiteralPath $script:CargoManifest -Raw |
             Should-NotMatchString ('(?m)^\[patch\."' + $script:OwnerUrl)
         @($script:Plan.Edge).Count | Should-Be 0 -Because $script:Run
+    }
+
+    It 'links a fork by one whole commit, and in the root alone' {
+        # ADR-0066, amendment 2026-12-29: what is built is what was tested, so
+        # never a branch or a tag, which move.
+        [string[]] $loose = @(
+            foreach ($folder in @('.') + @($script:Plan.Member)) {
+                [string] $path = Join-Path -Path $script:Root -ChildPath $folder, 'Cargo.toml'
+                Select-String -LiteralPath $path -Pattern '\bgit\s*=\s*"' |
+                    Where-Object { -not $_.Line.TrimStart().StartsWith('#') } |
+                    Where-Object {
+                        $folder -ne '.' -or $_.Line -notmatch '\brev\s*=\s*"[0-9a-f]{40}"'
+                    } |
+                    ForEach-Object { "${folder}/Cargo.toml:$($_.LineNumber)" }
+            }
+        )
+
+        $loose | Should-BeCollection -Count 0 -Because 'a fork is pinned by its commit'
     }
 
     It 'says each crate''s repository where architecture.toml''s owner keeps it' {

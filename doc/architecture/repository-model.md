@@ -284,9 +284,9 @@ amendment 2026-11-13). Beyond that:
 - Platform services must not depend on specific technology implementations.
 - A third-party backend the estate reads a format through is named by the
   one crate that owns that reading and by no other: `quick-xml` by
-  `xmip-core-library-codec`, `sxd-document` and `sxd-xpath` by
-  `xmip-core-path-xpath`. `test/ThirdParty.Test.ps1` holds the list
-  (ADR-0044, amendment 2026-11-13).
+  `xmip-core-library-codec`. An engine that evaluates over what is read is
+  named by the crates it serves. `test/ThirdParty.Test.ps1` holds the list
+  (ADR-0044, amendments 2026-11-13 and 2026-12-29).
 
 The technology tree is a dependency graph, not a directory hierarchy. Transport,
 content and Contract stay independent and are composed by configuration:

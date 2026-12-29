@@ -56,45 +56,41 @@ Message.**
 **Prepare keeps its Message** (the owner, 2026-10-09: *I think the message
 should be the same before and after Prepare, the stream changes, and it will
 be in the message history*). On the Receive and the Send side, Prepare
-changes the Message's Stream and not the Message: the Message is the same
-before and after, and its Journey records the Stream Prepare replaced. Not
-built. The owner, 2026-10-30: *Once a message is altered by Prepare,
+makes a new Stream and no new Message: it runs before the Message is made on
+receive, and after the last one on send, and the Journey records the Stream it
+took and the one it made. The record is not built. The owner, 2026-10-30: *Once a message is altered by Prepare,
 Transform or Assign it should be recorded in its Journey.* Each Prepare,
 Transform and Assign that alters a Message is recorded in the Message's
 Journey.
 
 ## 3. Immutability
 
-**The Stream is immutable. The Message and the Journey are not.**
+**Streams, Messages and Journeys are immutable** (the owner, 2026-12-29:
+*streams, messages and journeys are immutable. Assignment and transformation
+can create new streams, messages and journeys*; *all three are immutable*).
+What is recorded of any of them is never edited. A change makes a new one, which
+names the one it came from, and the old one is kept.
 
-A Stream is never modified, ever. What arrived is what is kept, byte for byte,
-and that is what makes replay, audit and preservation mean anything.
-
-A **Message** accumulates. Context, promoted properties, validation results,
-Contract metadata, execution history — all of it grows as the Message is
-handled. What does not change is the content it refers to: its Sections point
-at Streams, and those Streams stay exactly as they were.
-
-A **Journey**, the metadata of a Message's travel, accumulates too:
-execution history, audit events, lineage. It is appended to, never
-rewritten. Every Prepare, Transform and Assign that alters the Message is
-recorded in it (the owner, 2026-10-30).
-
-**Content changes only through Assignment or Transformation**, and those create
-a new Stream and a new Message generation rather than editing anything. So there
-are two distinct things happening and they are easy to conflate:
+- A **Stream** is what arrived or what a step wrote, byte for byte, and that is
+  what makes replay, audit and preservation mean anything.
+- A **Message** is made with its context: the identities settled at arrival,
+  the transport's headers, the Receive Location. A value it does not have yet,
+  a promoted property say, is in the next Message, which shares its Sections.
+- A **Journey** is what was recorded of a travel, one entry at a time, and an
+  entry once written stands. A Journey that goes further has a further entry,
+  and a Message matched anew has a new Journey.
 
 ```text
-metadata changes   the same Message, carrying more
-content changes    a new Stream, a new Message generation
+context changes    a new Message, the same Streams     Assignment, Promote
+content changes    a new Stream and a new Message      Transformation, Demote
+travel goes on     a further entry in the Journey
 ```
 
-*Corrected 2026-08-26. This section read "Streams and Messages are never
-modified", which is true of Streams and false of Messages — a Message that
-could not accumulate context could not carry promoted properties or validation
-results at all. The error was load-bearing: it kept being read back as evidence
-that Messages are immutable envelopes, which sent the same question round more
-than once.*
+*Corrected 2026-12-29. Since 2026-08-26 this section said that a Message and a
+Journey are not immutable, since a Message collects context and a Journey
+history. Both do, by a new Message and a further entry. Storage has to be
+immutable as well; the stored Journey is still written over as it advances:
+[open problem 738](../planning/open-problems.md).*
 
 ### Nothing executes on arrival
 
@@ -3189,6 +3185,28 @@ The node refuses unavailable units and ambiguous Debatch attachments before list
 receive test in `module/platform/runtime/tests/running/receive_steps.rs`
 uses a signed design, TCP, Base64, XML, XPath, JSON and JSON Pointer.
 
+**Four concerns, in one order** (the owner, 2026-12-29: *Xmip has a
+difference between parsing, path and transformation. Keep that up*, *And
+validation against schema is separate*, and *in the correct order, parsing,
+validation, addressing (XPath) and transformation. A good rule for all streams
+and messages*). For every Stream and Message, in every format:
+
+1. **Parsing** makes a document of the bytes. It is the codec library's, or the
+   format's own reader's, and refuses what is not well-formed.
+2. **Validation** holds the document to a schema or rules. It is contract's; it
+   judges and changes nothing.
+3. **Addressing** reads a value out of the document by a path, or writes one
+   into it: XPath, JSONPath, a segment. It is path's, called by Promote and
+   Demote.
+4. **Transformation** makes a new document of it. It is transform's.
+
+Each takes what the one before it made and does none of its work, so nothing
+reads a value from, or transforms, a Message its Contract refused. The Receive
+Location runs them, then the Receive Port, and on send the Port and then the
+Location. Two things stand outside: the identity a Message proposes is read
+before its Contract, since nothing of an unproven sender's is judged further,
+and a level with no Contract goes from the first to the third.
+
 ### Validation gates
 
 The `Validation` step in section 5 is the receive gate. It is not the only
@@ -4149,8 +4167,8 @@ database. Section 3 is rewritten accordingly; section 22 stands.
 
 ## 24. Governing principles
 
-1. Streams are immutable. Messages and Journeys accumulate context and history;
-   their content does not change without a new generation.
+1. Streams, Messages and Journeys are immutable. A change makes a new one, which
+   names the one it came from.
 2. Receive Locations receive Streams; Receive Ports create Messages;
    Publication offers them; Routing decides where they go; Journeys record them.
 3. Failures before Publication are audited receive failures, not Dead Journeys.

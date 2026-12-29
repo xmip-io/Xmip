@@ -2011,3 +2011,47 @@ chosen does not follow standards, fork it or do a Pull Request*.
    gives it an equal `xsl:value-of` until `xrust` itself is right.
 3. **An engine is held to its standard.** Where it departs, the fault is
    mended in the engine, by a pull request or a fork, not left to the user.
+
+## Amendment, 2026-12-29: XPath 3.1 and XSLT 3.0, by one engine
+
+The owner: *Bring all XML, XPath, XSLT and JSON standards up to date, we want
+the newest*; of the engine, *If the engine chosen does not follow standards,
+fork it or do a Pull Request*, *Preferably Rust*.
+
+1. **XPath is 3.1**, the newest a W3C Recommendation carries. A path compiled
+   once serves every thread. An expression of 1.0 reads what it read; where the
+   two standards differ, 3.1 stands: a sequence of several where one value is
+   asked for is an error, not its first.
+2. **A write changes its own bytes and no other.** Demote no longer writes the
+   document anew: each write is the content of one element or the value of
+   one attribute, placed against the document as it arrived, and all are put
+   in at once. Their order says nothing, and one inside an element another
+   replaces is refused.
+3. **XSLT is 3.0, 2.0 and 1.0**, by Xmip's own engine, the crate `xslt` of
+   `xmip-core-transform`; a step names it `engine = "xmip"`. No repository,
+   module or crate of Xmip is named after what it is built on (the owner: *I do
+   not want the repo, module or crate to be called the foreign name within
+   Xmip*). What `xsl:output` names is
+   what is written, in the encoding it names. A stylesheet that writes a second
+   document by `xsl:result-document` is refused: a step writes one Stream.
+4. **A stylesheet is read in the encoding it is written in**, UTF-16 as BizTalk
+   writes its maps among them, and so is a schema and a set of rules.
+5. **Nothing runs without end.** An expression, a check and a transformation
+   have as many steps as a document of its length has a claim to, and
+   templates call each other some twelve thousand deep.
+6. **The engine is linked from the estate's own fork, by its commit**, under the
+   key `xml_engine`: the fork's name, `xmip-io/nimloth`, is a reference and no
+   word of Xmip's (the owner, 2026-12-29). The last release of its source answers
+   ordinary input wrongly where its repository no longer does, and it reads files
+   anywhere or nowhere, where a stylesheet may read its own folder:
+   `Resources::allow_files_below` is the fork's addition.
+7. **Xmip does not wait for a source.** What it needs is made in the fork and
+   offered back as a pull request (the owner, 2026-12-29: *we do not wait. That
+   is why we fork and send PRs. If the source applies it, we will reconsider*).
+
+Considered: `xee`, whose XSLT is unfinished; `sxd-xpath`, which stood here and
+is 1.0 alone and no longer kept; mending `xrust`, 1.0 with 3.0 in part.
+
+Evidence, 2026-12-29, Linux, by the W3C's own suites over the fork: XPath 3.1,
+22,382 of 22,382 that apply; XSLT 3.0, 99.2 percent, each failure explained;
+XSLT 3.0 streaming, 98.9 percent; XML, 99.82 percent.

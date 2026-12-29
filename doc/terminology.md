@@ -427,13 +427,13 @@ centric, journey is a support for the message*. Once a Message is altered by
 Prepare, Transform or Assign, that is recorded in its Journey (the owner,
 2026-10-30).
 
-**The content is immutable; the Message's context grows.** Three things
-happen to a Message, and only two of them make a new one:
+**Streams, Messages and Journeys are immutable** (the owner, 2026-12-29). A
+Message is made with what is known at its arrival, the identities among it, and
+two things make a new one:
 
 | | What changes | Message id | Generation |
 | --- | --- | --- | --- |
-| **Enrichment** | context only: the identities settled at arrival, promoted properties, validation results, execution history | the same: the Message is rebuilt under its identifiers, never edited in place | the same |
-| **Assignment** | context: values set from a literal or another value | new, from a previous or a created Message | next; the Sections are shared |
+| **Assignment** | context: a value set from a literal or another value, or read from the content by Promote | new, from a previous or a created Message | next; the Sections are shared |
 | **Transformation** | content: a new Stream | new, from a previous or a created Message | next |
 
 The owner, 2026-10-22: *Transformation and Assignment wherever they
@@ -443,12 +443,10 @@ are not configured, they are done by primarily Work Processes*: no key of
 the configuration names one; a Work Process's compiled code assigns through
 the assign capability.
 
-So "immutable" means the Streams a Message's Sections reference never change,
-and a recorded generation is never rewritten — not that nothing is ever
-added to what Xmip knows about it (`xmip-core-message`: *The Stream is
-immutable. The Message is not.*). Every generation is kept. **Routing alone
-does not create a new Message**, and promotion for routing is held beside
-the Message rather than in it. Enrichment at arrival is
+So "immutable" means that what is recorded is never rewritten, and that what
+Xmip learns later is in the next Message or in a further entry of the Journey.
+Every generation is kept. **Routing alone does not create a new Message**, and
+promotion for routing is held beside the Message rather than in it. Arrival is
 [built, in the assembled service](architecture/estate-map.md#arrival); Assignment
 belongs to a Xmip Work Process and Transformation to the steps of a Port or
 Location, both [decided, not built](architecture/estate-map.md#artifact-steps).
@@ -625,15 +623,15 @@ than by being filed somewhere. ADR-0013 records why.
 The practical difference is what replay does:
 
 - **From the Dead Message Queue** — *re-publish*. Add the missing Subscription and match again
-  against the Message **with the context it already accumulated**. This is not
+  against the Message **with the context it already has**. This is not
   a re-receive: envelope context, promoted properties and validation results
   are preserved and reused, and what changed is the Subscription set.
 - **From a terminal Journey** — *resume*, from the last checkpoint before it
   stopped, restoring the Journey position **together with the Message
   generation current at that position**.
 
-Both halves matter in both cases. A Journey accumulates execution history,
-lineage, the Subscription Instance chain and checkpoints; a Message accumulates
+Both halves matter in both cases. A Journey records execution history,
+lineage, the Subscription Instance chain and checkpoints; a Message carries
 receive context, promoted properties, validation results and its generation
 lineage. Neither story replays without the other — and because Transformation
 and Assignment create new Messages, a Journey position is meaningless without

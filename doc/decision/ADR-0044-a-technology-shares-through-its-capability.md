@@ -726,3 +726,18 @@ Parquet archive's receipt became the file archive's (ADR-0040, amendment
 Provenance: open problems 76 and 78, taken up by the coordinator on
 2026-11-20; the names `Directory`, `verify` and `held` are the assistant's,
 for the owner to overrule.
+
+## Amendment, 2026-12-29: one engine's model takes the place of sxd's
+
+`sxd-document` and `sxd-xpath` are gone, and with them the once a thread
+compilation of an expression. The XML engine (ADR-0066, amendment
+2026-12-29) serves XPath, XSLT, XML Schema and Schematron, each in the one
+crate that owns it, and `test/ThirdParty.Test.ps1` names those four and codec.
+
+**Parsing is codec's alone.** `codec::xml::model` parses a document into the
+model the four evaluate over, and none of them parses (the owner, 2026-12-29:
+*Xmip has a difference between parsing, path and transformation. Keep that
+up*). A document someone sent is first held to `codec::xml::well_formed`,
+which refuses a document type declaration, an entity XML does not predefine
+and a nesting past the cap. A schema, a stylesheet and rules, an operator's own
+files, may declare what they need, and are decoded by `codec::xml::file`.

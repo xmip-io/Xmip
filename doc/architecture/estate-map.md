@@ -47,7 +47,7 @@ the estate tree, and are counted nowhere below.
 
 ## Modules sharing a repository
 
-379 modules are declared across 358 repositories.
+380 modules are declared across 358 repositories.
 Each module below has its own Cargo package and shares its repository history.
 
 ### xmip-core-context-operation
@@ -83,6 +83,10 @@ Each module below has its own Cargo package and shares its repository history.
 - xmip-core-route-metadata
 - xmip-core-route-party
 - xmip-core-route-regex
+
+### xmip-core-transform
+
+- xmip-core-transform-xslt
 
 **Mounted means composed as a submodule, and composition happens at two
 levels** (ADR-0016, amended 2026-09-07). The root `.gitmodules` composes
@@ -791,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 616137 lines of production
+Where each repository mounts and what it holds: 615909 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -942,16 +946,16 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
+│   │   │   ├── path                            2714
+│   │   │   │   ├── fhirpath                     678
+│   │   │   │   ├── edi                          354
+│   │   │   │   └── hl7-v2                       319
 │   │   │   ├── prepare                         2659
 │   │   │   │   ├── rpgp                         286
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
-│   │   │   ├── path                            2603
-│   │   │   │   ├── fhirpath                     678
-│   │   │   │   ├── edi                          354
-│   │   │   │   └── hl7-v2                       319
-│   │   │   ├── transform                       2467
+│   │   │   ├── transform                       2627
 │   │   │   │   ├── xrust                        646
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
@@ -988,7 +992,6 @@ hold no source to count.
 │   │   │   │   ├── json-schema                 3401
 │   │   │   │   ├── avro                         958
 │   │   │   │   ├── graphql-schema               935
-│   │   │   │   ├── xml-schema                   929
 │   │   │   │   ├── sql                          898
 │   │   │   │   ├── toon                         865
 │   │   │   │   ├── protobuf                     845
@@ -997,16 +1000,17 @@ hold no source to count.
 │   │   │   │   ├── fixed-width                  612
 │   │   │   │   ├── hl7-v2                       600
 │   │   │   │   ├── yaml                         569
-│   │   │   │   ├── schematron                   487
 │   │   │   │   ├── wsdl                         463
 │   │   │   │   ├── openapi                      439
+│   │   │   │   ├── schematron                   431
+│   │   │   │   ├── xml-schema                   392
 │   │   │   │   ├── toml                         358
 │   │   │   │   ├── fhir                         322
 │   │   │   │   ├── csv                          290
 │   │   │   │   ├── asyncapi                     284
 │   │   │   │   └── regex                        235
 │   │   │   ├── resilience                       718
-│   │   │   ├── unit                             686
+│   │   │   ├── unit                             687
 │   │   │   ├── authorize                        656
 │   │   │   │   ├── location                     432
 │   │   │   │   ├── abac                         378
@@ -1037,7 +1041,7 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            12418
-│   │   │   ├── codec                           7978
+│   │   │   ├── codec                           8072
 │   │   │   ├── tls                             5292
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
@@ -1120,7 +1124,7 @@ hold no source to count.
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
 │   │   ├── core                                5623
-│   │   ├── message                             2230
+│   │   ├── message                             2229
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178

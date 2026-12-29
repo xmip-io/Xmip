@@ -10,9 +10,10 @@
     a scanner in `xmip-core-library-codec`, `roxmltree` in four crates,
     `quick-xml` in two, `sxd-document` in two and a walk of its own in the
     XML shape, besides the SAML gates' own. One reader took their place,
-    `codec::xml`, over one backend; `sxd-document` and `sxd-xpath` stay as
-    the `XPath` engine's evaluation model alone, filled from codec's reader
-    (ADR-0044, amendment 2026-11-13).
+    `codec::xml`, over one backend (ADR-0044, amendment 2026-11-13). What
+    evaluates XPath, XSLT, XML Schema and Schematron, the XML engine, is named by
+    the crate of each and by codec, which alone parses into its model
+    (ADR-0044, amendment 2026-12-29).
 
     Every crate of the estate is read — every mounted repository's
     `Cargo.toml` and the root's — for what it names in its dependencies of
@@ -32,11 +33,18 @@ BeforeAll {
         # Text in the WHATWG encodings: one decoding, codec::charset, which
         # the XML reader's edge and prepare's Character Encoding call.
         'encoding_rs'  = @('xmip-core-library-codec')
-        # XPath 1.0's engine and the document model it evaluates over.
-        'sxd-document' = @('xmip-core-path-xpath')
-        'sxd-xpath'    = @('xmip-core-path-xpath')
+        # What evaluates over an XML document, and codec, which parses it.
+        'xml_engine'   = @(
+            'xmip-core-library-codec'
+            'xmip-core-path-xpath'
+            'xmip-core-contract-xml-schema'
+            'xmip-core-contract-schematron'
+            'xmip-core-transform-xslt'
+        )
         # The XML readers the estate does not link.
         'roxmltree'    = @()
+        'sxd-document' = @()
+        'sxd-xpath'    = @()
         'xmlparser'    = @()
         'xml-rs'       = @()
         'xmltree'      = @()

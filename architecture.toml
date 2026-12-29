@@ -932,9 +932,9 @@ dependency = ["xmip-core-library-codec"]
         maturity = "scaffolded"
         dependency = ["xmip-core-stream", "xmip-core"]
         [xmip.core.contract.schematron]
-        description = "Schematron content contract: business rules over XML, the way Peppol, UBL, ISO 20022 and HL7 CDA state them, the rules read by the estate's one XML reader and their XPath evaluated by xmip-core-path-xpath. A xmip-core-contract technology."
+        description = "Schematron content contract: business rules over XML, the way Peppol, UBL, ISO 20022 and HL7 CDA state them, whole, the rules in XPath 1.0, 2.0 or 3.1 as they name it, over a document the estate's one XML reader read. A xmip-core-contract technology."
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec", "xmip-core-path-xpath"]
+        dependency = ["xmip-core-stream", "xmip-core", "xmip-core-library-codec"]
         [xmip.core.contract.sql]
         maturity = "scaffolded"
         dependency = ["xmip-core-stream", "xmip-core-library-codec", "xmip-core-library-sql", "xmip-core"]
@@ -1032,7 +1032,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.path.xpath]
         inParentRepository = true
         maturity = "scaffolded"
-        description = "XPath path technology: XPath 1.0 read and written over an XML Stream, its prefixes bound by the Path's namespaces, and the evaluation Schematron's rules run through; the document read by the estate's one XML reader and evaluated by sxd-xpath over sxd-document's model filled from it, the one crate that names either. A xmip-core-path technology."
+        description = "XPath path technology: XPath 3.1 read and written over an XML Stream, its prefixes bound by the Path's namespaces; the document read by the estate's one XML reader, and a write changing its own bytes and no other. A xmip-core-path technology."
         dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream", "xmip-core-library-codec"]
 
     # A capability of its own since 2026-11-28 (ADR-0066, amendment of that
@@ -1101,6 +1101,12 @@ dependency = ["xmip-core-library-codec"]
         description = "The xrust XSLT engine for the Stylesheet unit, XSLT 1.0: a stylesheet compiled once per thread, includes read from beside it and never over a network. The addresses it names documents by are read by the crate url beside it, which reaches no network (ADR-0045). A xmip-core-transform technology."
         specification = "W3C XSLT 1.0, through xrust"
         dependency = ["xmip-core-library-codec"]
+        [xmip.core.transform.xslt]
+        inParentRepository = true
+        maturity = "scaffolded"
+        description = "Xmip's own XSLT engine for the Stylesheet unit, XSLT 3.0, 2.0 and 1.0: a stylesheet compiled once for every thread, includes read from beside it and never over a network. A xmip-core-transform technology."
+        specification = "W3C XSLT 3.0"
+        dependency = ["xmip-core-transform", "xmip-core-library-codec"]
 
     [xmip.core.unit]
     description = "The standard units: Xmip's built-in module xmip of compiled units at receive, process and send, each implemented in its capability and opened here with the technologies it chooses among."
@@ -1113,6 +1119,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-prepare",
         "xmip-core-transform",
         "xmip-core-transform-xrust",
+        "xmip-core-transform-xslt",
         "xmip-core-contract",
         "xmip-core-path",
         "xmip-core-promote",

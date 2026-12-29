@@ -68,7 +68,6 @@ BeforeAll {
     # handed in as a trait (ADR-0068).
     [string] $waveC = 'open problem 32, wave C'
     [hashtable] $script:Breach = @{
-        'xmip-core-contract-schematron -> xmip-core-path-xpath'  = $waveC
         'xmip-core-logic-http-api -> xmip-core-contract-openapi' = $waveC
         'xmip-core-path-edi -> xmip-core-contract-edi-edifact'   = $waveC
         'xmip-core-path-edi -> xmip-core-contract-edi-x12'       = $waveC

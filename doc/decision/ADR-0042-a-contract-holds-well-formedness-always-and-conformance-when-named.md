@@ -304,3 +304,33 @@ document is still refused: no file beside a schema is read yet.
 Evidence, 2026-12-29, Linux: 35 tests of the crate and the official suite pass,
 in an unoptimized build too; a conforming order is validated in 0.9 µs in the
 median, against the 500 µs the timing program allows.
+
+## Amendment, 2026-12-29: XML Schema 1.1 and Schematron are held whole
+
+Decided by the owner, with XPath and XSLT (ADR-0066, amendment 2026-12-29). Until
+now `xml-schema` read a subset, refusing the rest by name: no pattern, no
+union, no named group, no import, which left out most schemas a Party
+publishes. `schematron` read a subset too, without `let`, `value-of`, `include`
+and abstract patterns.
+
+- **XML Schema is 1.1 whole, and 1.0**, structures and data types, by the
+  XML engine (ADR-0066, amendment 2026-12-29). A departure is coded by the rule of
+  the standard it breaks, `cvc-complex-type.2.4` say, at the path of its
+  element, a hundred of one document at most.
+- **A namespace counts.** The subset compared names alone, so an order in no
+  namespace passed a schema of `urn:example:order`. It is refused from this
+  landing on, as the standard has it.
+- **A schema of several files is read**, by the `schemaLocation`s relative to
+  its own, as the schemas of the Universal Business Language refer across
+  folders. An address is never fetched (ADR-0045); a component then missing
+  refuses the schema by name as it is bound. A document's own
+  `xsi:schemaLocation` is not followed.
+- **ISO Schematron is read whole**, its `queryBinding` naming XPath 1.0, 2.0 or
+  3.1. What it includes and what its rules read comes from its own folder and
+  below.
+- What the estate's one XML reader refuses neither engine sees.
+
+Evidence, 2026-12-29, Linux, over the fork: the W3C's XML Schema 1.1 suite,
+99.41 percent; the Schematron conformance suite, 46 of 50, the four explained;
+the European invoice's rules (EN 16931), 1203 of 1203. A conforming order is
+validated in 8 µs in the median.

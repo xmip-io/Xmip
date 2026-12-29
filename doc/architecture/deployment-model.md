@@ -1779,7 +1779,7 @@ or may represent a Journey over time, waiting for information, decisions,
 replies, timeouts or other Events.
 
 **A Journey continues regardless of routing, processing, waiting, retries or
-elapsed time.** Messages accumulate context and reference immutable Streams;
+elapsed time.** Streams, Messages and Journeys are immutable;
 Assignment and Transformation create new Message generations, and new Streams
 only when content changes. Work continues until it leaves Xmip and the departure has been
 audited.
