@@ -409,7 +409,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Foundation"
     repositoryRole = "common-architecture"
     maturity = "scaffolded"
-    dependency = ["xmip-core"]
+    dependency = ["xmip-core", "xmip-core-library-codec"]
 
     [xmip.core.message]
     description = "Immutable Message, section and Message-instance model."
@@ -991,7 +991,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream"]
+    dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.path.dot]
         inParentRepository = true
         maturity = "scaffolded"

@@ -6740,6 +6740,7 @@ dependencies = [
  "serde_json",
  "xmip-core",
  "xmip-core-contract",
+ "xmip-core-library-codec",
  "xmip-core-stream",
 ]
 
@@ -7633,6 +7634,7 @@ name = "xmip-core-stream"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
+ "xmip-core-library-codec",
 ]
 
 [[package]]

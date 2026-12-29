@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 616419 lines of production
+Where each repository mounts and what it holds: 618058 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -946,20 +946,20 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2714
+│   │   │   ├── path                            2728
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
-│   │   │   ├── prepare                         2659
-│   │   │   │   ├── rpgp                         286
-│   │   │   │       declared, not built 9
-│   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
-│   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── transform                       2627
 │   │   │   │   ├── xrust                        646
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
+│   │   │   ├── prepare                         2388
+│   │   │   │   ├── rpgp                         286
+│   │   │   │       declared, not built 9
+│   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
+│   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── expression                      2325
 │   │   │   ├── identify                        1712
 │   │   │   │   ├── saml                         410
@@ -988,7 +988,7 @@ hold no source to count.
 │   │   │   │   ├── keychain                      96
 │   │   │   │       declared, not built 5
 │   │   │   │       aws-kms  azure-key-vault  keyring  pkcs11  vault
-│   │   │   ├── contract                        1168
+│   │   │   ├── contract                        1161
 │   │   │   │   ├── json-schema                 3401
 │   │   │   │   ├── avro                         958
 │   │   │   │   ├── graphql-schema               935
@@ -1041,7 +1041,7 @@ hold no source to count.
 │   │   │   └── migrate                            8
 │   │   ├── library/
 │   │   │   ├── net                            12418
-│   │   │   ├── codec                           8072
+│   │   │   ├── codec                           8732
 │   │   │   ├── tls                             5292
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
@@ -1053,7 +1053,7 @@ hold no source to count.
 │   │   │   ├── file                             833
 │   │   │   └── asn1                             724
 │   │   └── operation/
-│   │       ├── operate                        66482  C# 40808 · Rust 25674
+│   │       ├── operate                        66483  C# 40808 · Rust 25675
 │   │       ├── gui                            22015
 │   │       │   └── vscode                      9629
 │   │       ├── cli                            17117
@@ -1124,7 +1124,7 @@ hold no source to count.
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
 │   │   ├── core                                5799
-│   │   ├── message                             2239
+│   │   ├── message                             2245
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178
@@ -1142,18 +1142,18 @@ hold no source to count.
 │   │   │   └── binary                            38
 │   │   ├── node                                2044
 │   │   ├── event                               1423
-│   │   ├── context                             1360
+│   │   ├── context                             1370
 │   │   ├── journey                              769
-│   │   ├── stream                               503
+│   │   ├── stream                               644
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            86083
+│       ├── runtime                            87003
 │       ├── persist                            40718
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          12764
+│       ├── configure                          12929
 │       └── cluster                             5928
 └── test/
     └── core/

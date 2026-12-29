@@ -170,7 +170,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
-- **732.** Text is not translated to and from UTF-8 by itself at a node's edge
 - **735.** A Schematron finding its author marked as a warning refuses the Message
 - **737.** A Message is parsed anew by each step that reads it
 - **738.** A Journey is stored over itself as it advances

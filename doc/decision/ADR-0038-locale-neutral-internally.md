@@ -117,6 +117,54 @@ stores, for nothing a target cannot be given on the way out.
   is the translated text. Keeping a Party's exact bytes, for a dispute,
   is archiving them before translation, a choice of its own.
 
+What is stored, and when text is translated, are the next amendment's.
+
+## Amendment, 2026-12-29: the encoding travels with the Stream, and text is translated when it is needed
+
+The owner, 2026-12-29: *Think about encoding, it has to be carried with the
+stream, as a context property. If you do not know where you are coming from,
+you do not know where to go to!* Of when: *We do not need the UTF-8 encoding
+until it is needed.* And of a Message no step reads: *If there is a simple
+Receive/Send Subscription. Nothing touches it, pass it through.* Streams,
+Messages, Journeys and what is stored of them are immutable (ADR-0003,
+amendment 2026-12-29), so what arrived is what is stored. Two points of the
+amendment before this one change: storage is no longer UTF-8 but what came,
+and nothing is translated as it arrives.
+
+- **Found once, as a Stream arrives**, in what comes out of Receive
+  Preparation, so after a signature, an encryption or a compression is
+  undone. The first that says one is believed: the Receive Location's
+  `encoding`; the byte order mark; the XML declaration; the `charset` its
+  transport was told. Where nothing says one, nothing is guessed.
+- **Carried with it.** The Stream says its encoding, and so does its record in
+  the Ledger. The Message is created with it as the property
+  `xmip.payload.encoding`, beside `xmip.payload.content-type`: Xmip alone
+  writes it, and a filter can read it.
+- **Work is UTF-8, translated when the first step asks.** A Contract, a Path,
+  a Transformation, a Debatch and Identify read UTF-8, translated once for
+  all of them, strictly: bytes that are not the encoding are refused, never
+  replaced. What Xmip writes is UTF-8, in a new Stream whose Message still
+  carries the property.
+- **Stored as it came.** Nothing is written over and nothing is stored twice.
+- **Decided once more as a Message leaves**, by the way it leaves (the owner,
+  2026-12-29: *Send Port Group, Send Port, Send Location*): each of the three
+  can name an `encoding`, and the closest to the far end decides, the Send
+  Location's before its Send Port's before the Group's. Two Ports leaving by
+  one Location may name different ones; the Groups one Port is in name the
+  same, or the node is refused. Where none names one it is the property, else
+  UTF-8. Where that is what the bytes are in, they
+  go out as they are and no translation runs, so a Message no step reads
+  leaves byte for byte as it came. Else the text is translated as it is
+  sent, before Send Preparation, and its XML declaration names what is
+  written. A character the encoding does not have fails the send before the
+  far end sees a byte, and the refusal names the encodings, never the
+  content.
+- **Binary is never translated**, unless one of the three names an encoding:
+  it is then text by that word, and refused where it is not.
+- **Said once.** An `encoding` given where a Character Encoding step is attached
+  as well is refused as the node starts: only one of the two
+  can be what the bytes are in.
+
 ## Provenance
 
 The position is the owner's, 2026-09-06: English internally, globalization only

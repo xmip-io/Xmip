@@ -1508,14 +1508,17 @@ working data before taking the next. Keep only the cross-record state
 the operation needs. Encoding a Ledger record writes identifiers and
 metadata and does not convert the referenced payload.
 
-**Text is translated at the boundary, by itself** (ADR-0038, amendment
-2026-11-05: Xmip works on text and stores it in UTF-8). A text Stream that
-arrives in another encoding is translated to UTF-8 as the last of Receive
-Preparation, from the encoding its Location or Contract declares, after
-whatever undid a signature, an encryption or a compression; a text Stream
-leaving for a target that declares another encoding is translated from
-UTF-8 as the first of Send Preparation. Neither is a step a Location
-names. Binary is never translated.
+**Text keeps its encoding, and is read in UTF-8 when a step needs it**
+(ADR-0038, amendment 2026-12-29). What comes out of Receive Preparation says
+its encoding: its Receive Location's `encoding`, else its byte order mark,
+its XML declaration, or the `charset` its transport was told. The Stream is
+stored as it came, and its Message carries the encoding as
+`xmip.payload.encoding`. The first step that reads the text translates it,
+once for every step after; what a step writes is UTF-8. A Message leaves in
+its Send Location's `encoding`, else its Send Port's, else its Send Port
+Group's, else in the one it carries, else in UTF-8, translated before Send Preparation and only where that is not what it is in:
+a Message no step reads leaves byte for byte as it came. None of this is a
+step a Location names, and binary is never translated.
 
 ## 9. Publication and Routing
 
@@ -3044,7 +3047,9 @@ on_failure = "block"            # block where it says nothing | skip
 - **A Send Port** names its `send_locations`, tried in order; `retry`
   applies to the active Location; `failover` is `next` or `none`
   (section 10). It may name a `correlation`: its Journeys pass it one
-  at a time per key (section 3, *Sequences*).
+  at a time per key (section 3, *Sequences*); and an `encoding`, which text
+  leaves in where its Send Location names none, as a Send Port Group may
+  where the Port names none either (section 8).
 - **A Correlation** is declared once for the cluster and named at a point
   — a Receive Location, a Receive Port, a Work Process, a Send Port Group,
   a Send Port or a Send Location — by `correlation`. A Receive Location

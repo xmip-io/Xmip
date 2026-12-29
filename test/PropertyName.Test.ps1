@@ -26,7 +26,7 @@ BeforeAll {
     # A constant or a layer's name, on a line of its own. The prefix alone,
     # which ends in its dot, is no name.
     [string] $declared = '(?m)^(?:pub const [A-Z_]+: &str =|    [a-z]+:) ' +
-        '"(?<name>[a-z.-]+\.[a-z-]+)"[;,]\r?$'
+    '"(?<name>[a-z.-]+\.[a-z-]+)"[;,]\r?$'
     [string[]] $script:Name = @(
         [regex]::Matches($text, $declared) |
             ForEach-Object { $_.Groups['name'].Value } |
