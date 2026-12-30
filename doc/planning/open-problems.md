@@ -9455,6 +9455,9 @@ Agreed 2026-12-30 (ADR-0035, amendment that day): *never Xmip Work Process*.
 It stands in some 45 places in 23 files. The owner's own quoted words stay as
 they were said.
 
+Approved, and the next to be built. The owner, 2026-12-30: *Go ahead with the
+Work Process wording.*
+
 Done when none is left and `test/Terminology.Test.ps1` refuses a new one.
 
 ## 752. The types are named `Stream`, `Message` and `Journey`, without Xmip
