@@ -317,7 +317,8 @@ script Ansible's `xmip_gateway` role hands to `win_powershell` too, sent
 whole into the session: its second adapter, the uplink, the one beside the
 adapter holding its address, registers nothing in DNS and asks the
 machine's own DNS server at the network's address, as its network's
-adapter does too, has no NetBIOS over TCP/IP, is a Public network,
+adapter does too, has no NetBIOS over TCP/IP, is a Public network unless
+Windows knows it as its own domain's, as on a domain controller,
 and an inbound rule on that interface, `Xmip-Uplink-Inbound`, blocks
 everything arriving on it whatever profile it is given; where the machine
 runs the DNS Server service, it listens on the network's address alone and
@@ -328,7 +329,9 @@ NAT with the uplink translated in full and the network's adapter private
 (`netsh routing ip nat`), read back from netsh's own dump. A machine
 without its second adapter is refused: the adapter is the hypervisor's to
 give, and the hypervisor's template gives it. `deploy/dsc/README.md` says
-why each, with Microsoft's documentation.
+why each, with Microsoft's documentation. Where Windows installs Routing only
+as the machine restarts, the resource restarts it, and the run sets it again
+until it is the way out.
 
 `Xmip.Node/Package` compares an installed `.rpm` with the
 shipped one by its header's SHA-256, so a build made again under the same

@@ -22,6 +22,7 @@ use std::process::ExitCode;
 
 use audit::program_audit::ProgramAudit;
 use configure::XmipConfigurationDocument;
+use configure::listening::port_of;
 use configure::placed::{Placed, far_ends};
 use runtime::linked::LinkedTransport;
 use runtime::registration::REFUSED;
@@ -29,7 +30,7 @@ use transport::Carrier;
 use xfirewall::{Direction, Firewall, Opening, Place};
 
 use crate::arguments::Arguments;
-use crate::listening::{listens, port_of};
+use crate::listening::listens;
 use crate::self_audit;
 
 /// Print the openings, or refuse in words.

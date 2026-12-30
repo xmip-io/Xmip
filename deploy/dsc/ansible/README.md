@@ -21,7 +21,7 @@ run folder, generated and never configuration, and runs the playbook.
 | `environment.yml` | the playbook: the machines, the way out through the gateway machine, the names on the DNS server, each proxy on its machine, every node, one machine at a time, then every node started together |
 | `roles/xmip_machine` | the machines on their hypervisor, one installation at a time: `tasks/libvirt.yml` on a Linux host, `tasks/hyperv.yml` on a Windows one |
 | `roles/xmip_gateway` | on the network's gateway machine, where the cluster file's `[environment]` names a `gateway`: network address translation (NAT) out of its uplink, which is kept out of the domain, `deploy/dsc/machine/WindowsGateway.ps1` handed whole to `win_powershell` |
-| `roles/xmip_name` | on the DNS server, a Windows DNS server: the zone, and an A record for the cluster and for each node |
+| `roles/xmip_name` | on the DNS server, a Windows DNS server: the zone, and an A record for the cluster, each node, each external test endpoint and each proxy |
 | `roles/xmip_node` | one node on its machine: `tasks/windows.yml` and `tasks/linux.yml`, the same steps on each system |
 | `roles/xmip_proxy` | one proxy on its AlmaLinux machine, where the cluster file's `[environment]` names a `proxy` file: Squid, Dante or HAProxy, its configuration, its SELinux boolean, its firewall opening and its service (`deploy/dsc/README.md`, *Proxies*) |
 | `roles/xmip_opening` | a firewalld service of the machine's own, `xmip-<node>` or `xmip-<proxy>`, holding exactly the ports it is given: imported by `xmip_node` on AlmaLinux and by `xmip_proxy` |
@@ -54,7 +54,9 @@ named and some node online — and is isolated otherwise. The role `xmip_gateway
 machine the way out (`deploy/dsc/README.md`, *The way out*): the one script
 Microsoft DSC's `Xmip.Environment/Gateway` runs, read on the controller and
 handed whole as `win_powershell`'s script, which under `--check` reads and
-says whether it would change. What a network, a pool, a domain, a kickstart or an answer
+says whether it would change. Where Windows installs Routing
+only as the machine restarts, the role restarts it and hands the script over
+again. What a network, a pool, a domain, a kickstart or an answer
 medium is, is never written here: it is asked of `deploy/dsc/machine`,
 the code Microsoft DSC's machine resources use, through `machine.ps1` on the
 controller. Each AlmaLinux machine's kickstart gives it the host key made

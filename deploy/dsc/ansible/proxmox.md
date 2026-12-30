@@ -54,15 +54,19 @@ isolated at the site, including during first boot.
   disk, a standard cloud-init drive on ide2 and only net0 on the internal
   bridge. Do not embed passwords or custom cloud-init overrides.
 - Install PowerShell and DSC at the project's prerequisite versions on the
-  templates. Linux needs cloud-init, Python and the deployment account with
-  sudo. Use minimal AlmaLinux for the reference environments.
+  templates. Linux needs cloud-init, Python, firewalld on and the deployment
+  account with sudo; AlmaLinux's cloud image has no firewalld. Use minimal
+  AlmaLinux for the reference environments.
 - Use generalized Windows Server Core templates with Windows OS type,
   VirtIO networking and balloon drivers, Cloudbase-Init with ConfigDrive2,
   and Windows OpenSSH with PowerShell as its default shell. The template
   must apply the supplied SSH key to Administrator, set the requested
   hostname and IP configuration, and generate unique host keys.
 - Trust the Proxmox SSH alias and each guest through pinned keys or the
-  site's SSH CA. Limit the host login to the required pvesh and qm access.
+  site's SSH CA. Without a CA, take a Windows guest's key through its QEMU
+  guest agent, and a Linux guest's from the internal bridge only where the
+  answering adapter is the one Proxmox gave the guest. Limit the host login
+  to the required pvesh and qm access.
   Protect all guest management keys. Never clone a host's private SSH keys.
 - For a domain, supply `xmip_recovery_password` and, for member joins,
   `xmip_join_user` and `xmip_join_password` through encrypted Ansible

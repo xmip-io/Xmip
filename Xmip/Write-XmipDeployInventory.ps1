@@ -111,7 +111,6 @@ function Write-XmipDeployInventory {
                 xmip_network            = $Read.Common.network
                 xmip_network_machines   = @($Read.Machines | ForEach-Object {
                         @{ name = $_['name']; address = $_['address'] } })
-                xmip_names              = $Read.Names
                 xmip_machines           = $machines
                 xmip_machine_definition =
                 Join-Path -Path $Estate -ChildPath 'deploy', 'dsc', 'machine', 'machine.ps1'
@@ -214,6 +213,7 @@ function Write-XmipDeployInventory {
                 xmip_environment  = $Read.Name
                 xmip_cluster_name = $Read.Cluster
                 xmip_domain       = $Read.Common.domainName
+                xmip_names        = $Read.Names
             }
             children = $children
         }

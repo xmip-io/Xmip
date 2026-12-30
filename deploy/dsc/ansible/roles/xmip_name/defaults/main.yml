@@ -1,13 +1,11 @@
 ---
-# The names of a cluster and its nodes on the environment's DNS server
-# (README.md). A node finds another by its name; the Systems Tests reach each
+# The names of a cluster, its nodes, its external test endpoints and its
+# proxies on the environment's DNS server (README.md). A node finds each by its name; the Systems Tests reach each
 # node at the address the deployed state gives it and resolve no name
 # (ADR-0028, amendment 2026-11-23).
 #
 # The DNS domain the names are in.
 xmip_domain: ""
-# The cluster's name: an A record holding every node machine's address.
-xmip_cluster_name: ""
-# The hosts whose xmip_node_name is named: each its own A record, its
-# ansible_host the address.
-xmip_node_group: xmip_nodes
+# The names, each a name and its addresses, and each its own A record: the
+# cluster's holds every node machine's address.
+xmip_names: []

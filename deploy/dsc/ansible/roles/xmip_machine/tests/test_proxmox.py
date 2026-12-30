@@ -54,6 +54,12 @@ class Provision(unittest.TestCase):
         provider.apply(self.plan(), "key", self.record)
         self.assertIn("ip=192.0.2.2/24,gw=192.0.2.1", self.calls[2])
 
+    def test_search_domain(self):
+        """A guest asks its DNS server for a name in the environment's domain."""
+        provider.apply(self.plan(), "key", self.record, "example.test")
+        given = self.calls[2]
+        self.assertEqual(given[given.index("--searchdomain") + 1], "example.test")
+
     def test_windows_gateway(self):
         self.machine.update(image=dict(family="Windows"))
         self.machine["proxmox"]["bridge"] = "vmbr1"

@@ -35,8 +35,7 @@ function Add-XmipDeployGuest {
     $machine = Read-XmipYaml -Path (Join-Path -Path $folder -ChildPath 'machine.dsc.yaml')
     $external = Read-XmipYaml -Path (Join-Path -Path $folder -ChildPath 'far-end.dsc.yaml')
     $Children['xmip_far_ends'] = @{ hosts = [ordered] @{} }
-    [string] $names = @($Read.Nodes | ForEach-Object {
-            "$($_.machine.address) $($_.node)" }) -join "`n"
+    [string] $names = Get-XmipDeployHostLine -Read $Read
     if ($Prepare -and $Read.Nodes.Count) {
         . (Join-Path -Path $folder -ChildPath 'Program.ps1')
         . (Join-Path -Path $folder -ChildPath 'EnvironmentSlice.ps1')

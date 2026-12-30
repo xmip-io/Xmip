@@ -117,7 +117,7 @@ def plan(cluster, machines, key, read, node):
     return actions
 
 
-def apply(actions, key, run):
+def apply(actions, key, run, domain=""):
     with tempfile.TemporaryDirectory() as folder:
         public = Path(folder) / "authorized.pub"
         public.write_text(key.strip() + "\n", encoding="utf-8")
@@ -143,6 +143,7 @@ def apply(actions, key, run):
                 "--memory", str(maximum), "--balloon", str(minimum),
                 *guest, "--sshkeys", str(public),
                 "--ipconfig0", address, "--nameserver", network["dnsServer"],
+                *(["--searchdomain", domain] if domain else []),
                 "--description", marker)
             run("qm", "start", vmid)
 
@@ -154,6 +155,7 @@ def main():
         "cluster": {"type": "str", "required": True},
         "machines": {"type": "list", "elements": "dict", "required": True},
         "public_key": {"type": "str", "required": True},
+        "domain": {"type": "str", "default": ""},
     }, supports_check_mode=True)
 
     def run(*args):
@@ -168,7 +170,7 @@ def main():
         actions = plan(module.params["cluster"], module.params["machines"], key,
                        read, socket.gethostname().split(".")[0])
         if actions and not module.check_mode:
-            apply(actions, key, run)
+            apply(actions, key, run, module.params["domain"])
         module.exit_json(changed=bool(actions), guests=[a[0]["name"] for a in actions])
     except (ValueError, KeyError, OSError, TypeError) as error:
         module.fail_json(msg=str(error))

@@ -198,6 +198,22 @@ function Test-WindowsGatewayRule {
     $on -eq $Adapter.Uplink.Name
 }
 
+function Test-WindowsGatewayPending {
+    <#
+    .SYNOPSIS
+    Whether Routing is installed but for a restart of the machine: until
+    then its commands are not there, and whoever runs this script restarts
+    the machine and makes the gateway again.
+    #>
+    [CmdletBinding()]
+    [OutputType([bool])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
+    param()
+
+    return "$((Get-WindowsFeature -Name Routing).InstallState)" -eq 'InstallPending'
+}
+
 function Get-WindowsGatewayNatFinding {
     <#
     .SYNOPSIS
@@ -217,6 +233,9 @@ function Get-WindowsGatewayNatFinding {
     if ($null -eq (Get-Command -Name Get-WindowsFeature -ErrorAction Ignore)) {
         return 'Routing and Remote Access is not there: the machine is not Windows Server.'
     }
+    if (Test-WindowsGatewayPending) {
+        return 'Routing is installed once the machine has restarted.'
+    }
     if (-not (Get-WindowsFeature -Name Routing).Installed) {
         return 'Routing, of Routing and Remote Access, is not installed.'
     }
@@ -227,6 +246,31 @@ function Get-WindowsGatewayNatFinding {
     [string] $dump = @(& netsh routing ip nat dump) -join "`n"
     foreach ($side in @($Adapter.Sides | Where-Object { $dump -notmatch $_.Line })) {
         "The NAT does not hold $($side.Name) in mode $($side.Mode)."
+    }
+}
+
+function Get-WindowsGatewayCategory {
+    <#
+    .SYNOPSIS
+    The category of the uplink's network where it is to be Public and is
+    not; nothing otherwise. A domain controller reaches its own domain on
+    every adapter, so Windows calls each network DomainAuthenticated and
+    lets no one change it: that is left, the inbound rule blocking what
+    arrives on the uplink for every profile.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
+    param(
+        [Parameter(Mandatory)]
+        [int] $InterfaceIndex
+    )
+
+    [string] $category = @(Get-NetConnectionProfile -InterfaceIndex (
+            $InterfaceIndex) -ErrorAction Ignore | ForEach-Object { "$($_.NetworkCategory)" })
+    if ($category -notin @('', 'Public', 'DomainAuthenticated')) {
+        return $category
     }
 }
 
@@ -269,9 +313,9 @@ function Get-WindowsGatewayFinding {
         ).TcpipNetbiosOptions -ne 2) {
         "${name}: NetBIOS over TCP/IP is not off."
     }
-    [object] $connection = Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction Ignore
-    if ($null -ne $connection -and "$($connection.NetworkCategory)" -ne 'Public') {
-        "${name}: a $($connection.NetworkCategory) network, not Public."
+    [string] $category = Get-WindowsGatewayCategory -InterfaceIndex $index
+    if ($category) {
+        "${name}: a $category network, not Public."
     }
     if (-not (Test-WindowsGatewayRule -Adapter $adapter)) {
         "${name}: the inbound rule $($adapter.Rule) does not block everything arriving on it."
@@ -330,7 +374,42 @@ function Set-WindowsGatewayDns {
         Restart-Service -Name DNS
     }
     foreach ($record in @(Get-WindowsGatewayRecord -Prefix $Prefix)) {
-        Remove-DnsServerResourceRecord -ZoneName $record.ZoneName -InputObject $record.Record -Force
+        Remove-WindowsGatewayRecord -Record $record
+    }
+}
+
+function Remove-WindowsGatewayRecord {
+    <#
+    .SYNOPSIS
+    One record removed. A zone the DNS server holds locked, as it does for a
+    moment after its service has started, is asked again each second for a
+    minute; anything else it says is thrown at once.
+    #>
+    [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'None')]
+    [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows gateway machine')]
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject] $Record
+    )
+
+    if (-not $PSCmdlet.ShouldProcess($Record.HostName, 'Remove the DNS record')) {
+        return
+    }
+    [hashtable] $removed = @{ ZoneName = $Record.ZoneName; InputObject = $Record.Record }
+    for ([int] $left = 60; $true; $left--) {
+        try {
+            Remove-DnsServerResourceRecord @removed -Force -ErrorAction Stop
+            return
+        }
+        catch {
+            # DNS_ERROR_ZONE_LOCKED.
+            if ($left -le 0 -or $_.FullyQualifiedErrorId -notlike 'WIN32 9607,*') {
+                throw
+            }
+            Start-Sleep -Seconds 1
+        }
     }
 }
 
@@ -355,6 +434,9 @@ function Set-WindowsGatewayNat {
     }
     if (-not (Get-WindowsFeature -Name Routing).Installed) {
         $null = Install-WindowsFeature -Name Routing -IncludeManagementTools
+    }
+    if (Test-WindowsGatewayPending) {
+        return
     }
     # The service is disabled until Routing and Remote Access is configured.
     if ("$((Get-Service -Name RemoteAccess).StartType)" -ne 'Automatic') {
@@ -411,7 +493,7 @@ function Set-WindowsGateway {
         "InterfaceIndex = $index")
     [hashtable] $off = @{ TcpipNetbiosOptions = [uint32] 2 }
     $null = Invoke-CimMethod -InputObject $configuration -MethodName SetTcpipNetbios -Arguments $off
-    if ($null -ne (Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction Ignore)) {
+    if (Get-WindowsGatewayCategory -InterfaceIndex $index) {
         Set-NetConnectionProfile -InterfaceIndex $index -NetworkCategory Public
     }
     if (-not (Test-WindowsGatewayRule -Adapter $adapter)) {

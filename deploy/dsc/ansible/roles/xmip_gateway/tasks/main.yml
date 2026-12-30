@@ -19,7 +19,7 @@
       and deploy/dsc/machine/WindowsGateway.ps1.
 
 - name: The network's way out, through this machine
-  ansible.windows.win_powershell:
+  ansible.windows.win_powershell: &way_out
     parameters:
       Address: "{{ ansible_host }}"
       Prefix: "{{ xmip_network_prefix }}"
@@ -32,3 +32,13 @@
       if ($Ansible.Changed -and $PSCmdlet.ShouldProcess($Address, 'Make the way out')) {
           Set-WindowsGateway -Address $Address -Prefix $Prefix -Confirm:$false
       }
+      $Ansible.Result = Test-WindowsGatewayPending
+  register: xmip_way_out
+
+- name: Restart the machine where Windows installs Routing only then
+  ansible.windows.win_reboot:
+  when: xmip_way_out.result | default(false) | bool
+
+- name: The network's way out, after the restart
+  ansible.windows.win_powershell: *way_out
+  when: xmip_way_out.result | default(false) | bool

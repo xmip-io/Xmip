@@ -85,6 +85,8 @@ function Get-XmipDeployStep {
             Value    = @{ common = $reach; machine = $Read.Gateway.machine
                 prefix = $Read.Common.network.prefix; domain = $Read.Common.domainName
             }
+            # Windows may install Routing only as the machine restarts.
+            Install  = $true
         }
     }
     if ($null -ne $Read.NameServer -and $Read.Names.Count -gt 0) {
@@ -137,10 +139,8 @@ function Get-XmipDeployStep {
     [hashtable] $given = $Read.Node.Clone()
     $given.Remove('packages')
     $given['cluster'] = $Read.Cluster
-    # Every node by its name at its machine's address, which each machine
-    # keeps in its hosts file (NodePackage.ps1).
-    $given['names'] = (@($Read.Nodes | ForEach-Object {
-                "$($_.machine.address) $($_.node)" }) -join "`n")
+    # Which each machine keeps in its hosts file (NodePackage.ps1).
+    $given['names'] = Get-XmipDeployHostLine -Read $Read
     $given['program'] = $given['slicer']
     $given.Remove('slicer')
     foreach ($key in $reach.Keys) {

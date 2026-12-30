@@ -29,8 +29,9 @@ Set-StrictMode -Version 3.0
 function Invoke-EnvironmentGateway {
     <#
     .SYNOPSIS
-    One of WindowsGateway.ps1's two acts run on the machine over its
-    session, which Invoke-EnvironmentCommand takes: its findings, or its set.
+    One of WindowsGateway.ps1's acts run on the machine over its session,
+    which Invoke-EnvironmentCommand takes: its findings, its set, or whether
+    it waits for a restart.
     #>
     [CmdletBinding()]
     [OutputType([string])]
@@ -42,13 +43,13 @@ function Invoke-EnvironmentGateway {
         [hashtable] $Instance,
 
         [Parameter(Mandatory)]
-        [ValidateSet('Get-WindowsGatewayFinding', 'Set-WindowsGateway')]
+        [ValidateSet('Get-WindowsGatewayFinding', 'Set-WindowsGateway', 'Test-WindowsGatewayPending')]
         [string] $Act
     )
 
     [string] $file = Join-Path -Path $PSScriptRoot -ChildPath '../../machine/WindowsGateway.ps1'
     [string] $text = "param(`$Address, `$Prefix)`n" + (Get-Content -LiteralPath $file -Raw) +
-    "`n$Act -Address `$Address -Prefix `$Prefix"
+    "`n$Act" + ($Act -eq 'Test-WindowsGatewayPending' ? '' : ' -Address $Address -Prefix $Prefix')
     [hashtable] $asked = @{
         Session      = $Session
         ScriptBlock  = [scriptblock]::Create($text)
@@ -121,6 +122,11 @@ function Set-EnvironmentGateway {
             Act      = 'Set-WindowsGateway'
         }
         $null = Invoke-EnvironmentGateway @setting
+        # The step is set again until the machine is the gateway.
+        $setting.Act = 'Test-WindowsGatewayPending'
+        if ((Invoke-EnvironmentGateway @setting) -eq 'True') {
+            Invoke-EnvironmentCommand -Session $session -ScriptBlock { Restart-Computer -Force }
+        }
     }
     finally {
         Remove-PSSession -Session $session

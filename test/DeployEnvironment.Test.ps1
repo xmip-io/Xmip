@@ -427,6 +427,17 @@ Describe 'msdsc' {
         @($names.Value.records | ForEach-Object { $_.name }) |
             Should-ContainCollection $read.Nodes[-1].node
     }
+
+    It 'gives every node''s machine each node, far end and proxy by name' {
+        $made = New-XmipTestEnvironment -Folder (Join-Path -Path $TestDrive -ChildPath 'lines')
+        [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive)
+        [hashtable] $step = @(Get-XmipTestDeployStep -Environment $made -Run (
+                [string] $TestDrive) | Where-Object { $_.Name -eq $read.Nodes[0].node })[0]
+        [string[]] $wanted = @($read.Listed | Where-Object { $_.kind -ne 'machine' } |
+                ForEach-Object { "$($_.address) $($_.name)" })
+        $wanted.Count | Should-BeGreaterThan $read.Nodes.Count
+        @($step.Value.common.names -split "`n") | Should-BeCollection $wanted
+    }
 }
 
 Describe 'Ansible' {
@@ -465,6 +476,10 @@ Describe 'Ansible' {
             Should-Be 'winrm'
         @($inventory.xmip_name_server.hosts.Keys) |
             Should-BeCollection @("XMIP-$($made.Content['environment']['domain_controller'])")
+        # It is told every name: the cluster, each node, far end and proxy.
+        [hashtable] $read = Read-XmipTestEnvironment -Environment $made -Run ([string] $TestDrive)
+        @((Read-XmipTestYaml -Path $path).all.vars.xmip_names | ForEach-Object { $_.name }) |
+            Should-BeCollection @($read.Names | ForEach-Object { $_.name })
     }
 
     It 'reads a machine''s facts through ansible_facts, never as top-level variables' {

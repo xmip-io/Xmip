@@ -139,7 +139,9 @@ BeforeAll {
             Listening = @()
             Zones     = @('xmip.test', '_msdcs.xmip.test', '0.77.10.in-addr.arpa')
             Records   = [List[object]]::new()
-            Routing   = $false
+            Routing   = 'Available'
+            Restarts  = $false
+            Locked    = 0
             Nat       = $null
         }
         foreach ($record in @(
@@ -287,7 +289,15 @@ BeforeAll {
     }
 
     function Remove-DnsServerResourceRecord {
+        [CmdletBinding()]
         param([string] $ZoneName, [object] $InputObject, [switch] $Force)
+        if ($script:Gw.Locked -gt 0) {
+            $script:Gw.Locked--
+            [hashtable] $locked = @{ Message = 'Failed to remove resource record.'
+                ErrorId = 'WIN32 9607'; ErrorAction = 'Stop'
+            }
+            Write-Error @locked
+        }
         $script:Done.Add("Remove-DnsServerResourceRecord $ZoneName $($InputObject.HostName) " +
             $InputObject.RecordData.IPv4Address)
         $null = $script:Gw.Records.Remove($InputObject)
@@ -295,13 +305,15 @@ BeforeAll {
 
     function Get-WindowsFeature {
         param([string] $Name)
-        return [pscustomobject] @{ Installed = $script:Gw.Routing }
+        return [pscustomobject] @{ Installed = $script:Gw.Routing -eq 'Installed'
+            InstallState = $script:Gw.Routing
+        }
     }
 
     function Install-WindowsFeature {
         param([string] $Name, [switch] $IncludeManagementTools)
         $script:Done.Add("Install-WindowsFeature $Name")
-        $script:Gw.Routing = $true
+        $script:Gw.Routing = $script:Gw.Restarts ? 'InstallPending' : 'Installed'
     }
 
     function Install-RemoteAccess {
@@ -571,6 +583,42 @@ Describe 'The gateway machine, every Windows command a stub' {
             'netsh routing ip nat set interface name=Ethernet 2 mode=full')
     }
 
+    It 'waits for a zone the DNS server holds locked, and throws what else it says' {
+        Mock Start-Sleep { }
+        $script:Gw.Locked = 2
+        Set-WindowsGateway -Address '10.77.0.10' -Prefix '10.77.0.0/24' -Confirm:$false
+        Should-Invoke Start-Sleep -Times 2 -Exactly
+        @($script:Done -like 'Remove-DnsServerResourceRecord*') | Should-BeCollection -Count 3
+        Mock Remove-DnsServerResourceRecord { throw 'Access is denied.' }
+        { Remove-WindowsGatewayRecord -Record ([pscustomobject] @{ ZoneName = 'xmip.test'
+                    HostName = '@'; Record = 'any'
+                }) } | Should-Throw -ExceptionMessage 'Access is denied.'
+        Should-Invoke Start-Sleep -Times 2 -Exactly
+    }
+
+    It 'asks for a restart where Windows installs Routing only then, and goes on after it' {
+        $script:Gw.Restarts = $true
+        Set-WindowsGateway -Address '10.77.0.10' -Prefix '10.77.0.0/24' -Confirm:$false
+        Test-WindowsGatewayPending | Should-BeTrue
+        @($script:Done -like '*RemoteAccess*') | Should-BeCollection -Count 0
+        Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24' |
+            Should-Be 'Routing is installed once the machine has restarted.'
+        $script:Gw.Routing = 'Installed'
+        Set-WindowsGateway -Address '10.77.0.10' -Prefix '10.77.0.0/24' -Confirm:$false
+        Test-WindowsGatewayPending | Should-BeFalse
+        Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24' |
+            Should-BeCollection -Count 0
+    }
+
+    It 'leaves a domain controller''s own category, which Windows lets no one change' {
+        $script:Gw.Category[7] = 'DomainAuthenticated'
+        @(Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24') -like
+        '*network, not Public.' | Should-BeCollection -Count 0
+        Set-WindowsGateway -Address '10.77.0.10' -Prefix '10.77.0.0/24' -Confirm:$false
+        @($script:Done -like 'Set-NetConnectionProfile*') | Should-BeCollection -Count 0
+        $script:Gw.Rule | Should-NotBeNull
+    }
+
     It 'refuses a machine without its second adapter, changing nothing' {
         $script:Gw.Adapters = @($script:Gw.Adapters[0])
         Get-WindowsGatewayFinding -Address '10.77.0.10' -Prefix '10.77.0.0/24' |
@@ -619,6 +667,7 @@ Describe 'Xmip.Environment/Gateway, the session a stub' {
         function Invoke-EnvironmentCommand {
             param([object] $Session, [scriptblock] $ScriptBlock, [object[]] $ArgumentList)
             $script:Sent = [string] $ScriptBlock
+            $script:Asked.Add($script:Sent)
             & ([scriptblock]::Create([string] $ScriptBlock)) @ArgumentList
         }
 
@@ -634,6 +683,7 @@ Describe 'Xmip.Environment/Gateway, the session a stub' {
     BeforeEach {
         Reset-FakeGateway
         $script:Answering = $true
+        $script:Asked = [List[string]]::new()
     }
 
     It 'answers a machine that does not answer as absent, never refused' {
@@ -646,6 +696,21 @@ Describe 'Xmip.Environment/Gateway, the session a stub' {
         $script:Done | Should-BeCollection -Count 0
     }
 
+    It 'restarts the machine where Windows installs Routing only then, and is set again' {
+        function Restart-Computer {
+            param([switch] $Force)
+            $script:Done.Add('Restart-Computer')
+            $script:Gw.Routing = 'Installed'
+        }
+        $script:Gw.Restarts = $true
+        Set-EnvironmentGateway -Instance $script:Instance -Confirm:$false
+        $script:Done[-1] | Should-Be 'Restart-Computer'
+        (Get-EnvironmentGateway -Instance $script:Instance)._exist | Should-BeFalse
+        Set-EnvironmentGateway -Instance $script:Instance -Confirm:$false
+        (Get-EnvironmentGateway -Instance $script:Instance)._exist | Should-BeTrue
+        @($script:Done -eq 'Restart-Computer') | Should-BeCollection -Count 1
+    }
+
     It 'runs WindowsGateway.ps1 in the session, makes the gateway, then finds it' {
         [hashtable] $state = Get-EnvironmentGateway -Instance $script:Instance
         $state._exist | Should-BeFalse
@@ -653,8 +718,11 @@ Describe 'Xmip.Environment/Gateway, the session a stub' {
         $script:Sent | Should-MatchString '^param\(\$Address, \$Prefix\)'
         $script:Sent | Should-MatchString (
             'Get-WindowsGatewayFinding -Address \$Address -Prefix \$Prefix$')
+        $script:Asked.Clear()
         Set-EnvironmentGateway -Instance $script:Instance -Confirm:$false
-        $script:Sent | Should-MatchString 'Set-WindowsGateway -Address \$Address -Prefix \$Prefix$'
+        $script:Asked[1] |
+            Should-MatchString 'Set-WindowsGateway -Address \$Address -Prefix \$Prefix$'
+        $script:Asked[2] | Should-MatchString 'Test-WindowsGatewayPending$'
         $state = Get-EnvironmentGateway -Instance $script:Instance
         $state._exist | Should-BeTrue
         $state.findings | Should-BeCollection -Count 0

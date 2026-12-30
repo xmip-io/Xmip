@@ -179,6 +179,8 @@ every module pluggable, and no Message lost or held when a node stops.
 - **742.** What comes in is delivered minutes late while nodes stop and start again
 - **743.** The prerequisites name packages that AlmaLinux 10 does not have
 - **745.** The bytes that came in are let go, and read back from the Ledger
+- **746.** The same code stands in more than one place
+- **747.** The Firewall & Proxy Report leaves out what the machines themselves need
 
 ### D. What a buyer checks
 

@@ -9336,6 +9336,53 @@ longer or the node has started again; no copy where bytes are made shared; and
 the memory a node holds and the time an arrival takes, measured before and
 after.
 
+## 746. The same code stands in more than one place
+
+**At GA:** required. Two copies come to disagree, and a cluster stops on it.
+
+The owner, 2026-12-30: *We only need the same code in one place.* Two pieces
+of code each worked out which ports a node listens on, and disagreed about
+the witness; they are one now, `configure::listening`. A scan of every
+function the same day, comments left out and names compared by their place,
+found 32 more in the runtime, the surfaces and the deployment written twice
+or more, some 320 lines too many. `test/Duplication.Test.ps1` sees neither a
+copy with other names nor a rule written another way, and it fails nothing.
+
+- An address's host and port, which `net::authority` reads, are cut by hand
+  in thirteen places more: of the runtime, persist, configure, cluster,
+  identity and the transports Kafka, Google Pub/Sub and NFS.
+- A duration as whole nanoseconds is written nine times.
+- A media type without its parameters, `codec::mime`'s, is cut in three.
+- XML's escapes are written in SAML, XPath and Peppol beside `codec::xml`;
+  canonical XML escapes other characters than text does, so each is read
+  before it is moved.
+- The cloud transports share whole functions: Amazon S3, Azure Blob and
+  Google Cloud Storage, Google Cloud Storage and Google Pub/Sub, Amazon SNS
+  and SQS; so do MariaDB and PostgreSQL, JWT and OpenID Connect, and AWS
+  Signature Version 4, Azure Shared Key, Azure SAS and password.
+- `New` is written in `deploy/dsc/machine/HyperVDefinition.ps1` and
+  `LibvirtDefinition.ps1`, 29 lines.
+- In tests, 28 functions, some 410 lines.
+
+Done when each has one home, the scan is part of
+`test/Duplication.Test.ps1`, and a copy in what ships fails it.
+
+## 747. The Firewall & Proxy Report leaves out what the machines themselves need
+
+**At GA:** required. Whoever opens a network's firewall reads the Report.
+
+The owner, 2026-12-30: *If you are dealing with firewall ports, bring the
+knowledge back to the Xmip proxy and firewall report.* The Report says every
+port the nodes open to each other, the witness's and the cluster authority's
+among them, and every far end's. Deploying the Common Recommended Environment
+on Proxmox showed what else a node cannot do without: its name server, port
+53 over UDP and TCP, where the far ends' names come from; for a Windows
+machine its domain controller; and the way out through the gateway. The
+cluster's file names all three in `[environment]`, and the Report says none.
+
+Done when each node's crossings to them are in the Report, open or closed as
+the others are.
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved

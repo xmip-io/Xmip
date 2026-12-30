@@ -4,15 +4,13 @@
 //! environment templates ask this and never read the configuration
 //! themselves.
 //!
-//! What listens is what the configuration says: the operate listener at
-//! `[operate] listen`, the Storage listener at `[storage] listen` where the
-//! node declares the Storage role, and each started Receive Location, its
-//! own and its bindings', whose address names a port and whose technology
-//! waits for what is sent to it — never one that goes to look, as an SFTP
+//! What listens is what the configuration says: the node's own listeners,
+//! which `configure::listening` reads for this and for the Firewall & Proxy
+//! Report alike, and each started Receive Location, its own and its
+//! bindings', whose address names a port and whose technology waits for
+//! what is sent to it — never one that goes to look, as an SFTP
 //! Location fetching from a far end does — over what its technology says it
-//! listens over, TCP or UDP (`LinkedTransport::listens`). The cluster's
-//! authority, where `[provision.node]` serves it, listens at its `serve`
-//! and `publish` addresses (ADR-0034, amendment 2026-10-22). Each port is
+//! listens over, TCP or UDP (`LinkedTransport::listens`). Each port is
 //! said once for each protocol, so a TCP and a UDP Location on one port are
 //! both said. Until 2026-12-05 every port was said over TCP, a UDP
 //! Location's too, and a port once whatever listened on it (ADR-0015,
@@ -22,6 +20,7 @@ use std::process::ExitCode;
 
 use audit::program_audit::ProgramAudit;
 use configure::XmipConfigurationDocument;
+use configure::listening::port_of;
 use runtime::linked::LinkedTransport;
 use runtime::registration::REFUSED;
 use transport::Carrier;
@@ -54,24 +53,8 @@ pub(crate) fn print(audit: &ProgramAudit, arguments: &Arguments) -> ExitCode {
 fn listening(document: &XmipConfigurationDocument) -> Vec<String> {
     let node = &document.service.node_name;
     let mut said: Vec<(u16, Carrier, String)> = Vec::new();
-    let operate = document
-        .operate
-        .as_ref()
-        .and_then(|operate| operate.listen.as_deref());
-    if let Some(port) = operate.and_then(port_of) {
-        said.push((port, Carrier::Tcp, "operate".to_string()));
-    }
-    // Only a node declaring the Storage role serves Xmip Storage.
-    let roles = node::NodeRole::declared(document.roles.as_deref().unwrap_or(""));
-    let stores = roles.is_ok_and(|roles| roles.contains(&node::NodeRole::Storage));
-    let storage = document.storage.listen.as_deref().filter(|_| stores);
-    if let Some(port) = storage.and_then(port_of) {
-        said.push((port, Carrier::Tcp, "storage".to_string()));
-    }
-    for (address, what) in crate::authority::listens(&document.provision) {
-        if let Some(port) = port_of(&address) {
-            said.push((port, Carrier::Tcp, what.to_string()));
-        }
+    for (port, listener) in configure::listening::listeners(document) {
+        said.push((port, Carrier::Tcp, listener.words().to_string()));
     }
     let own = document.receive_locations.iter();
     let bound = document
@@ -116,31 +99,9 @@ pub(crate) fn listens(
         .map_or(Some(Carrier::Tcp), |one| one.listens(location))
 }
 
-/// The port an address names: `host:port`, `[v6]:port`, or the authority of
-/// `scheme://host:port/path`. None for a path or an address with no port.
-pub(crate) fn port_of(address: &str) -> Option<u16> {
-    let authority = address
-        .split_once("://")
-        .map_or(address, |(_, rest)| rest)
-        .split(['/', '?'])
-        .next()?;
-    let (_, port) = authority.rsplit_once(':')?;
-    port.parse().ok().filter(|port| *port > 0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_port_is_read_from_every_address_that_names_one() {
-        assert_eq!(port_of("0.0.0.0:7401"), Some(7401));
-        assert_eq!(port_of("[::]:7401"), Some(7401));
-        assert_eq!(port_of("http://0.0.0.0:8080/orders"), Some(8080));
-        assert_eq!(port_of("/var/xmip/in"), None);
-        assert_eq!(port_of("D:/Xmip/in"), None);
-        assert_eq!(port_of("host:0"), None);
-    }
 
     #[cfg(feature = "transport-sftp")]
     #[test]

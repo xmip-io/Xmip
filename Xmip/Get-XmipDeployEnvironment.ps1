@@ -330,6 +330,27 @@ function Get-XmipDeployName {
     }
 }
 
+function Get-XmipDeployHostLine {
+    <#
+        .SYNOPSIS
+            The lines each node machine keeps in its hosts file: every node,
+            far end and proxy by its name at its machine's address, since a
+            node reaches each of them by name and its machine may ask no DNS
+            server that knows them. The cluster's own name, at many
+            addresses, is the DNS server's alone.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Read
+    )
+
+    [string[]] $lines = @($Read.Names | Where-Object { $_.name -cne $Read.Cluster } |
+            ForEach-Object { "$($_.addresses[0]) $($_.name)" })
+    return $lines -join "`n"
+}
+
 function Assert-XmipGuestFamily {
     <#
         .SYNOPSIS

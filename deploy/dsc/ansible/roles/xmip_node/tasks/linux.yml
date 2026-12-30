@@ -74,16 +74,16 @@
   notify: Restart the Xmip node
   become: true
 
-# Every node of the cluster by its name, at its machine's address: the
-# cluster's file names Storage nodes by name (`[storage] nodes`), and an
+# Every node, external test endpoint and proxy by its name, at its machine's
+# address: the cluster's file names Storage nodes by name (`[storage] nodes`), and an
 # environment's network may have no name server that knows them.
 - name: The cluster's nodes, each by its name at its machine's address
   ansible.builtin.blockinfile:
     path: /etc/hosts
     marker: "# {mark} Xmip: the cluster's nodes"
     block: |
-      {% for machine in groups['xmip_nodes'] %}
-      {{ hostvars[machine].ansible_host }} {{ hostvars[machine].xmip_node_name }}
+      {% for one in xmip_names if one.name != xmip_cluster_name %}
+      {{ one.addresses[0] }} {{ one.name }}
       {% endfor %}
   notify: Restart the Xmip node
   become: true

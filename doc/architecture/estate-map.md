@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 618712 lines of production
+Where each repository mounts and what it holds: 618852 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1105,7 +1105,7 @@ hold no source to count.
 │   │       ├── action                          1206
 │   │       ├── proxy                            917
 │   │       ├── debugger                         749
-│   │       ├── firewall                         701
+│   │       ├── firewall                         731
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
@@ -1140,7 +1140,7 @@ hold no source to count.
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          12929
+│       ├── configure                          13039
 │       └── cluster                             5928
 └── test/
     └── core/

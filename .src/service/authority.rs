@@ -23,19 +23,13 @@ use std::path::Path;
 
 use audit::program_audit::ProgramAudit;
 use configure::LocationSettings;
+use configure::listening::{AUTHORITY, NODE};
 use xcore::ExecutionPhase;
-use xcore::settings::Given;
 
 use crate::self_audit;
 
 /// A node's `[provision]`, each purpose's table by its name.
 type Provision = BTreeMap<String, LocationSettings>;
-
-/// The technology whose table this serves.
-const TECHNOLOGY: &str = "xmip-core-provision-internal-ca";
-
-/// The purpose's table it reads, `[provision.node]`.
-const NODE: &str = "node";
 
 /// What the authority serves while the node runs; dropped, it stops.
 pub(crate) struct Served {
@@ -48,32 +42,6 @@ pub(crate) struct Served {
         provision_internal_ca::Serving,
         Option<provision_internal_ca::Publishing>,
     ),
-}
-
-/// The listeners `[provision.node]` of `provision` names for the
-/// authority, each its address and what it is: what `--listening` opens a
-/// firewall for.
-pub(crate) fn listens(provision: &Provision) -> Vec<(String, &'static str)> {
-    let Some(table) = provision.get(NODE) else {
-        return Vec::new();
-    };
-    let given = table.given();
-    let text = |key: &str| {
-        given.iter().find_map(|(name, value)| match value {
-            Given::Text(text) if name == key => Some(text.clone()),
-            _ => None,
-        })
-    };
-    if text("source").as_deref() != Some(TECHNOLOGY) {
-        return Vec::new();
-    }
-    [
-        ("serve", "the cluster authority's ACME"),
-        ("publish", "the cluster authority's list"),
-    ]
-    .into_iter()
-    .filter_map(|(key, what)| text(key).map(|address| (address, what)))
-    .collect()
 }
 
 /// Serve the authority `provision`, the `[provision]` of the slice the node
@@ -90,7 +58,7 @@ pub(crate) fn serve(
     nodes: &[String],
     configuration: &Path,
 ) -> Result<Option<Served>, String> {
-    if listens(provision).is_empty() {
+    if configure::listening::authority(provision).is_empty() {
         return Ok(None);
     }
     served(provision, nodes, configuration).map(Some)
@@ -156,7 +124,7 @@ cfg_select! {
     _ => {
         fn served(_: &Provision, _: &[String], _: &Path) -> Result<Served, String> {
             Err(format!(
-                "[provision.{NODE}] serves the cluster's authority ({TECHNOLOGY}), which this \
+                "[provision.{NODE}] serves the cluster's authority ({AUTHORITY}), which this \
                  build does not link"
             ))
         }
