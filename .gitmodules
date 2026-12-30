@@ -18,14 +18,6 @@
 	path = module/core/operation/audit
 	url = https://github.com/xmip-io/xmip-core-audit.git
 	ignore = dirty
-[submodule "modules/capabilities/authenticate"]
-	path = module/core/capability/authenticate
-	url = https://github.com/xmip-io/xmip-core-authenticate.git
-	ignore = dirty
-[submodule "modules/capabilities/authorize"]
-	path = module/core/capability/authorize
-	url = https://github.com/xmip-io/xmip-core-authorize.git
-	ignore = dirty
 [submodule "module/core/operation/cli"]
 	path = module/core/operation/cli
 	url = https://github.com/xmip-io/xmip-core-cli.git
@@ -54,9 +46,9 @@
 	path = module/core/operation/gui
 	url = https://github.com/xmip-io/xmip-core-gui.git
 	ignore = dirty
-[submodule "modules/capabilities/identify"]
-	path = module/core/capability/identify
-	url = https://github.com/xmip-io/xmip-core-identify.git
+[submodule "xmip-core-identity"]
+	path = module/core/capability/identity
+	url = https://github.com/xmip-io/xmip-core-identity.git
 	ignore = dirty
 [submodule "modules/foundation/journey"]
 	path = module/foundation/journey

@@ -552,7 +552,7 @@ Describe 'The deploy''s site links what the Reference Environment''s Parties are
             'the Reference Environment identifies its Parties')
         $plan = Resolve-XmipTestSite -Site $site
         foreach ($name in $mechanism) {
-            $plan.Features | Should-ContainCollection "authenticate-$name" -Because (
+            $plan.Features | Should-ContainCollection "identity-$name" -Because (
                 "a Party is identified under $name, and $site must link its module")
         }
     }
@@ -589,7 +589,7 @@ Describe 'Every transport links the presenter of each secret it presents' {
         )
 
         $presenter.Count | Should-BeGreaterThan 10 -Because 'the root links modules that present'
-        @($presenter | Where-Object Package -CEQ 'xmip-core-authenticate-password').Form.Frame |
+        @($presenter | Where-Object Package -CEQ 'xmip-core-identity-password').Form.Frame |
             Should-ContainCollection 'Login' -Because (
                 'the password''s presenter says one in a login')
 

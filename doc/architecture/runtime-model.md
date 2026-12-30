@@ -1533,7 +1533,7 @@ context-only routing and Assignment, Batch membership, timers and waits
 do not by themselves require payload decoding. A Work Process opens the
 content when the current step needs it. Examples include a Transform,
 an Assignment that reads a payload value, a Contract check, a content
-predicate, promotion, demotion or message-level identification. Framing
+predicate, promotion, demotion or identification by the content. Framing
 a Debatch can require scanning bytes without deserializing each record.
 For a record-oriented step, consume one record at a time and release its
 working data before taking the next. Keep only the cross-record state
@@ -2928,9 +2928,9 @@ externally they are observed, reported and administered as Endpoints.
 ## 19. The security path
 
 ```text
-xmip-core-identify      establishes the claimed identity
-xmip-core-authenticate  proves it
-xmip-core-authorize     determines what the proven identity may do
+xmip-core-identity      establishes the claimed identity
+xmip-core-identity  proves it
+xmip-core-identity     determines what the proven identity may do
 xmip-core-party         provides stakeholder context and connects identities,
                         permissions and Endpoints
 ```

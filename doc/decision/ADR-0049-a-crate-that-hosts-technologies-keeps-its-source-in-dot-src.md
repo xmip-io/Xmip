@@ -27,7 +27,7 @@ ADR-0016 as amended mounts every Technology directly under its Capability:
 `transport/as2`, `route/content`, `message/json`. The Capability's own crate
 is at the same level, and its `src` sat among the mounts as one more short
 name. With eighty-four mounts under `transport`, twenty-seven under
-`contract` and nineteen under `identify`, `src` was the one entry in each
+`contract` and nineteen under what was then `identify`, `src` was the one entry in each
 listing that was not a repository and looked exactly like one: a directory
 of many usages with one entry named as if it were the only usage.
 
@@ -50,8 +50,8 @@ conventions and nothing else keeps `src`, the Cargo default, and says nothing.
 
 ### 2. Who this is today
 
-Seventeen crates host technologies: `authenticate`, `authorize`, `contract`,
-`identify`, `logic`, `path`, `prepare`, `process`, `provision`, `resilience`,
+Fifteen crates host technologies: `contract`,
+`identity`, `logic`, `path`, `prepare`, `process`, `provision`, `resilience`,
 `route`, `secret`, `transform` and `transport` under `module/core/capability`,
 `resilience` there since ADR-0058; `message` under `module/foundation`;
 `archive` and `observe` under `module/core/operation` (ADR-0016, amendment

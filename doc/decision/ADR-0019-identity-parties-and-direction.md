@@ -191,7 +191,7 @@ is in the request envelope, readable before deserialization. A WS-Security
 header inside a SOAP envelope is message, because reading it means parsing the
 body, and Xmip does not parse content from an unauthorized sender.
 
-[`identity-by-technology.md`](../../module/core/capability/authenticate/doc/identity-by-technology.md)
+[`identity-by-technology.md`](../../module/core/capability/identity/doc/identity-by-technology.md)
 sorts the whole estate by this rule, per transport and per representation,
 against the standards.
 
@@ -302,14 +302,14 @@ the network could write to.
 - `xmip-core-party` owns the Party and its identities, and gains a reason to
   exist beyond "model and associations".
 - The identity vocabulary — mechanism, layer, class, assurance, purpose, and
-  clause 8's two — lives in `xmip-core`. `xmip-core-identify`, `-authenticate`
+  clause 8's two — lives in `xmip-core`. `xmip-core-identity`, `-authenticate`
   and `-authorize` depend on it and **never on `xmip-core-party`**, which is what
   `architecture.toml` already said. The gates answer with a `PartyId`; resolving
   the Party happens elsewhere. Proving a credential and knowing whose it is are
   different questions, and a gate able to see the answer to the second would
   eventually decide something with it.
-- `xmip-core-authenticate` resolves a presented credential to a Party.
-  `xmip-core-authorize` decides what that Party may do, and owns alignment
+- `xmip-core-identity` resolves a presented credential to a Party.
+  `xmip-core-identity` decides what that Party may do, and owns alignment
   evaluation.
 - `xmip-core-context` carries both identities, their evidence, their layer,
   their resolved Party and the alignment result. Five facts, none discarded.
@@ -340,14 +340,14 @@ stages, and the estate is three capabilities to match. The owner's articulation,
 claimed identity, authenticate that identity, then check whether the identity may
 do what it claims.
 
-1. **Identification** (`xmip-core-identify`) — determine the *claimed* identity:
+1. **Identification** (`xmip-core-identity`) — determine the *claimed* identity:
    a certificate subject, an `ISA06`, an OAuth `sub`. A claim, extracted, nothing
    proven. A stage of its own, not the front of Authentication.
-2. **Authentication** (`xmip-core-authenticate`) — prove the claim holds: the TLS
+2. **Authentication** (`xmip-core-identity`) — prove the claim holds: the TLS
    handshake, the certificate chain, the shared secret. Only now is there a
    caller rather than a claim. Authentication runs only for a declared mechanism
    (the closed set above).
-3. **Authorization** (`xmip-core-authorize`) — decide whether that proven
+3. **Authorization** (`xmip-core-identity`) — decide whether that proven
    identity may do what it is asking. A proven identity is not a permission
    (ADR-0009).
 
@@ -376,10 +376,10 @@ names those facts travel under before they are identities had no such home:
 the transport writes them on the arrival, the gates read them, and each side
 declared its own. The peer's address was `xmip-core-library-net`'s; the SFTP
 transport declared `ssh.key`, `ssh.user`, `ssh.signature` and `ssh.session`
-and `identify/ssh-key` and `authenticate/ssh-key` declared them again; two
+and `identity_ssh_key::identify` and `identity_ssh_key::authenticate` declared them again; two
 identify technologies each declared the HTTP header prefix; the peer
 certificate's issuer and fingerprint and the first two NTLM legs sat in
-`identify::evidence` although a transport writes them; and the runtime wrote
+`identity::identify::evidence` although a transport writes them; and the runtime wrote
 the sending Party under a literal `route/party` declared for itself.
 
 **The owner, 2026-09-24: `xmip-core-context` owns every property name one
@@ -396,7 +396,7 @@ below both sides:
 - what the runtime writes into the Message Context for a route to read: the
   sending Party, `xmip.party`, and the receiving one.
 
-`identify::evidence` keeps only the names that cross the gates inside
+`identity::identify::evidence` keeps only the names that cross the gates inside
 identity (ADR-0050, amendment 2026-09-24), and a test in `identify` refuses
 an evidence name that is also a property name. No copy is left in `net`, the
 SFTP transport or any gate. A name a gate hands on under the name the
@@ -607,7 +607,7 @@ Built the same day:
   (the runtime's `Parties`, amendment 2026-11-06), and an
   identity is held twice only where two Parties hold the same mechanism,
   purpose and value.
-- **`circumstance`** (`xmip-core-authenticate`'s `Circumstance`): every
+- **`circumstance`** (`xmip-core-identity`'s `Circumstance`): every
   build of `xmip-service` carries it — the service's required features
   include `authenticate` — and a Receive Location takes it only where its
   `accept.mechanism` names it. It verifies what a circumstance is: a claim
@@ -766,7 +766,7 @@ recorded as claimed, never as proven.**
 The two items open problem 59 held are built. The operate plane's caller is
 proven through the same gate (ADR-0009, amendment 2026-11-01):
 `peer-credentials` and the handshake verified beside the circumstance, and
-the plane's caller what `authenticate::authenticate` answered. The SSH and
+the plane's caller what `identity::authenticate::authenticate` answered. The SSH and
 FTP servers check the password (amendment 2026-11-01).
 
 ## Amendment, 2026-10-31: a Location's minimum, and vouched
@@ -787,7 +787,7 @@ accepts — so the Location, not a rule, says how strong a claim it takes.
   `proven` where absent (`context::Minimum`). A drop folder writes
   `transport = "claimed"`; a Location taking an X12 interchange's sender
   writes `message = "claimed"`. Refused meets none.
-- **The minimum is checked in `authorize::authorize`, before misalignment
+- **The minimum is checked in `identity::authorize::authorize`, before misalignment
   and before any policy is asked**, so no authorization technology can
   grant on a weaker claim; the denial names `verification`. A Send
   Location authorizes again what its Receive Location took
@@ -1000,7 +1000,7 @@ the same day:
 Built:
 
 - **The gate resolves only what was proven or vouched for**
-  (`authenticate::authenticate`, asking `context::Verified::names_a_party`,
+  (`identity::authenticate::authenticate`, asking `context::Verified::names_a_party`,
   the one answer; clause 4 and ADR-0050, amendment 2026-11-11). A claim
   nothing proved — an ISA06, a drop folder's circumstance — is still
   authenticated, as claimed, and resolves to no Party, so a Receive
@@ -1032,33 +1032,33 @@ Built:
   account, the one Party it hears every Event and the failures as
   (ADR-0065 and ADR-0027, amendments 2026-11-11).
 - **A certificate is proven only with possession, of this arrival**
-  (`authenticate/certificate`): the chain, its names and the reported
+  (`identity_certificate::authenticate`): the chain, its names and the reported
   fingerprint as before, and then the leaf's signature over this arrival —
   the `certificate.signature` over the `certificate.signed` attributes, a
   CMS SignerInfo's signed attributes as S/MIME signs them (RFC 5652 section
   5.4), whose one `messageDigest` must be the `certificate.digest` the
-  transport measured of this arrival's content (`identify::evidence`),
-  checked once by `authenticate::x509::possessed`. A chain without it, one
+  transport measured of this arrival's content (`identity::identify::evidence`),
+  checked once by `identity::authenticate::x509::possessed`. A chain without it, one
   another key signed, and the holder's own signature replayed from an
   earlier arrival are refused. The proofs carry attributes and a digest,
   never the content. The leaf's classical key is the one checked: under
   `Hybrid::Required` the path's alternative signatures are verified, and
   possession is by the classical key alone. `mutual-tls`, whose handshake
   binds the certificate to the connection, is unchanged.
-- **A Contract's Party is compared, once** (`authorize/contract`). The
+- **A Contract's Party is compared, once** (`identity_contract::authorize`). The
   identity judged is `IdentityFacts::subject`, the one the sender proved,
   and the gate asks a message-layer policy wherever the attempt names a
   Contract, the content proving an identity of its own or not
-  (`authorize::authorize`). A Contract agreed with a Party
+  (`identity::authorize::authorize`). A Contract agreed with a Party
   (`Contract::agreed`) presented by an identity that proved to be another
   Party, or none, is denied before any permission is read.
-  `identify/contract` presents the Contract the first section is bound to,
+  `identity_contract::identify` presents the Contract the first section is bound to,
   detected, and no Party (ADR-0050, sections 3 and 5).
 
 Not built:
 
-- Rule 2's audit. No node links `authorize/contract` or
-  `identify/contract`, so no node refuses a Contract's mismatch yet. When
+- Rule 2's audit. No node links `identity_contract::authorize` or
+  `identity_contract::identify`, so no node refuses a Contract's mismatch yet. When
   one does, the denial reaches `Receiving::audit_refused`, which audits an
   authentication refusal at severity Warning today and an authorization
   denial not at all: it is to audit that denial at severity Error, which
@@ -1069,7 +1069,7 @@ Not built:
   admits a claim — a claimed ISA06, a drop folder's circumstance — as
   authenticated, resolved to no Party, for its policies to judge.
 - No transport reports `certificate.signature`, `certificate.signed` and
-  `certificate.digest`, so a `certificate` claim — `identify/certificate`'s
+  `certificate.digest`, so a `certificate` claim — `identity_certificate::identify`'s
   among them, which reads `tls.peer.*` alone — is refused until AS2's
   S/MIME does; OPC UA's instance certificate signs the node's nonce, not
   signed attributes, and waits for its own (ADR-0033, clause 1).
@@ -1210,8 +1210,8 @@ transports wrote what a mechanism says, each its own HTTP Basic, bearer
 line or SASL message, and `xcore` declared every mechanism in one list.
 
 - **A mechanism's two directions live in its one module**,
-  `xmip-core-authenticate-<mechanism>`: the `Authenticator` that checks it
-  inward and the `Presenter` (`authenticate::present`) that presents it
+  `xmip-core-identity-<mechanism>`: the `Authenticator` that checks it
+  inward and the `Presenter` (`identity::authenticate::present`) that presents it
   outward. `api-key`, `basic`, `bearer`, `mutual-tls`, `password`, `scram`,
   `aws-sigv4`, `azure-sas`, `azure-shared-key`, `mysql-native-password`,
   `caching-sha2-password`, `ssh-key` and `ntlm` present. HTTP's own Basic
@@ -1241,7 +1241,7 @@ line or SASL message, and `xcore` declared every mechanism in one list.
   (`Configured::OWN`, or `Configured::own` where a setting chooses it, as
   Kafka's `sasl`). It keeps its framing and nothing more. A presenter says
   what goes in the frame, told whether TLS protects the channel
-  (`authenticate::present::Channel`), and a mechanism whose standard
+  (`identity::authenticate::present::Channel`), and a mechanism whose standard
   forbids a clear channel refuses there, as SASL PLAIN does (RFC 4616
   section 5).
 - **A Party's identity goes out where a linked presenter of its mechanism
@@ -1266,15 +1266,15 @@ OAUTHBEARER is not presented by `bearer`, its SASL framing left to the
 technology that needs it; a mechanism several modules read is declared
 once by the capability they share, the identities the identify capability
 recognizes (`bearer`, `mutual-tls`, `ssh-key` and the rest) in
-`identify::mechanism`, and `password`, `circumstance` and
+`identity::identify::mechanism`, and `password`, `circumstance` and
 `peer-credentials`, which only authentication reads, in
-`authenticate::mechanism`; a mechanism only tests use (`anonymous`,
+`identity::authenticate::mechanism`; a mechanism only tests use (`anonymous`,
 `edi-x12-interchange`, `passkey`) is a stand-in in those tests, declared by
 no module, and so is every mechanism in a test below the capabilities,
 which links no mechanism's module (`xcore::mechanism::stand_in`, behind
 `xcore`'s `test-support` feature); a transport whose own secret goes out in a form of its own brings
 that form's presenter as `xmip-service` is built (`transport-http` brings
-`authenticate-basic`).
+`identity-basic`).
 
 Decided by the assistant while moving SSH keys and NTLM, for the owner to
 overrule: the SFTP client sends its public key request signed at once,
@@ -1295,12 +1295,12 @@ The owner, 2026-12-05, asked whether every transport that carries a login
 should link the password's presenter, as Kafka and SFTP do: *Yes, link them
 all.* Until this day a transport brought the presenters of the forms its
 own secret goes out in (the amendment of 2026-12-04), and no other. So
-twelve transports that carry a login linked no `authenticate-password`:
+twelve transports that carry a login linked no `identity-password`:
 ActiveMQ, AMQP, Db2, FTP, IBM MQ, IMAP, MQTT, SQL Server, Oracle
 Database, POP3, PostgreSQL and RabbitMQ (open problem 304). Seven that
-present a TLS client certificate linked no `authenticate-mutual-tls`:
+present a TLS client certificate linked no `identity-mutual-tls`:
 FTP, Db2, IBM MQ, Kafka, Redpanda, MySQL and MariaDB. Azure Event Grid,
-which carries a key, linked no `authenticate-api-key` (open problem 321).
+which carries a key, linked no `identity-api-key` (open problem 321).
 A Location's own secret went out over each, read as held. A Party's
 identity was passed over, or refused the node where the Send Location named
 the Party. And Xmip's own certificate goes out only where a presenter of
@@ -1492,3 +1492,10 @@ authentication and authorization.* Both identities are the arriving stream's,
 one read from its connection and one from its content, and both are settled
 before a Xmip Message is made (ADR-0013, amendment of the same day). The line is
 the content. The names of the two identities stay.
+
+## Amendment, 2026-12-30: the three gates are one module's
+
+Identification, authentication and authorization are the features `identify`,
+`authenticate` and `authorize` of one module, `xmip-core-identity` (ADR-0011 and
+ADR-0050, amendments of this day). Their order, what each asks and what each
+may refuse are as this record says.

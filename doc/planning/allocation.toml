@@ -362,7 +362,7 @@ include/xmip_module.h moves to the same repository in section 2.
 
 [[moved]]
 from = "doc/architecture/identity-by-technology.md"
-to = "xmip-core-authenticate"
+to = "xmip-core-identity"
 path = "doc/identity-by-technology.md"
 reason = """
 Where identity lives per technology, against the standards that define it, for
@@ -1756,7 +1756,7 @@ amendment of 2026-09-09) survived and the older one did not."""
 #     owner's act, and Publish-XmipChange lands technology, then capability,
 #     then superproject; the reserved-planned-scaffolded-supported ladder is
 #     dropped for the manifest's own words in section 3
-#   module/core/capability/authenticate/doc/identity-by-technology.md
+#   module/core/capability/identity/doc/identity-by-technology.md
 #     section 4's manifest narrative and two dependency blocks -> the
 #     manifest, which already carried them; the AS2 four-layers paragraph stays
 #   module/foundation/abi/doc/specification.md
@@ -1936,7 +1936,7 @@ amendment of 2026-09-09) survived and the older one did not."""
 
 # Code placed once on 2026-11-13, an attribute rule's condition in Xmip's
 # one expression language (ADR-0066, amendment 2026-11-13):
-#   module/core/capability/authorize/abac/src/condition.rs
+#   module/core/capability/identity/abac/src/condition.rs
 #     removed: Condition, Operator and their evaluator -> xmip-core-path's
 #     expression (Expression, Names, Truth); reading an attribute by its
 #     name stays in src/attribute.rs
@@ -1957,21 +1957,21 @@ amendment of 2026-09-09) survived and the older one did not."""
 #   module/core/capability/provision/.src/pem.rs
 #     -> module/core/library/codec/src/pem.rs; and the PEM read in
 #     module/core/library/tls/src/{pem,revocation}.rs,
-#     module/core/capability/authenticate/.src/x509.rs,
-#     module/core/capability/authenticate/saml/src/lib.rs (to_der) and
+#     module/core/capability/identity/.src/authenticate/x509.rs,
+#     module/core/capability/identity/saml/src/authenticate.rs (to_der) and
 #     module/core/library/ssh/src/private_key.rs reads through it
 #   x509-parser's reading in module/core/library/tls/src/{name,peer}.rs and
-#   possession/proved.rs, module/core/capability/authenticate/.src/x509.rs
+#   possession/proved.rs, module/core/capability/identity/.src/authenticate/x509.rs
 #   and x509/{name,validity,alt}.rs, and
-#   module/core/capability/authenticate/saml/src/lib.rs
+#   module/core/capability/identity/saml/src/authenticate.rs
 #     -> module/core/library/tls/src/certificate.rs
 #   module/core/library/mariadb/src/client.rs Guard,
 #   module/core/capability/transport/db2/src/secured.rs Secured and
 #   module/core/capability/transport/ftp/src/secure.rs Secured, and the
-#   trust store kept alone in authenticate/ldap/src/lib.rs,
-#   authenticate/oauth2/src/introspection.rs and provision/acme/src/channel.rs
+#   trust store kept alone in identity/ldap/src/lib.rs,
+#   identity/oauth2/src/introspection.rs and provision/acme/src/channel.rs
 #     -> module/core/library/tls/src/client_settings.rs, ClientSettings
-#   module/core/capability/authenticate/.src/store.rs sha256, hmac_sha256
+#   module/core/capability/identity/.src/authenticate/store.rs sha256, hmac_sha256
 #   and pbkdf2_sha256, module/core/capability/provision/.src/key.rs sha256,
 #   and every crate's own sha2, hmac, sha1 and pbkdf2
 #     -> module/core/library/codec/src/digest.rs
@@ -2006,8 +2006,8 @@ amendment of 2026-09-09) survived and the older one did not."""
 # Code placed once on 2026-11-13, one XML reader (ADR-0044, amendment
 # 2026-11-13):
 #   module/foundation/message/xml/src/root.rs, its byte walk;
-#   module/core/capability/authenticate/saml/src/xml.rs, its Reader;
-#   module/core/capability/identify/saml/src/assertion.rs, its span scan;
+#   module/core/capability/identity/saml/src/authenticate/xml.rs, its Reader;
+#   module/core/capability/identity/saml/src/identify/assertion.rs, its span scan;
 #   module/core/capability/transport/peppol/src/sbdh.rs, closes();
 #   module/core/library/codec/src/xml.rs, the flat scan's tag walk; and
 #   every crate's own roxmltree (contract/xml-schema, contract/schematron,
@@ -2298,14 +2298,14 @@ amendment of 2026-09-09) survived and the older one did not."""
 # mounted at module/core/library/jose (ADR-0050, ADR-0034, ADR-0054 and
 # ADR-0033, amendments 2026-11-16); what a gate makes of a token stays in
 # its capability:
-#   module/core/capability/identify/.src/jwt.rs Compact, decode, is_compact
+#   module/core/capability/identity/.src/identify/jwt.rs Compact, decode, is_compact
 #   and the reader that refuses a member named twice
 #     -> module/core/library/jose/src/jws.rs, Jws::read_compact and
 #     is_compact; src/jwt.rs, Token and its registered claims;
 #     src/base64url.rs, decode, padding refused; src/members.rs; carried
 #     and Compact::principal stay in identify's jwt.rs, as carried and
 #     principal over jose::jwt::Token
-#   module/core/capability/authenticate/.src/jose.rs, deleted, with the
+#   module/core/capability/identity/.src/authenticate/jose.rs, deleted, with the
 #   capability's jose feature
 #     -> module/core/library/jose/src/jwk.rs, Algorithm in src/jws.rs, Key;
 #     src/jwk/key_set.rs, KeySet; RS256 and ES256 over aws-lc-rs where they
@@ -2657,11 +2657,11 @@ amendment of 2026-09-09) survived and the older one did not."""
 # own module (ADR-0068, amendment 2026-12-04; the owner, 2026-12-04: *Each
 # authentication should be in its module aka repo*):
 #   module/core/library/mariadb/src/native_password.rs
-#     -> module/core/capability/authenticate/mysql-native-password, both
+#     -> module/core/capability/identity/mysql-native-password, both
 #     directions; the library keeps the seams (src/authentication.rs) and
 #     the empty answer of a login with no secret (NoSecret)
 #   module/core/capability/transport/mysql/src/caching_sha2_password.rs
-#     -> module/core/capability/authenticate/caching-sha2-password, both
+#     -> module/core/capability/identity/caching-sha2-password, both
 #     directions, the server's RSA key and the far end's cache with them
 #   the client's plugin list and the far end's user and password in each
 #   MySQL-family technology

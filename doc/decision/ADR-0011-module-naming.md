@@ -16,8 +16,9 @@ Accepted.
 xmip-<provider>-<module>-<standard>
 ```
 
-Shortest singular form, a verb where the module does something, the recognized
-standard name for a technology. In `architecture.toml` the TOML tree path **is**
+Shortest singular form, a noun for the module and a verb for what it does, a
+feature of it (amendment 2026-12-30), the recognized standard name for a
+technology. In `architecture.toml` the TOML tree path **is**
 the name — dots become hyphens and nothing else happens.
 
 ## Context
@@ -69,7 +70,7 @@ Whether a name carries a standard is a property of the module, fixed once and re
 the manifest, not a choice made per repository.
 
 A module is **standard-keyed** when its implementations are defined by someone else's
-specification. `transform`, `contract`, `path`, `transport`, `authenticate` and the rest
+specification. `transform`, `contract`, `path`, `transport`, `identity` and the rest
 are standard-keyed, and any provider other than `core` must name the standard —
 `xmip-saxon-transform-xslt`, never `xmip-saxon-transform`. Only `core` may omit it, because
 `xmip-core-transform` is the module itself rather than an implementation of anything.
@@ -114,7 +115,8 @@ The right column also sorts by module, so every `xmip-core-path-*` groups togeth
 
 ### Token discipline
 
-- shortest singular form; verb form where one exists — `identify`, not `identification`
+- shortest singular form; a module is a noun, and what it does is a verb and a
+  feature of it — `identity`, which can `identify` (amendment 2026-12-30)
 - one meaning per token across the whole namespace
 - a contract names the dialect, never the family
 - where a vendor defines the dialect, the vendor token carries it
@@ -370,3 +372,23 @@ Provenance: the rule is the owner's, 2026-10-27, resolving open problem 8;
 applying it to the three schemes and to the Pub/Sub header namespace was
 decided while designing, 2026-11-18, and is the assistant's, for the owner
 to overrule.
+
+## Amendment, 2026-12-30: a module is a noun, and its actions are features
+
+The owner, 2026-12-30: *The shortest form is identity, not identify. Identify
+is an action. Identity contains the feature Identify.* This record said the
+opposite, *verb form where one exists*, and the token discipline and the brief
+are corrected in place.
+
+A module is named by what it is, in the shortest singular form, and what it
+does is a feature of it, named by the verb. The three modules `identify`,
+`authenticate` and `authorize` are one, `xmip-core-identity`, mounted at
+`module/core/capability/identity`, whose three features they are. The owner:
+*If Identity contains all three, identify, authenticate and authorize is OK if
+it is the base functionality. There are so many identities, authentication and
+authorization technologies and they belong in their own repos*. ADR-0050,
+amendment of this day, says what became of the technologies.
+
+Other modules are still named by a verb: `prepare`, `transform`, `route`,
+`receive`, `send` and more. Each keeps its name until the owner has ruled on
+it.

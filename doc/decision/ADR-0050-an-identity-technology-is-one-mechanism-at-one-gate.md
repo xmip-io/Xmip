@@ -11,29 +11,30 @@
 ## In brief
 
 - Theme: Identity and security
-- Subject: What the fifty-six technologies under `identify`, `authenticate` and `authorize` are, and which trait each implements
+- Subject: What the forty-five technologies under `identity` are, at which gates each stands, and which trait it implements there
 - Name: An identity technology is one mechanism at one gate
 - Order: 7
 - Concepts: Identity technology; identifier; authenticator; authorizer; mechanism; gate
 
 **ADR-0019 orders three gates — who is claimed, is the claim true, may this
 true identity do this — and the capabilities behind them already carry one
-trait each. An identity technology is one mechanism at one of those gates and
-nothing at the others. An identify technology reads one mechanism's claim out
-of an arrival or a Message and proves nothing. An authenticate technology
+trait each. An identity technology is one mechanism, and each gate it stands
+at is a feature of its one repository (amendment 2026-12-30): what it is at
+one gate knows nothing of what it is at another. At identify it reads its claim out
+of an arrival or a Xmip Stream and proves nothing. An authenticate technology
 verifies one mechanism's presented claim and presents its mechanism outward
 as well (ADR-0019, amendment 2026-12-04), and only a proven or vouched
 identity is resolved to a Party (ADR-0019, amendment 2026-11-11, and the
 amendment of that day below). An authorize technology is one policy that
-decides an attempt at one layer. Nineteen, twenty-three and fourteen of them,
-fifty-six in all, each its own repository.**
+decides an attempt at one layer. Nineteen identify, twenty-three authenticate
+and fourteen authorize: forty-five technologies, eleven of them at two gates.**
 
 ## Context
 
 The manifest declared fifty-one technologies under the three identity
 capabilities with no description, maturity or dependency: bare headers.
 Unlike `route`, `message` and `resilience` (ADR-0046 to ADR-0048) the traits
-were not missing — `TransportIdentifier`, `MessageIdentifier`,
+were not missing — `TransportIdentifier`, `StreamIdentifier`,
 `Authenticator` and `Authorizer` have stood since ADR-0019 and ADR-0022, with
 `Mechanism` in the Foundation naming a mechanism's layer, identity class and
 assurance. What was missing was the sentence that says which of the fifty-one
@@ -45,18 +46,20 @@ them; problem 10's rule that the trait comes first is already met.
 
 ### 1. The sentence
 
-The one in brief. A technology sits at one gate. The mechanism a technology
-reads at the first gate and the one it verifies at the second are one
-mechanism under one name, so that `identify/jwt` and `authenticate/jwt` agree
-on a name without either depending on the other. A mechanism is declared by
+The one in brief. The mechanism a technology reads at the first gate and the
+one it verifies at the second are one mechanism under one name, in one
+repository, so that `identity_jwt::identify` and `identity_jwt::authenticate`
+agree on a name without either depending on the other: each is a feature, and
+each builds without the other. A mechanism is declared by
 the module that implements it (`Mechanism::declare` in `xmip-core`), never in
 one list (the amendment of 2026-12-05).
 
 ### 2. The traits, as they stand
 
-- An identify technology implements `TransportIdentifier` (before the
-  Message exists, given a `StreamArrival`), `MessageIdentifier` (after it,
-  given the Message), or both where the mechanism travels on both layers.
+- An identify technology implements `TransportIdentifier` (by the
+  connection, given a `StreamArrival`), `StreamIdentifier` (by the content,
+  given the Xmip Stream), or both where the mechanism travels on both
+  layers. Both are read before a Xmip Message is made (amendment 2026-12-30).
   It answers `None` where the arrival carries nothing it recognizes, a
   `Presented` claim marked passed, inferred or detected where it does, and
   an error only where it recognizes something it cannot read.
@@ -91,7 +94,7 @@ Each reads one thing and calls it the claim.
 | `endpoint` | the identity the Receive Location's configuration names | transport | inferred |
 | `party` | the Party the Location's configuration names | transport | inferred |
 | `transport` | one named transport property the carrier promoted | transport | passed |
-| `message` | one named property of the Message | message | detected |
+| `stream` | one named context property of the Xmip Stream | message | detected |
 | `contract` | the Contract the first section is bound to, naming no Party (ADR-0019, amendment 2026-11-11) | message | detected |
 
 ### 4. Twenty-three authenticate technologies
@@ -157,13 +160,13 @@ in order and the first denial stands.
 The credential store the password, basic, digest and scram verifiers share
 goes up into its capability (ADR-0044). Nothing
 goes sideways: `basic` does not depend on `password`; both depend on
-`xmip-core-authenticate`.
+`xmip-core-identity`.
 
 ## Consequences
 
 - Fifty-one manifest entries gain a description; each names its trait.
 - Each mechanism is declared by the module that implements it
-  (`Mechanism::declare`, the amendment of 2026-12-05); `xmip-core-authenticate`
+  (`Mechanism::declare`, the amendment of 2026-12-05); `xmip-core-identity`
   gains the credential store the four password-shaped verifiers share.
 - Every technology is built offline and proven in-process; the ones that
   need a host facility (`pam`, `windows`) build where the facility is and
@@ -201,8 +204,8 @@ was read before it was written.
   JWT's claims is the first gate's work and checking its signature the
   second's, so a JWT's claims set is `jose::jwt::Token` in
   `xmip-core-library-jose` (the amendment of 2026-11-16), and
-  `identify/jwt`, `identify/oidc`, `authenticate/jwt` and
-  `authenticate/oidc` read it rather than each other. ADR-0044 as it
+  `identity_jwt::identify`, `identity_oidc::identify`, `identity_jwt::authenticate` and
+  `identity_oidc::authenticate` read it rather than each other. ADR-0044 as it
   stands; no sibling depends on a sibling, and the manifest declares no
   such dependency for any of them.
 - **`pam` and `windows` bind nothing yet.** `unsafe_code = "forbid"` stands
@@ -214,7 +217,7 @@ was read before it was written.
 
 ## Amendment, 2026-09-18: one reading, two mechanisms, and a feature in the capability
 
-- **`identify/certificate` presents `mutual-tls` where the handshake proved
+- **`identity_certificate::identify` presents `mutual-tls` where the handshake proved
   the chain, and `certificate` where it did not.** Section 3 gave the leaf
   one mechanism; ADR-0033 clause 1 gives the two names to two situations
   only the transport can tell apart. So the transport says which, in
@@ -227,7 +230,7 @@ was read before it was written.
   what the transport did with it. The assistant's drafting, for the owner
   to confirm or strike.
 - **A capability may hold shared code behind a feature.** Section 6 sends
-  shared code up; `authenticate::x509` goes up and stays off unless a
+  shared code up; `identity::authenticate::x509` goes up and stays off unless a
   technology turns it on, so going up does not mean every sibling carries
   it. The same for `mint`, a test-only issuer of chains. ADR-0044 as it
   stands, with the feature as the packaging seam.
@@ -271,10 +274,10 @@ never passed.
   technologies pass against it.
 - **Section 3's row for `kerberos` cannot be built as written.** An AP-REQ
   seals the client principal; what is in the clear is the ticket's service
-  principal, and that is what `identify/kerberos` presents. The second gate
+  principal, and that is what `identity_kerberos::identify` presents. The second gate
   decrypts the ticket and learns the client, and has nowhere to hand it
   back: `Authenticator` answers `Verified` and nothing else. The same gap
-  keeps a token's granted scopes from reaching `authorize/scope`. ADR-0054
+  keeps a token's granted scopes from reaching `identity/scope`. ADR-0054
   names it; it is a change to the capability's trait and the owner's.
 - **Digest needs the request's method and address as evidence**, under
   `http.method` and `http.uri`, and the first gate does not write them; it
@@ -285,7 +288,7 @@ never passed.
 - **Candidates to go up** (ADR-0044), built without: a hashed secret store
   with expiry (`api-key`, `bearer`); the Authorization scheme split and
   Basic decoding (five identify technologies); one DER reader (two
-  Kerberos gates and `authenticate::x509`); a JWKS reader (`oidc`, `jwt`);
+  Kerberos gates and `identity::authenticate::x509`); a JWKS reader (`oidc`, `jwt`);
   a neutral rendering of the facts for outside engines (`cedar`, `opa`);
   the trailing-star match (three authorize technologies).
 
@@ -298,14 +301,14 @@ Section 6 as it stands; nothing goes sideways.
 
 | concept | home | read by |
 |---|---|---|
-| the `Negotiate` token to its AP-REQ's ticket: SPNEGO, GSS-API, bare | `identify::kerberos` | `identify/kerberos`, `authenticate/kerberos` |
-| the NTLM messages | `xmip-core-library-ntlm` | `identify/ntlm`, `authenticate/ntlm`, the SMB transport |
-| every evidence and proof name a claim carries across the gates inside identity | `identify::evidence`; a name a transport writes is `context::property`'s | the first gate's writers, the second gate's readers, `authorize/scope` |
-| the clock and a credential's window | `authenticate::clock` | the ten verifiers that hold a time |
+| the `Negotiate` token to its AP-REQ's ticket: SPNEGO, GSS-API, bare | `identity::identify::kerberos` | `identity_kerberos::identify`, `identity_kerberos::authenticate` |
+| the NTLM messages | `xmip-core-library-ntlm` | `identity_ntlm::identify`, `identity_ntlm::authenticate`, the SMB transport |
+| every evidence and proof name a claim carries across the gates inside identity | `identity::identify::evidence`; a name a transport writes is `context::property`'s | the first gate's writers, the second gate's readers, `identity/scope` |
+| the clock and a credential's window | `identity::authenticate::clock` | the ten verifiers that hold a time |
 | JOSE keys and the choice of one | `jose::jwk` in `xmip-core-library-jose` | `jwt`, `oidc` |
 | X.690, and an `OBJECT IDENTIFIER`'s contents | `xmip-core-library-asn1` | Kerberos, LDAP, X.509, SNMP, IEC 61850, directly |
 | base 64 and base64url | `codec::base64` | every identity crate; the external `base64` crate is gone from all of them |
-| the name an API key with no id goes by, `sha256:` and sixteen hex digits | `identify::api_key` | `identify/api-key`, `authenticate/api-key` |
+| the name an API key with no id goes by, `sha256:` and sixteen hex digits | `identity::identify::api_key` | `identity_api_key::identify`, `identity_api_key::authenticate` |
 
 - **Two readings changed where the copies disagreed.** A token was held
   valid for the second of its `exp` by `jwt`, `oidc` and `oauth2` and not by
@@ -313,15 +316,15 @@ Section 6 as it stands; nothing goes sideways.
   window does. And where a token named no key, `jwt` tried the first key of
   its algorithm and `oidc` every one; every one is the rule.
 - **Already one before this, confirmed:** the `Authorization` header and the
-  Digest list (`identify::authorization`, quotes honored as RFC 7616
+  Digest list (`identity::identify::authorization`, quotes honored as RFC 7616
   requires), SAML's unescaping and its principal (`codec::xml`,
-  `identify::saml`), the `*` pattern (`authorize::pattern`), and the peer
-  address `authorize/transport` reads (`net::PEER_ADDRESS`).
+  `identity::identify::saml`), the `*` pattern (`identity::authorize::pattern`), and the peer
+  address `identity_transport::authorize` reads (`net::PEER_ADDRESS`).
 - **Not here, and why.** The SMB transport writes and reads an NTLM message
   of its own, a counted-field simplification rather than the specification's
-  layout; reading it with `identify::ntlm` would make a transport depend on
+  layout; reading it with `identity::identify::ntlm` would make a transport depend on
   the identify capability, which is the owner's to rule on. The SSH names
-  the SFTP transport writes and `identify/ssh-key` reads (`ssh.key`,
+  the SFTP transport writes and `identity_ssh_key::identify` reads (`ssh.key`,
   `ssh.signature`, `ssh.session`) cross the transport's boundary, not the
   gates', and are left with the same question.
 
@@ -335,17 +338,17 @@ ADR-0019's, amendment 2026-09-24, and this record points there.
   `module/core/library/ntlm` beside asn1, codec, net and tls. It reads and
   writes all three messages — NEGOTIATE, CHALLENGE, AUTHENTICATE — and the
   `NTLMv2` client challenge inside a response, as [MS-NLMP] section 2.2
-  lays them out. `identify::ntlm` and its test fixture are gone; so is the
+  lays them out. `identity::identify::ntlm` and its test fixture are gone; so is the
   SMB transport's `ntlm.rs`, a counted-field simplification no other NTLM
   speaker would have understood, which now writes and reads the
-  specification's layout through the library. `authenticate/ntlm` read the
+  specification's layout through the library. `identity_ntlm::authenticate` read the
   CHALLENGE's nonce and the MIC by offset; it asks the library for both.
   What is identity's own stays at the gates: that a NEGOTIATE claims
   nothing, a CHALLENGE is the server's and a type 3 naming no user claims
-  no one (`identify/ntlm`), and the `NTLMv2` proof, the MIC's HMAC and the
-  target and channel rules (`authenticate/ntlm`). Both capabilities' errors
+  no one (`identity_ntlm::identify`), and the `NTLMv2` proof, the MIC's HMAC and the
+  target and channel rules (`identity_ntlm::authenticate`). Both capabilities' errors
   take the library's with `From`, as they take asn1's.
-- **The hashed secret store with expiry is `authenticate::secret`**, the
+- **The hashed secret store with expiry is `identity::authenticate::secret`**, the
   home the amendment of 2026-09-19 named as a candidate: a secret the node
   minted with full entropy, kept as its SHA-256 under the name it was
   issued to, with its expiry. `api-key` and `bearer` each carried one of
@@ -353,9 +356,9 @@ ADR-0019's, amendment 2026-09-24, and this record points there.
   two names — and both are gone. Which names a key answers to, its id or
   its digest name, stays `api-key`'s.
 - **`authenticate` re-exports nothing of the first gate's.** `pub use
-  identify::Presented` let twenty crates name the claim through the second
+  identity::identify::Presented` let twenty crates name the claim through the second
   gate; each imports it from `identify` now.
-- **`identify::evidence` keeps only the names that cross the gates inside
+- **`identity::identify::evidence` keeps only the names that cross the gates inside
   identity.** The peer certificate's issuer and fingerprint and the first
   two NTLM legs are written by a transport before any gate runs, and are
   `context::property`'s with the rest of the transport's vocabulary
@@ -371,7 +374,7 @@ a question because the records had already said what a gate is.
 The rulings of the amendment "the NTLM layout is a library, and the gates
 share a secret store" are the owner's, 2026-09-24: the library and where it
 mounts, the secret store's home, the re-export's removal and what stays in
-`identify::evidence`. The assistant drafted the text and chose the library's
+`identity::identify::evidence`. The assistant drafted the text and chose the library's
 shape.
 
 ## Amendment, 2026-09-25: where unsafe may live
@@ -411,7 +414,7 @@ gives SSH — `boolean`, `string`, `mpint` and `name-list`; `byte`, `uint32`
 and `uint64` are codec's own — as `SshRead` over codec's cursor and
 `SshWrite` beside codec's byte writer, and a refusal is codec's error.
 
-- **Two readers were one encoding.** `authenticate/ssh-key` read key blobs,
+- **Two readers were one encoding.** `identity_ssh_key::authenticate` read key blobs,
   signature blobs and signed data with a `wire` module of its own, and the
   SFTP transport read and wrote the same types in its `packet` module for
   its key exchange, user authentication, channels and file protocol. Both
@@ -488,8 +491,8 @@ is load (the owner, 2026-10-17): no thread's priority is raised.
 
 ## Amendment, 2026-10-19: three of them in the assembled service, set up by configuration
 
-`xmip-service` links `identify/certificate`, `authenticate/mutual-tls` and
-`authorize/location`, each a root feature a site links where it names the
+`xmip-service` links `identity_certificate::identify`, `identity/mutual-tls` and
+`identity/location`, each a root feature a site links where it names the
 technology, and each taken only as the node's configuration says
 (ADR-0068): `certificate` claims what a terminating transport wrote of a
 verified handshake as `mutual-tls`; `mutual-tls` is taken where a Receive
@@ -503,7 +506,7 @@ It admits at each Send Location the node starts as well (the amendment of
 Section 6's X.509 moved in part: a distinguished name and a leaf's
 fingerprint are `xmip-core-library-tls`'s (`tls::Name`,
 `tls::peer::fingerprint`), read once for the transport that writes them and
-the gates that compare them; `authenticate::x509` re-exports `Name` and
+the gates that compare them; `identity::authenticate::x509` re-exports `Name` and
 keeps the chain walk, the alternative names and the user principal name
 (ADR-0033, amendment 2026-10-19).
 
@@ -526,13 +529,13 @@ Locations.**
   the Message arrived under, anyone, as it admits at a Receive Location.
   Attempted again at every pass, against the clock (`departure.rs`).
 - **`circumstance` is verified in every build**, by
-  `xmip-core-authenticate`'s `Circumstance` (ADR-0019, amendment
+  `xmip-core-identity`'s `Circumstance` (ADR-0019, amendment
   2026-10-20). Section 4's are technologies a site links; the
   circumstance is no technology a site chooses — every node infers it
   where nothing was presented (ADR-0019 clause 7; the runtime's `arrival`
   makes the claim) — so its verifier stands beside the capability's
   trait, not in a repository of its own. Whether it should be one,
-  `xmip-core-authenticate-circumstance`, is the
+  `xmip-core-identity-circumstance`, is the
   owner's (open problem 33).
 
 Proved by `.src/test/measured/carried.rs`: a file dropped in, accepted by
@@ -594,7 +597,7 @@ as JWT now does.*
   a `jwt` one does; a configuration without either is refused when it is
   read. An active introspection answer whose `iss` is not the issuer, or
   whose `aud` does not name the audience, is refused, missing ones
-  included. The check is `authenticate::claims::Expected`, the one `jwt`
+  included. The check is `identity::authenticate::claims::Expected`, the one `jwt`
   calls.
 - The introspection endpoint is `https`, loopback included (2026-11-09):
   any process on the host may listen on a loopback port, and TLS is what
@@ -616,7 +619,7 @@ three gates this record describes:
   chain only with its sender's signature over this arrival (section 4).
 - **Identify.** `contract` presents the Contract the first section is bound
   to and no Party: a binding is a statement about shape that anyone can
-  write (section 3). The interchange senders are `message`'s, under their
+  write (section 3). The interchange senders are `stream`'s, under their
   promoted names, and remain claims.
 - **Authorize.** `contract` judges the identity the sender proved,
   `IdentityFacts::subject`, and refuses content bound to a Contract agreed
@@ -656,8 +659,8 @@ name and shape are the assistant's.
 
 The owner, 2026-11-13: *Do we have all code in the modules, repos that we
 should. This is a refactoring statement*; 2026-11-16, *Go ahead*, to the
-repository. Four copies did JOSE's work: `identify::jwt::Compact` read a
-compact JWT (the amendment of 2026-09-16), `authenticate::jose` held the
+repository. Four copies did JOSE's work: `identity::identify::jwt::Compact` read a
+compact JWT (the amendment of 2026-09-16), `identity::authenticate::jose` held the
 HS256, RS256 and ES256 keys behind a `jose` feature over the `rsa` and
 `p256` crates (the table of 2026-09-24), and ACME wrote a JWK and a
 flattened JWS of its own, `acme::Jwk` and `acme::jws`, checked by
@@ -668,10 +671,10 @@ and every copy is gone:
 |---|---|---|
 | base64url as JOSE writes it, unpadded | `jose::base64url` | the library's readers |
 | a JWS, compact or flattened; one signed by a `SigningKey` | `jose::jws` | both gates' `jwt` and `oidc`, `acme`, `internal-ca` |
-| a JWT's claims set and its registered claims | `jose::jwt::Token` | `identify/jwt`, `identify/oidc`, `authenticate/jwt`, `authenticate/oidc` |
-| the keys, a JWK and its thumbprint, the one rule for choosing a key | `jose::jwk`, behind the library's `key` feature | `authenticate/jwt`, `authenticate/oidc`, `acme`, `internal-ca` |
-| the token a property carries; the principal its claims name | `identify::jwt` (`carried`, `principal`) | `identify/jwt`, `identify/oidc` |
-| what a gate requires of the claims; which algorithms it takes | `authenticate::claims` and `clock`; each technology | `jwt`, `oidc`, `oauth2`, `saml` |
+| a JWT's claims set and its registered claims | `jose::jwt::Token` | `identity_jwt::identify`, `identity_oidc::identify`, `identity_jwt::authenticate`, `identity_oidc::authenticate` |
+| the keys, a JWK and its thumbprint, the one rule for choosing a key | `jose::jwk`, behind the library's `key` feature | `identity_jwt::authenticate`, `identity_oidc::authenticate`, `acme`, `internal-ca` |
+| the token a property carries; the principal its claims name | `identity::identify::jwt` (`carried`, `principal`) | `identity_jwt::identify`, `identity_oidc::identify` |
+| what a gate requires of the claims; which algorithms it takes | `identity::authenticate::claims` and `clock`; each technology | `jwt`, `oidc`, `oauth2`, `saml` |
 
 - **Where the copies differed, the stricter stands.** A part with padding
   is refused: identify dropped any number of trailing `=` and ACME took a
@@ -688,7 +691,7 @@ and every copy is gone:
   section 3.3's floor; the `rsa` crate took a smaller one and refused one
   over 4096. `rsa` and `p256` leave every production build; `jwt` and
   `oidc` keep them in their tests, an issuer other than the verifier.
-- **The capabilities keep the policy.** `identify::jwt` keeps how a token
+- **The capabilities keep the policy.** `identity::identify::jwt` keeps how a token
   rides on an arrival and how its claims name a principal (ADR-0054);
   `authenticate` keeps the window, the issuer and the audience; `oidc`
   refuses HS256 by its own rule. `identify`, `authenticate` and
@@ -744,14 +747,14 @@ for the owner to strike or keep.
 Since ADR-0019's amendment of 2026-12-04 every sign-in
 mechanism is a module of its own, and five moved out of the transports
 that wrote them: `aws-sigv4`, `azure-sas`, `azure-shared-key`,
-`mysql-native-password` and `caching-sha2-password`. `xmip-core-authenticate`
+`mysql-native-password` and `caching-sha2-password`. `xmip-core-identity`
 mounts twenty-three, so the three capabilities hold fifty-six: nineteen,
 twenty-three and fourteen (each capability's `.gitmodules`).
 
 An authenticate technology is still one mechanism at the authentication
 gate, and it is now that mechanism in both directions: its `Authenticator`
 checks a presented claim inward, and its `Presenter`
-(`authenticate::present`) says the identity outward, for a Send Location
+(`identity::authenticate::present`) says the identity outward, for a Send Location
 (ADR-0019, amendment 2026-12-04; ADR-0068, amendment 2026-12-04). Each of
 the five implements both. A mechanism is declared by the module that
 implements it (`Mechanism::declare`), no longer in one list in `xcore`.
@@ -769,8 +772,8 @@ built with Xmip, and no Oracle Database is part of it.
 ## Amendment, 2026-12-28: the host's own sign-ins, and who a caller is over TLS
 
 1. **`pam` and `windows` ask the host.** On Linux and macOS the system's PAM
-   library is loaded as a node runs, `authenticate/pam/src/libpam.rs`; on Windows
-   `LogonUserW` is called, `authenticate/windows/src/logon_user.rs`: each the one
+   library is loaded as a node runs, `identity/pam/src/libpam.rs`; on Windows
+   `LogonUserW` is called, `identity/windows/src/logon_user.rs`: each the one
    file of its crate that may, held by `test/Unsafe.Test.ps1`. The service links
    neither yet (open problem 317).
 2. **What a Party shares proves it.** Basic, a password and an API key are proven
@@ -787,3 +790,31 @@ built with Xmip, and no Oracle Database is part of it.
    `test/Unsafe.Test.ps1` counts it so: `xmip-core-abi` keeps its `unsafe` in
    `export`, the tables of a compiled unit, and its example `conforming` keeps the
    table a loader is tried on.
+
+## Amendment, 2026-12-30: one technology, one repository, its gates are features
+
+The owner, 2026-12-30, on whether each technology is one repository named
+`xmip-core-identity-<technology>`: *Yes, one repository per technology*. The
+three modules `identify`, `authenticate` and `authorize` are one,
+`xmip-core-identity` (ADR-0011, amendment of this day).
+
+1. **Forty-five technologies.** Eight stand at identify and authenticate:
+   `api-key`, `certificate`, `jwt`, `kerberos`, `ntlm`, `oidc`, `saml` and
+   `ssh-key`. Three stand at identify and authorize: `contract`, `party` and
+   `transport`. The other thirty-four stand at one gate.
+2. **A gate is a feature.** A technology at two gates has the features
+   `identify` and `authenticate`, or `identify` and `authorize`, and each
+   builds without the other. `xmip-service` links a technology whole, by one
+   feature, `identity-<technology>`.
+3. **What a node does is unchanged.** The gates run in their order, identify,
+   authenticate, authorize, and `accept.mechanism` takes the words it took.
+4. **`message` is `stream`.** The owner, 2026-12-29: *The Xmip Message is
+   already in Xmip. The stream that arrives on a receive location does
+   identity, authentication and authorization*. The technology that reads one
+   named context property reads the Xmip Stream's: `xmip-core-identity-stream`,
+   its mechanism `stream`, its evidence `stream.property`, its trait
+   `StreamIdentifier`.
+
+The sections above are corrected in place. The repositories keep the history
+of their `identify` half where a technology had two, and that of the other half
+stays in the repository it was written in, which nothing mounts now.

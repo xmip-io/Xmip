@@ -610,7 +610,7 @@ string quoted three times in `configure` by the `toml` crate
 
 **Done 2026-09-24, phase B's first wave.** `xmip-core-library-codec` holds the one hex, base64 and base64url, SHA-1, parameterised CRC, byte cursor and writer, varint with zig-zag, civil calendar, character reader, TOML string and SQL delimiter, and every copy is gone (transport's cursor, hex and CRC among them). `xmip-core-transport-aws` and `xmip-core-transport-azure` exist and hold SigV4, the Query API, JSON 1.1, SAS and Shared Key; http holds HTTP (ADR-0044, amendment 2026-09-24). `rabbitmq` rides the one AMQP 0-9-1 in `amqp`; the three SQL row archives are one `archive::sql::SqlArchive<D>`. Identity reads Kerberos, NTLM type 3, JOSE keys, the clock and window, and the names crossing the gates each in one place, and the 2026-09-22 `ber`/`der` shims are gone (ADR-0050, amendment 2026-09-24). Found by it and fixed: hex took a sign, AS2's base64 a `=` anywhere, SAML and asn1 30 February, the MariaDB and PostgreSQL far ends a doubled delimiter as an end, and jwt, oidc and oauth2 a token at its `exp`.
 
-**Done 2026-09-24, phase B's second wave.** The transport capability holds the one far-end rig (`Listening`, `Bound`, `Held`, `Standing`, `both_ends`, `poke`, `ceiling::within`), and 84 technologies keep only what their far end does (ADR-0051, amendment). `xmip-core-library-ntlm` is the NTLM layout for identify, both gates and SMB; `context::property` holds every name one layer writes and another reads; `authenticate::secret` is the one secret store (ADR-0050, ADR-0019, amendments). `xmip-core-library-net` holds the authority, the minimal HTTP/1.1 client, MAC notation, percent-encoding and a path as a URI; codec gained MIME and UTF-16. dns owns the DNS codec, canopen the SDO, http the message webdav writes; `archive/sqlite` is `SqlArchive<Sqlite>`. The rollup, counted words, stage facts, capability evidence, topology, run header and the publication, history and activity formats are each written once in `observe` or `node`, and the surfaces read them through `xmip_operate.h` sections 7 and 8 (ADR-0052, ADR-0027). Found and fixed: percent-decoders took a sign, the snapshot reader counted an unknown kind as streams, msmq split MIME mid-line, EtherCAT cut an SDO to four bytes, the topology drew parents in a leaf's mood.
+**Done 2026-09-24, phase B's second wave.** The transport capability holds the one far-end rig (`Listening`, `Bound`, `Held`, `Standing`, `both_ends`, `poke`, `ceiling::within`), and 84 technologies keep only what their far end does (ADR-0051, amendment). `xmip-core-library-ntlm` is the NTLM layout for identify, both gates and SMB; `context::property` holds every name one layer writes and another reads; `identity::authenticate::secret` is the one secret store (ADR-0050, ADR-0019, amendments). `xmip-core-library-net` holds the authority, the minimal HTTP/1.1 client, MAC notation, percent-encoding and a path as a URI; codec gained MIME and UTF-16. dns owns the DNS codec, canopen the SDO, http the message webdav writes; `archive/sqlite` is `SqlArchive<Sqlite>`. The rollup, counted words, stage facts, capability evidence, topology, run header and the publication, history and activity formats are each written once in `observe` or `node`, and the surfaces read them through `xmip_operate.h` sections 7 and 8 (ADR-0052, ADR-0027). Found and fixed: percent-decoders took a sign, the snapshot reader counted an unknown kind as streams, msmq split MIME mid-line, EtherCAT cut an SDO to four bytes, the topology drew parents in a leaf's mood.
 
 **Done 2026-09-27 and 2026-09-28:** one body ceiling `net::MAX_BODY` and one refusal `net::ceiling::within`; one TCP connect `net::connect`; one target reading `net::Target`, technologies declaring their `Schemes` (no `as_http`, websocket and `msmq::queue_url` read through it); one form and query reader `net::percent::decode_pairs`, which `aws::query` calls; redpanda through `http::endpoint::Connections` and `http::status::judge`; as2 and as4 answering through `http::server::serve_one_from`, which hands them the peer; Receive Locations keep their listener (`transport::kept`, `transport::serving`) and connected sessions share one pool (`transport::pool`).
 
@@ -906,7 +906,7 @@ one composition root (the root crate's features and `.src/service/built.rs`):
 | wave | what | size |
 |---|---|---|
 | A | traits that lack a method a consumer needs: `Transport` cannot say what it holds; `IOperatorSurface` has no liveness, forcing `is ListenerOperator` and `is SnapshotOperator`; observe has no exporter trait; `ProgramAudit` cannot be handed an `AuditSink`; CAN `Bus` and Ethernet `Link` live in technology crates | 6 |
-| B | Rust singletons and names in place of injection: `ProgramAudit`'s fixed file sink and `XMIP_AUDIT_DIRECTORY`; `Hub::process()`; `catalogue::CARRIED`; `send_step`/`pickup` registries, `operator::PUBLISHED`; technology names in `configure::store` and `runtime::storage`; persist's closed `Server` enum where a dialect trait belongs; bus and link factories inside technologies; a mechanism matched by name in authorize-transport | ~25 sites |
+| B | Rust singletons and names in place of injection: `ProgramAudit`'s fixed file sink and `XMIP_AUDIT_DIRECTORY`; `Hub::process()`; `catalogue::CARRIED`; `send_step`/`pickup` registries, `operator::PUBLISHED`; technology names in `configure::store` and `runtime::storage`; persist's closed `Server` enum where a dialect trait belongs; bus and link factories inside technologies; a mechanism matched by name in identity-transport | ~25 sites |
 | C | technology-to-technology Cargo edges: observe, archive backends and every HTTP-shaped, cloud and field-bus technology on a sibling technology, and across capabilities (mllp on hl7-v2, http-api on openapi, route-regex on path-regex, toon on json-schema, ubl on message-xml); shared parts belong in a library or the capability, behavior handed in as a trait. Since 2026-11-15 a Capability's or Foundation module's technology on another module's is refused but a contract's on the shape of its own standard (ADR-0044, amendment 2026-11-15), and the eight such edges standing are listed in `test/Layer.Test.ps1`, which may only shrink | 62 edges |
 | D | .NET: one interface in the estate; `RuntimeLibrary.Rules` static (61 sites), `new ConfigurationRuntime` in three hosts, `SurfaceChoice`'s closed switch, concrete `RoleContext`, `ProgramAudit` registered and injected (`RuntimeCommands` is deleted, 2026-12-25); PowerShell and CLI statics | ~30 classes |
 | E | tests reaching implementations by path, name or environment variable: runtime dev-dependencies on concrete technologies, the contract library by sibling path, fixtures by relative path, assertions keyed on technology names | ~30 |
@@ -964,8 +964,8 @@ refuses at authentication one resolving to another or to none
 (`Refusal::NoParty`, new; clause 1 of ADR-0019, amendment 2026-10-19). The
 `location` policy is set up from the Receive Locations a node starts
 (`Linked::receive_policies`) and admits at each what its `accept` takes.
-`xmip-service` links `identify/certificate`, `authenticate/mutual-tls` and
-`authorize/location`, and its tcp terminates TLS where a Receive Location
+`xmip-service` links `identity_certificate::identify`, `identity/mutual-tls` and
+`identity/location`, and its tcp terminates TLS where a Receive Location
 says `tls = true`: the node's `[provision.receive]` certificate, read from
 the operator's files as it starts, presented, and a client's verified
 against the anchors given there before a byte of content is read
@@ -996,8 +996,8 @@ owner's rulings of 2026-10-19, each built and recorded:
   `out/out` of a relative address is gone; the atomic write and the
   node-named temporary file are kept (ADR-0024, amendment 2026-10-20).
 - *A drop folder's implied identity is linked into the service and chosen
-  by configuration* — `xmip-core-authenticate`'s `Circumstance`, in every
-  build (`authenticate` is a required feature of `xmip-service`), taken
+  by configuration* — `xmip-core-identity`'s `Circumstance`, in every
+  build (`identity` is a required feature of `xmip-service`), taken
   where a Receive Location's `accept.mechanism` names `circumstance`
   (ADR-0019, amendment 2026-10-20).
 
@@ -1332,8 +1332,8 @@ What remains of the first part:
   each seals under its own administration data key today, and no server
   backend is built (ADR-0063, amendment 2026-10-29). An authenticator a store of verifiers
   sets up on receive (`password`, `basic`, `digest`, `scram`, against
-  `authenticate::store`; `api-key` and `bearer` against
-  `authenticate::secret`) is still not linked, so a Location accepting one
+  `identity::authenticate::store`; `api-key` and `bearer` against
+  `identity::authenticate::secret`) is still not linked, so a Location accepting one
   is refused as the node starts. What the owner agreed on 2026-10-28 and is
   not built: a probe asking the far end which proof it takes; Xmip issuing
   a key pair or a client certificate from the cluster's authority, `accept`
@@ -1374,17 +1374,17 @@ checked, and a node naming a server is refused as it starts
 Found 2026-12-06 by the estate code review: three authenticators that wait
 to be linked admit what their standards refuse. Kerberos reads a
 decrypted ticket's realm, client, times and session key and never its
-flags (`module/core/capability/authenticate/kerberos/src/enc_ticket_part.rs`,
+flags (`module/core/capability/identity/kerberos/src/authenticate/enc_ticket_part.rs`,
 lines 68 to 104), so a ticket the KDC marked `INVALID`, postdated and not
 yet validated, is accepted. Signature Version 4 and Azure's Shared Key
 check the signature over the request and never its date against the
-node's clock (`module/core/capability/authenticate/aws-sigv4/src/admit.rs`,
+node's clock (`module/core/capability/identity/aws-sigv4/src/admit.rs`,
 lines 58 to 88 and 127 to 160;
-`module/core/capability/authenticate/azure-shared-key/src/admit.rs`, lines
+`module/core/capability/identity/azure-shared-key/src/admit.rs`, lines
 55 and 123), so a request recorded once is admitted again whenever it is
 sent, where AWS refuses one more than 15 minutes from its clock. And
 Digest keeps every nonce it issued for its lifetime with no cap
-(`module/core/capability/authenticate/digest/src/nonce.rs`, lines 55 to
+(`module/core/capability/identity/digest/src/nonce.rs`, lines 55 to
 60), so a sender asking for challenges without answering them grows the
 book without a bound. Needed: the ticket's flags read and `INVALID`
 refused; the signed date held to a window of the clock; the nonces a
@@ -2227,7 +2227,7 @@ mechanism's catalog; every claim beyond one a layer recorded as claimed
 (`IdentityFacts::unchecked`). Landed 2026-10-31 (ADR-0019, amendment
 2026-10-31): a fourth verdict, `vouched`; each Receive Location's minimum
 per layer, `accept.transport` and `accept.message`, `proven` where absent,
-checked in `authorize::authorize` before any policy is asked; and the
+checked in `identity::authorize::authorize` before any policy is asked; and the
 broker's word, `broker`, vouched where the transport's own connection
 proved the broker and claimed otherwise — `aws-sqs` over `https://` the
 one transport that proves it today.
@@ -2235,11 +2235,11 @@ one transport that proves it today.
 Landed 2026-11-01 (ADR-0009, amendment 2026-11-01):
 
 - **The operate plane's caller, through the one gate.** The plane's claim
-  is run through `authenticate::authenticate` (`plane::caller`): a
+  is run through `identity::authenticate::authenticate` (`plane::caller`): a
   certificate's subject as `mutual-tls`, verified by
-  `authenticate::Handshake`, the handshake's rule moved down from the
+  `identity::authenticate::Handshake`, the handshake's rule moved down from the
   technology, and the local endpoint's account as `peer-credentials`,
-  verified by `authenticate::PeerCredentials`, both beside `Circumstance`;
+  verified by `identity::authenticate::PeerCredentials`, both beside `Circumstance`;
   `plane::role::admitted` takes the authenticated identity, only a proven
   one anyone; `xmip_caller_proven_v1` answers the proven caller of a
   secure session (section 21) and `xmip_act_admitted_v1`'s `proven` byte
@@ -2285,7 +2285,7 @@ Landed 2026-11-01 (ADR-0019, amendment 2026-11-01):
   check is asked, and answers every command but the login's 530 until
   then; the SFTP far end chooses a directory only by a name the check
   admitted, or a verified key signed for. The check is
-  `authenticate/password`'s (`PasswordAuthenticator::admits`); the
+  `identity/password`'s (`PasswordAuthenticator::admits`); the
   loopbacks check the one login their near end presents
   (`net::login::only`); the System Tests' drop box mints each Party's
   password per server, and the real nodes' far end mints each
@@ -5120,10 +5120,10 @@ a certificate. Every sign-in mechanism is said by its own module under
 module: SCRAM and PLAIN left `net::sasl`; AWS Signature Version 4, Azure
 Shared Key and Shared Access Signature, and MySQL's native and
 caching_sha2 passwords left their transports for modules of their own.
-SFTP presents a key through `authenticate/ssh-key`'s presenter, an
+SFTP presents a key through `identity_ssh_key::authenticate`'s presenter, an
 `ssh-ed25519`, `ecdsa-sha2-nistp256` or `ssh-rsa` key, where until this day
 it signed with an Ed25519 key itself; SMB presents its logon through
-`authenticate/ntlm`'s, with the MIC and the key exchange MS-NLMP asks for
+`identity_ntlm::authenticate`'s, with the MIC and the key exchange MS-NLMP asks for
 where the server says its time, where until this day it computed the
 `NTLMv2` response itself; `ntlm` presents a `password` identity, as the
 MySQL login plugins do, so a Party logs on over SMB by its `password`
@@ -5333,7 +5333,7 @@ holds the transport and the message identity, each with its evidence and
 Party, for the whole Journey (ADR-0019 clause 6), and outward a Send
 Location presents its own configured identity (clause 3); the sender's
 secret or ticket is never passed on. Inward Kerberos verifies an AP-REQ
-with the node's keytab (`authenticate/kerberos`); nothing asks a KDC for a
+with the node's keytab (`identity_kerberos::authenticate`); nothing asks a KDC for a
 ticket.
 
 Kerberos defines acting for a user in Microsoft's Service for User
@@ -5343,7 +5343,7 @@ user's secret (protocol transition), and S4U2Proxy, where it uses that
 ticket to ask one for a target SPN the directory allows (constrained
 delegation, or resource-based on the target). To look at:
 
-- the outward side of `authenticate/kerberos`: a TGS exchange of Xmip's own
+- the outward side of `identity_kerberos::authenticate`: a TGS exchange of Xmip's own
   with the S4U extensions, presenting through the one `Presenter` trait;
 - which identity is the user: the Journey's message identity, its transport
   identity, or a Party's mapping of either (clause 7);
@@ -5359,7 +5359,7 @@ delegation, or resource-based on the target). To look at:
 never a Location's (`sftp/src/server.rs`); a user moving to Xmip meets it
 only signing in to the System Tests' drop box by key from OpenSSH's client.
 
-Found 2026-12-04 moving SSH keys into `authenticate/ssh-key`. RFC 4252
+Found 2026-12-04 moving SSH keys into `identity_ssh_key::authenticate`. RFC 4252
 section 7 lets a client ask, unsigned, whether a key would do before it
 signs, and the server answers `SSH_MSG_USERAUTH_PK_OK` or a failure. Xmip's
 server answers every unsigned request with a failure (`ssh/src/userauth.rs`,
@@ -5480,11 +5480,11 @@ signing certificate, its Windows account or its interchange's identifiers —
 and compares none with another; a user moving to Xmip meets this only where
 a relayed connection and an interchange's sender must name the same Party.
 
-Found 2026-12-05 revising `authenticate/doc/identity-by-technology.md`:
+Found 2026-12-05 revising `identity/doc/identity-by-technology.md`:
 ADR-0019 clause 7 has a Receive Location say `alignment` — `none`,
 `relaxed` or `strict` — and `onMisalignment` — `accept`, `quarantine` or
 `reject`. The runtime carries both (`receive::IdentityPolicy`), and
-`authorize::authorize` refuses a misaligned arrival where `reject` is said,
+`identity::authorize::authorize` refuses a misaligned arrival where `reject` is said,
 but no configuration reads them: a Receive Location's gate takes its
 `accept` minimum and every other field from the default, `none` and
 `accept` (`module/platform/runtime/src/receiving/gate.rs`), so every node
@@ -5644,7 +5644,7 @@ hands it and a MuleSoft flow what its listener takes; a user moving to Xmip
 has authorization at the Receive Location and at the send, as both platforms
 give, and can wait for the third point.
 
-Found 2026-12-05 revising the authorize modules: `authorize::Action` names
+Found 2026-12-05 revising the authorize modules: `identity::authorize::Action` names
 three points, `Receive`, `Process` (*may this Party's work run in this
 Work Process*) and `Send`, and every policy technology answers
 `Action::Process`, but the runtime asks at a Receive Location (`arrival.rs`)
@@ -6368,7 +6368,7 @@ its commas escaped (`module/core/library/tls/src/name.rs`, lines 111 to
 space at a value's edge is not what was written once read again (RFC
 4514). The mutual TLS authenticator compares the issuer the transport
 reported as text, read again, with the issuers it takes
-(`module/core/capability/authenticate/mutual-tls/src/lib.rs`, lines 63 to
+(`module/core/capability/identity/mutual-tls/src/lib.rs`, lines 63 to
 77), so an authority named `CN= Party CA` passes as `CN=Party CA`, and one
 with a backslash in its name matches none. Needed: names compared as their
 DER, or written and read as RFC 4514 says; a test of each special
@@ -8783,7 +8783,7 @@ Size: small each; the signatures change for their callers.
 keys after their use; a buyer's security review looks for exactly this.
 
 The round wiped those in authenticate and its technologies, each through
-`authenticate::zeroed` (`module/core/capability/authenticate/.src/zeroed.rs`,
+`identity::authenticate::zeroed` (`module/core/capability/identity/.src/authenticate/zeroed.rs`,
 one zeroed buffer of the length needed). Those in the codec library were
 wiped 2026-12-28: an HMAC over `sha2` whose pads are wiped, and base 64
 written in one buffer. Left:
@@ -9250,6 +9250,10 @@ Promotion.* Found that day reading the code against it:
   the incoming stream, the Ledger keeps them with it, and no secret is among
   them, where an `Authorization` header was kept whole (ADR-0003, amendment
   2026-12-29). Its media type is said on every arrival that says one.
+- Two things around an incoming stream are not among them: the time it arrived
+  and the time a file was last written (the owner, 2026-12-30: *Everything around
+  the incoming stream becomes Xmip Stream context properties*). A Port and a
+  Location are not the stream's: *keep the context where it belongs*.
 - A Xmip Journey has no context properties, so what a Xmip Subscription would
   add has no place.
 - A batch, several Xmip Messages made one, keeps the context of the first alone
@@ -9265,6 +9269,72 @@ through its Xmip Journey, with those a Xmip Subscription adds; the logic
 technologies holding bytes for a body and a Xmip Stream for content
 alone; what a batch keeps of each Xmip Stream, for the owner to say; and a test
 that follows the properties from arrival to send.
+
+## 742. What comes in is delivered minutes late while nodes stop and start again
+
+**At GA:** required. A BizTalk Server user expects the other computers to carry
+on at once when one stops, and here all of it is minutes behind.
+
+Found 2026-12-30 running the Reference Environment on one Linux computer, five
+minutes at a time, its nodes stopped on purpose ten or eleven times in each run,
+one after another. No node was left down, and what was late kept arriving, yet
+half the streams took about two minutes from their drop to their arrival: a
+median between 100 and 164 seconds, the fastest between 15 and 122. At the worst
+moment 464 streams of one Receive Location had been on their way for over a
+minute, which the run calls lost. With no node stopped none was lost.
+
+It is older than the module identity: the version before it gave the same, a
+median between 100 and 164 seconds beside 118 and 159. What holds the streams back
+is not known.
+
+Needed: the time of each step of one such Xmip Journey, from the Ledger, while a
+node is stopped, which says where it waits; that wait removed; and the
+Reference Environment holding the time an arrival may take when a node stops.
+
+## 743. The prerequisites name packages that AlmaLinux 10 does not have
+
+**At GA:** required. An operator who prepares an AlmaLinux 10 computer from the
+list is told to install a package that is not there.
+
+Found 2026-12-30 building the AlmaLinux 10 template for the virtual machines of
+the Common Recommended Environment. `prerequisite.toml` says
+`dnf = "dsc-preview"`, and Microsoft's package repository for Red Hat Enterprise
+Linux 10 has no such package; Microsoft DSC was installed from its archive,
+which the same file names under `[prerequisite.dsc.archive]`.
+
+Needed: the archive named where the repository has no package, and each package
+in the list looked up in its repository by a test that has a network.
+
+## 744. The estate map reads a relative root against the wrong folder
+
+**At GA:** after GA. Only whoever develops Xmip meets it.
+
+Found 2026-12-30. `New-XmipEstateMap -Root .` reads `.` against the folder its
+process was started in, not the one PowerShell stands in, so from a second copy
+of the estate it can read and save the first copy's map. The full path is right.
+
+Needed: the root resolved by PowerShell before it is used, there and in each
+command that takes one.
+
+## 745. The bytes that came in are let go, and read back from the Ledger
+
+**At GA:** required. Each stream costs a read that nothing needs, on every node
+that receives.
+
+The owner, 2026-12-30: *A stream comes to Xmip, it becomes a Xmip Stream. Reuse
+the incoming stream if possible.* Found that day reading the code: the runtime
+reads an incoming stream once and writes it into the Ledger a chunk at a time,
+which is right, and then lets the bytes go (`ledger.rs`, `write_digested`). The
+first step that needs the content reads it back from Xmip Storage
+(`Chunks`), and the bytes read back are copied once more to be shared
+(`Kept::read_whole` of the module stream). A batch being split is copied too,
+where its whole content is at hand (`arrival/debatch.rs`).
+
+Needed: a Xmip Stream that keeps the bytes that came in where they are one
+chunk, shared and not copied, and is read back from the Ledger only where it is
+longer or the node has started again; no copy where bytes are made shared; and
+the memory a node holds and the time an arrival takes, measured before and
+after.
 
 # Resolved
 
@@ -12334,12 +12404,12 @@ the Rust one, or the template calling what exists.
 
 ## 304. A Party's password reaches ten login transports only where the build links its presenter — **Resolved**
 
-*Resolved 2026-12-05 (ADR-0019, amendment 2026-12-05; the owner, 2026-12-05: "Yes, link them all"):* every root feature `transport-<name>` whose technology carries a frame the password's presenter says one in, a login or SASL, turns `authenticate-password` on, so `xmip-service` presents a Party's `password` identity over it as it presents a Location's own secret. The ten named here link it, and so do Oracle Database and PostgreSQL, which carry the SQL family's default frame, a login (`transport::sql::Wire::FRAMES`), and were missed; kafka, redpanda and sftp already did. Held by `test/Deploy.Test.ps1`, *Every transport links the presenter of each secret it presents*: it reads each presenter module's forms and each linked technology's own `Configured::FRAMES` and `Configured::OWN`, and fails on a transport feature carrying a presenter's form without that presenter, the password's among them (generalized the same day for 321). What goes out is held where it is made: the presenter's login by its module's test, and a Party's password in a login, for the user its identity names, by the transport capability's `presenting::tests::a_partys_login_goes_out_for_the_user_it_names`, through `transport::presenting::logged_in`, the one way each of them logs in. Not built: a node sending to each far end as a Party, end to end.
+*Resolved 2026-12-05 (ADR-0019, amendment 2026-12-05; the owner, 2026-12-05: "Yes, link them all"):* every root feature `transport-<name>` whose technology carries a frame the password's presenter says one in, a login or SASL, turns `identity-password` on, so `xmip-service` presents a Party's `password` identity over it as it presents a Location's own secret. The ten named here link it, and so do Oracle Database and PostgreSQL, which carry the SQL family's default frame, a login (`transport::sql::Wire::FRAMES`), and were missed; kafka, redpanda and sftp already did. Held by `test/Deploy.Test.ps1`, *Every transport links the presenter of each secret it presents*: it reads each presenter module's forms and each linked technology's own `Configured::FRAMES` and `Configured::OWN`, and fails on a transport feature carrying a presenter's form without that presenter, the password's among them (generalized the same day for 321). What goes out is held where it is made: the presenter's login by its module's test, and a Party's password in a login, for the user its identity names, by the transport capability's `presenting::tests::a_partys_login_goes_out_for_the_user_it_names`, through `transport::presenting::logged_in`, the one way each of them logs in. Not built: a node sending to each far end as a Party, end to end.
 
 Found 2026-12-05 revising the transport READMEs: activemq, amqp, db2, ftp,
 ibm-mq, imap, mqtt, mssql, pop3 and rabbitmq each carry a login
 (`Frame::Login`), and none of their features in the root's `Cargo.toml`,
-`transport-<name>`, links `authenticate-password`, as kafka's, redpanda's
+`transport-<name>`, links `identity-password`, as kafka's, redpanda's
 and sftp's do. The runtime hands a Location a Party's `send` identity only
 where a linked module declares its mechanism and a linked presenter says it
 in one of the technology's frames, and passes over the rest
@@ -12347,20 +12417,20 @@ in one of the technology's frames, and passes over the rest
 naming such a Party is refused as its node starts, and one whose Send Port
 or Send Port Group names it sends presenting nothing. A Location's own
 `secret` still logs in, read as held (`transport::presenting::logged_in`).
-Needed: each of the ten features links `authenticate-password`, with a test
+Needed: each of the ten features links `identity-password`, with a test
 that a Party's password logs in over each (ADR-0019 clause 3; ADR-0068).
 
 ## 321. Seven transports present no client certificate, and Event Grid no Party's key, where the build links no presenter — **Resolved**
 
-*Resolved 2026-12-05 (ADR-0019, amendment 2026-12-05; the owner, 2026-12-05, of 304: "Yes, link them all"):* `transport-ftp`, `transport-db2`, `transport-ibm-mq`, `transport-kafka`, `transport-redpanda`, `transport-mysql` and `transport-mariadb` turn `authenticate-mutual-tls` on, and `transport-azure-event-grid` turns `authenticate-api-key` on, so `xmip-service`, built for any site, presents a Party's certificate and Xmip's own over the seven, and a Party's key to Event Grid, as each presents a Location's own secret. The presentation is the transport's, not the site's: the runtime presents Xmip's own certificate only where a presenter of one is linked (`runtime::presenting`, `xmip`), whatever the site names. No other transport lacks a presenter of a form it carries. Held by `test/Deploy.Test.ps1`, *Every transport links the presenter of each secret it presents*, 304's check generalized to every presenter module: a technology carries each frame it declares in the forms its own secret goes out in where it names them, `Configured::OWN`, and in any form of the frame where not; each presenter's forms are read from its code, and a form's name where its constant is written. Dropping five links at once, one per way the test reads (Event Grid's api-key, MySQL's mutual TLS, MariaDB's caching_sha2, aws-s3's Signature Version 4, HTTP's Basic), failed it naming exactly those five. Not built: a node sending to each far end as a Party, end to end, as for 304.
+*Resolved 2026-12-05 (ADR-0019, amendment 2026-12-05; the owner, 2026-12-05, of 304: "Yes, link them all"):* `transport-ftp`, `transport-db2`, `transport-ibm-mq`, `transport-kafka`, `transport-redpanda`, `transport-mysql` and `transport-mariadb` turn `identity-mutual-tls` on, and `transport-azure-event-grid` turns `identity-api-key` on, so `xmip-service`, built for any site, presents a Party's certificate and Xmip's own over the seven, and a Party's key to Event Grid, as each presents a Location's own secret. The presentation is the transport's, not the site's: the runtime presents Xmip's own certificate only where a presenter of one is linked (`runtime::presenting`, `xmip`), whatever the site names. No other transport lacks a presenter of a form it carries. Held by `test/Deploy.Test.ps1`, *Every transport links the presenter of each secret it presents*, 304's check generalized to every presenter module: a technology carries each frame it declares in the forms its own secret goes out in where it names them, `Configured::OWN`, and in any form of the frame where not; each presenter's forms are read from its code, and a form's name where its constant is written. Dropping five links at once, one per way the test reads (Event Grid's api-key, MySQL's mutual TLS, MariaDB's caching_sha2, aws-s3's Signature Version 4, HTTP's Basic), failed it naming exactly those five. Not built: a node sending to each far end as a Party, end to end, as for 304.
 
 Found 2026-12-05 resolving 304: the runtime hands a Location a Party's
 identity only where a linked presenter says it in a frame the technology
 carries, and Xmip's own certificate only where a presenter of one is
 linked. FTP, Db2, IBM MQ, Kafka, Redpanda, MySQL and MariaDB carry a TLS
 client certificate (`Frame::Certificate`) and their features link no
-`authenticate-mutual-tls`, and Azure Event Grid carries a key
-(`Frame::Key`) and its feature links no `authenticate-api-key`. A build
+`identity-mutual-tls`, and Azure Event Grid carries a key
+(`Frame::Key`) and its feature links no `identity-api-key`. A build
 whose site names no `mutual-tls`, then, presented no certificate over the
 seven, Xmip's own included, and a Party's key never reached Event Grid.
 Needed: each feature links the presenter of what its technology carries,

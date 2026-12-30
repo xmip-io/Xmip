@@ -1,6 +1,6 @@
 # The Xmip estate
 
-358 repositories are declared and 314 of them are
+345 repositories are declared and 301 of them are
 mounted in this working tree.
 
 **Generated from `architecture.toml` and from the `.gitmodules` files
@@ -32,22 +32,22 @@ the estate tree, and are counted nowhere below.
 | --- | ---: | ---: | ---: |
 | Foundation | 9 | 9 | 0 |
 | Library | 1 | 0 | 1 |
-| Capability | 23 | 23 | 0 |
+| Capability | 21 | 21 | 0 |
 | Operation | 15 | 14 | 1 |
 | Platform | 4 | 4 | 0 |
 | Example | 4 | 4 | 0 |
-| Technology | 302 | 260 | 42 |
-| **Total** | 358 | 314 | 44 |
+| Technology | 291 | 249 | 42 |
+| **Total** | 345 | 301 | 44 |
 
 | Maturity | Declared | Mounted | Not mounted |
 | --- | ---: | ---: | ---: |
 | planned | 1 | 0 | 1 |
 | reserved | 43 | 0 | 43 |
-| scaffolded | 314 | 314 | 0 |
+| scaffolded | 301 | 301 | 0 |
 
 ## Modules sharing a repository
 
-380 modules are declared across 358 repositories.
+367 modules are declared across 345 repositories.
 Each module below has its own Cargo package and shares its repository history.
 
 ### xmip-core-context-operation
@@ -279,31 +279,31 @@ azure-blob with Shared Key, azure-event-grid with its topic key,
 azure-event-hubs and azure-service-bus with a Shared Access Signature,
 google-cloud-storage and google-pub-sub with a bearer token — present the
 identity their Location or its Party holds through its mechanism's presenter,
-the `authenticate::present::Presenter` of aws-sigv4, azure-shared-key,
-azure-sas or bearer (ADR-0068), the secret read as each request is signed,
-beside the Location's `access_key_id`, `account` or `key_name` where the
-protocol names who signs, and their far ends check a value the test draws and
-sets through the node as an operator does; so does ftp's, which admits the
-user its address names with the password the Location's secret holds;
-lorawan's far end is a device behind a gateway pointed at the node, its
-network server, over Semtech's UDP packet forwarder protocol, both the
-technology's own, the node listening where its Send Port's address says and
-the session's keys the secret it names, drawn and set as the vendors' are;
-bluetooth's far end listens on the second of two virtual controllers its crate
-makes over the kernel's `/dev/vhci`, answering the kernel's HCI commands
-itself, and the node's Send Location connects from the first, on Linux alone,
-where `/dev/vhci` is the user's and `bluetoothd` powers the controllers; file
-is carried by every other test of the service, and sftp by the System Tests'
-far ends. The HTTP technologies, and the vendors' riding on HTTP, are linked
-with TLS, Xmip's own, each through its own `tls` feature, so a Send Location
-reaches https://, as2s, as4s, msmqs and webdavs, and a vendor's https://
-endpoint, as its address chooses, which the service test `encrypted.rs` proves
-over https:// to a far end in Xmip's TLS; a Receive Location riding on HTTP
-terminates no TLS yet. Not linked: aws and azure, what their vendors'
-transports speak and no transports. Records: ADR-0015 (amendments 2026-11-24,
-2026-11-25, 2026-11-27 and 2026-12-02), ADR-0019 (amendment 2026-10-29),
-ADR-0024 (amendment 2026-12-02), ADR-0051 (amendment 2026-11-27), ADR-0064
-(amendment 2026-10-28).
+the `identity::authenticate::present::Presenter` of aws-sigv4,
+azure-shared-key, azure-sas or bearer (ADR-0068), the secret read as each
+request is signed, beside the Location's `access_key_id`, `account` or
+`key_name` where the protocol names who signs, and their far ends check a
+value the test draws and sets through the node as an operator does; so does
+ftp's, which admits the user its address names with the password the
+Location's secret holds; lorawan's far end is a device behind a gateway
+pointed at the node, its network server, over Semtech's UDP packet forwarder
+protocol, both the technology's own, the node listening where its Send Port's
+address says and the session's keys the secret it names, drawn and set as the
+vendors' are; bluetooth's far end listens on the second of two virtual
+controllers its crate makes over the kernel's `/dev/vhci`, answering the
+kernel's HCI commands itself, and the node's Send Location connects from the
+first, on Linux alone, where `/dev/vhci` is the user's and `bluetoothd` powers
+the controllers; file is carried by every other test of the service, and sftp
+by the System Tests' far ends. The HTTP technologies, and the vendors' riding
+on HTTP, are linked with TLS, Xmip's own, each through its own `tls` feature,
+so a Send Location reaches https://, as2s, as4s, msmqs and webdavs, and a
+vendor's https:// endpoint, as its address chooses, which the service test
+`encrypted.rs` proves over https:// to a far end in Xmip's TLS; a Receive
+Location riding on HTTP terminates no TLS yet. Not linked: aws and azure, what
+their vendors' transports speak and no transports. Records: ADR-0015
+(amendments 2026-11-24, 2026-11-25, 2026-11-27 and 2026-12-02), ADR-0019
+(amendment 2026-10-29), ADR-0024 (amendment 2026-12-02), ADR-0051 (amendment
+2026-11-27), ADR-0064 (amendment 2026-10-28).
 
 #### `module-loading`
 
@@ -525,9 +525,9 @@ Xmip's own after the Firewall & Proxy Report and carries the list into the
 runtime's (`operate::reports`), since a platform service depends on no
 technology, and the runtime opens them as every Report, through
 `xmip_operate.h` section 25, handing in the cluster's file and
-`authenticate::mechanism::declared()`; a row per integration waits on open
-problem 64, and what only a running cluster answers on the probe of a running
-node. Records: ADR-0072 (amendment 2026-12-09), ADR-0022 (amendment
+`identity::authenticate::mechanism::declared()`; a row per integration waits
+on open problem 64, and what only a running cluster answers on the probe of a
+running node. Records: ADR-0072 (amendment 2026-12-09), ADR-0022 (amendment
 2026-12-09), ADR-0056 (amendment 2026-11-08).
 
 #### `firewall-proxy-quest`
@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 618578 lines of production
+Where each repository mounts and what it holds: 618712 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -825,7 +825,7 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      16228
+│   │   │   ├── transport                      16235
 │   │   │   │   ├── kafka                       6932
 │   │   │   │   ├── http                        3764
 │   │   │   │   ├── smb                         3592
@@ -837,7 +837,7 @@ hold no source to count.
 │   │   │   │   ├── azure-event-hubs            2715
 │   │   │   │   ├── opc-ua                      2695
 │   │   │   │   ├── db2                         2687
-│   │   │   │   ├── sftp                        2659
+│   │   │   │   ├── sftp                        2662
 │   │   │   │   ├── lorawan                     2636
 │   │   │   │   ├── peppol                      2456
 │   │   │   │   ├── ftp                         2215
@@ -914,30 +914,52 @@ hold no source to count.
 │   │   │   │   ├── postgresql                   222
 │   │   │   │   ├── mariadb                      217
 │   │   │   │   └── mysql                        114
-│   │   │   ├── authenticate                    4892
-│   │   │   │   ├── scram                       1316
-│   │   │   │   ├── ntlm                        1074
-│   │   │   │   ├── saml                        1044
-│   │   │   │   ├── aws-sigv4                    887
-│   │   │   │   ├── kerberos                     868
+│   │   │   ├── identity                        7320
+│   │   │   │   ├── saml                        1460
+│   │   │   │   ├── scram                       1323
+│   │   │   │   ├── ntlm                        1232
+│   │   │   │   ├── kerberos                     987
+│   │   │   │   ├── aws-sigv4                    894
 │   │   │   │   ├── ldap                         847
 │   │   │   │   ├── caching-sha2-password        805
 │   │   │   │   ├── pam                          728
-│   │   │   │   ├── ssh-key                      641
+│   │   │   │   ├── ssh-key                      717
 │   │   │   │   ├── azure-sas                    622
 │   │   │   │   ├── oauth2                       620
-│   │   │   │   ├── azure-shared-key             611
+│   │   │   │   ├── azure-shared-key             616
 │   │   │   │   ├── windows                      545
 │   │   │   │   ├── digest                       523
+│   │   │   │   ├── location                     432
+│   │   │   │   ├── api-key                      410
+│   │   │   │   ├── jwt                          385
+│   │   │   │   ├── oidc                         384
+│   │   │   │   ├── abac                         379
+│   │   │   │   ├── transport                    369
 │   │   │   │   ├── mysql-native-password        334
 │   │   │   │   ├── password                     317
-│   │   │   │   ├── oidc                         244
-│   │   │   │   ├── jwt                          207
+│   │   │   │   ├── certificate                  292
+│   │   │   │   ├── contract                     270
+│   │   │   │   ├── opa                          270
+│   │   │   │   ├── ip                           260
+│   │   │   │   ├── cedar                        255
+│   │   │   │   ├── policy                       245
+│   │   │   │   ├── party                        237
+│   │   │   │   ├── dns                          217
+│   │   │   │   ├── role                         204
+│   │   │   │   ├── claim                        177
+│   │   │   │   ├── header                       177
+│   │   │   │   ├── username                     174
+│   │   │   │   ├── artifact                     173
 │   │   │   │   ├── bearer                       170
+│   │   │   │   ├── scope                        168
 │   │   │   │   ├── basic                        164
-│   │   │   │   ├── api-key                      163
-│   │   │   │   ├── certificate                  152
-│   │   │   │   └── mutual-tls                   130
+│   │   │   │   ├── rbac                         163
+│   │   │   │   ├── acl                          148
+│   │   │   │   ├── cookie                       141
+│   │   │   │   ├── mutual-tls                   135
+│   │   │   │   ├── endpoint                      97
+│   │   │   │   ├── stream                        95
+│   │   │   │   └── mac                           89
 │   │   │   ├── process                         3834
 │   │   │   │   └── bpmn                        3736
 │   │   │   ├── provision                       3782
@@ -961,26 +983,6 @@ hold no source to count.
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── expression                      2325
-│   │   │   ├── identify                        1756
-│   │   │   │   ├── saml                         407
-│   │   │   │   ├── ip                           260
-│   │   │   │   ├── api-key                      237
-│   │   │   │   ├── dns                          217
-│   │   │   │   ├── header                       177
-│   │   │   │   ├── username                     172
-│   │   │   │   ├── jwt                          166
-│   │   │   │   ├── ntlm                         157
-│   │   │   │   ├── cookie                       141
-│   │   │   │   ├── certificate                  130
-│   │   │   │   ├── oidc                         130
-│   │   │   │   ├── transport                    124
-│   │   │   │   ├── kerberos                     118
-│   │   │   │   ├── party                        102
-│   │   │   │   ├── endpoint                      97
-│   │   │   │   ├── message                       95
-│   │   │   │   ├── mac                           89
-│   │   │   │   ├── contract                      68
-│   │   │   │   └── ssh-key                       66
 │   │   │   ├── route                           1604
 │   │   │   ├── secret                          1266
 │   │   │   │   ├── dpapi                        254
@@ -1011,21 +1013,6 @@ hold no source to count.
 │   │   │   │   └── regex                        235
 │   │   │   ├── resilience                       718
 │   │   │   ├── unit                             698
-│   │   │   ├── authorize                        656
-│   │   │   │   ├── location                     432
-│   │   │   │   ├── abac                         378
-│   │   │   │   ├── opa                          270
-│   │   │   │   ├── cedar                        255
-│   │   │   │   ├── policy                       245
-│   │   │   │   ├── transport                    239
-│   │   │   │   ├── role                         204
-│   │   │   │   ├── contract                     196
-│   │   │   │   ├── claim                        177
-│   │   │   │   ├── artifact                     173
-│   │   │   │   ├── scope                        168
-│   │   │   │   ├── rbac                         163
-│   │   │   │   ├── acl                          148
-│   │   │   │   └── party                        129
 │   │   │   ├── context-operation                391
 │   │   │   ├── schedule                         265
 │   │   │   ├── receive                          178
@@ -1147,7 +1134,7 @@ hold no source to count.
 │   │   ├── stream                               703
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87021
+│       ├── runtime                            87023
 │       ├── persist                            40718
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
@@ -1157,7 +1144,7 @@ hold no source to count.
 │       └── cluster                             5928
 └── test/
     └── core/
-        ├── system-test                        26676
+        ├── system-test                        26674
         └── module                                83
 ```
 
@@ -1213,12 +1200,10 @@ Things Xmip does.
 
 | Repository | Maturity | Mount | Technologies |
 | --- | --- | --- | ---: |
-| `xmip-core-authenticate` | scaffolded | `module/core/capability/authenticate` | 23 |
-| `xmip-core-authorize` | scaffolded | `module/core/capability/authorize` | 14 |
 | `xmip-core-context-operation` | scaffolded | `module/core/capability/context-operation` | — |
 | `xmip-core-contract` | scaffolded | `module/core/capability/contract` | 20 |
 | `xmip-core-expression` | scaffolded | `module/core/capability/expression` | — |
-| `xmip-core-identify` | scaffolded | `module/core/capability/identify` | 19 |
+| `xmip-core-identity` | scaffolded | `module/core/capability/identity` | 45 |
 | `xmip-core-logic` | scaffolded | `module/core/capability/logic` | 4 |
 | `xmip-core-migrate` | scaffolded | `module/core/capability/migrate` | — |
 | `xmip-core-path` | scaffolded | `module/core/capability/path` | 3 |
@@ -1237,22 +1222,6 @@ Things Xmip does.
 | `xmip-core-transport` | scaffolded | `module/core/capability/transport` | 88 |
 | `xmip-core-unit` | scaffolded | `module/core/capability/unit` | — |
 
-### `xmip-core-authenticate`, 23 technologies
-
-All 23 composed in `module/core/capability/authenticate`.
-
-- **scaffolded**, 23 — api-key, aws-sigv4, azure-sas, azure-shared-key, basic,
-  bearer, caching-sha2-password, certificate, digest, jwt, kerberos, ldap,
-  mutual-tls, mysql-native-password, ntlm, oauth2, oidc, pam, password, saml,
-  scram, ssh-key, windows
-
-### `xmip-core-authorize`, 14 technologies
-
-All 14 composed in `module/core/capability/authorize`.
-
-- **scaffolded**, 14 — abac, acl, artifact, cedar, claim, contract, location,
-  opa, party, policy, rbac, role, scope, transport
-
 ### `xmip-core-contract`, 20 technologies
 
 All 20 composed in `module/core/capability/contract`.
@@ -1261,13 +1230,16 @@ All 20 composed in `module/core/capability/contract`.
   fixed-width, graphql-schema, hl7-v2, json-schema, openapi, protobuf, regex,
   schematron, sql, toml, toon, wsdl, xml-schema, yaml
 
-### `xmip-core-identify`, 19 technologies
+### `xmip-core-identity`, 45 technologies
 
-All 19 composed in `module/core/capability/identify`.
+All 45 composed in `module/core/capability/identity`.
 
-- **scaffolded**, 19 — api-key, certificate, contract, cookie, dns, endpoint,
-  header, ip, jwt, kerberos, mac, message, ntlm, oidc, party, saml, ssh-key,
-  transport, username
+- **scaffolded**, 45 — abac, acl, api-key, artifact, aws-sigv4, azure-sas,
+  azure-shared-key, basic, bearer, caching-sha2-password, cedar, certificate,
+  claim, contract, cookie, digest, dns, endpoint, header, ip, jwt, kerberos,
+  ldap, location, mac, mutual-tls, mysql-native-password, ntlm, oauth2, oidc,
+  opa, pam, party, password, policy, rbac, role, saml, scope, scram, ssh-key,
+  stream, transport, username, windows
 
 ### `xmip-core-logic`, 4 technologies
 

@@ -851,8 +851,8 @@ to overrule.
 ## Amendment, 2026-10-19: `xmip-service` links its gates and receives from a Party
 
 `xmip-service` links its gates for one mechanism (open problem 33): the
-build links `identify/certificate`,
-`authenticate/mutual-tls` and `authorize/location` by feature, its tcp
+build links `identity_certificate::identify`,
+`identity/mutual-tls` and `identity/location` by feature, its tcp
 terminates TLS where a Receive Location says `tls = true` with the node's
 `[provision.receive]` certificate, and a Receive Location accepting
 `mutual-tls` from a Party `[[parties]]` declares receives that Party's
@@ -3156,7 +3156,7 @@ and the wake of the sync thread after each batch (9 µs).
 Xmip's own share of a carried file as the node reports it, the build
 before (cfa167a) and after, alternated forty rounds, each order in turn,
 every run alone with the machine under 40 % busy (the carried tests of
-`cargo test --test measured --features node,audit,observe,authenticate,transport-tcp,transport-file,identify-ip,identify-certificate,authenticate-mutual-tls,authorize-location,persist-rocksdb,persist-sqlite,provision-internal-ca,route-content,path-edi -- carried --test-threads=1 --nocapture`):
+`cargo test --test measured --features node,audit,observe,authenticate,transport-tcp,transport-file,identity-ip,identity-certificate,identity-mutual-tls,identity-location,persist-rocksdb,persist-sqlite,provision-internal-ca,route-content,path-edi -- carried --test-threads=1 --nocapture`):
 
 ```text
 routed by its context:          before median 535 µs (356 to 825), after 487 µs (348 to 598)
@@ -3170,7 +3170,7 @@ away.
 
 Through the estate's command, the whole timing program three times after,
 each alone with the machine under 40 % busy, from the estate's root:
-`& (Import-Module ./Xmip/Xmip.psd1 -PassThru -Force) { Test-XmipMeasuredProgram -ManifestPath Cargo.toml -Feature @('node','audit','observe','authenticate','transport-tcp','transport-file','identify-ip','identify-certificate','authenticate-mutual-tls','authorize-location','persist-rocksdb','persist-sqlite','provision-internal-ca','route-content','path-edi') -Through @('--config','.local-work/landing/patch.toml') }`
+`& (Import-Module ./Xmip/Xmip.psd1 -PassThru -Force) { Test-XmipMeasuredProgram -ManifestPath Cargo.toml -Feature @('node','audit','observe','authenticate','transport-tcp','transport-file','identity-ip','identity-certificate','identity-mutual-tls','identity-location','persist-rocksdb','persist-sqlite','provision-internal-ca','route-content','path-edi') -Through @('--config','.local-work/landing/patch.toml') }`
 said `test result: ok. 6 passed; 0 failed` and `True` each time. The
 command builds what the tree holds, so the build before ran as its
 executable, as the command runs it (`--test-threads=1`), three times

@@ -361,19 +361,20 @@ not the pipeline, and not universal.
 
 → [Certificate provisioning versus usage, in full](ADR-0034-certificate-provisioning-versus-usage.md)
 
-### What the fifty-six technologies under `identify`, `authenticate` and `authorize` are, and which trait each implements
+### What the forty-five technologies under `identity` are, at which gates each stands, and which trait it implements there
 
 **ADR-0019 orders three gates — who is claimed, is the claim true, may this
 true identity do this — and the capabilities behind them already carry one
-trait each. An identity technology is one mechanism at one of those gates and
-nothing at the others. An identify technology reads one mechanism's claim out
-of an arrival or a Message and proves nothing. An authenticate technology
+trait each. An identity technology is one mechanism, and each gate it stands
+at is a feature of its one repository (amendment 2026-12-30): what it is at
+one gate knows nothing of what it is at another. At identify it reads its claim out
+of an arrival or a Xmip Stream and proves nothing. An authenticate technology
 verifies one mechanism's presented claim and presents its mechanism outward
 as well (ADR-0019, amendment 2026-12-04), and only a proven or vouched
 identity is resolved to a Party (ADR-0019, amendment 2026-11-11, and the
 amendment of that day below). An authorize technology is one policy that
-decides an attempt at one layer. Nineteen, twenty-three and fourteen of them,
-fifty-six in all, each its own repository.**
+decides an attempt at one layer. Nineteen identify, twenty-three authenticate
+and fourteen authorize: forty-five technologies, eleven of them at two gates.**
 
 → [An identity technology is one mechanism at one gate, in full](ADR-0050-an-identity-technology-is-one-mechanism-at-one-gate.md)
 
@@ -610,8 +611,9 @@ published.**
 xmip-<provider>-<module>-<standard>
 ```
 
-Shortest singular form, a verb where the module does something, the recognized
-standard name for a technology. In `architecture.toml` the TOML tree path **is**
+Shortest singular form, a noun for the module and a verb for what it does, a
+feature of it (amendment 2026-12-30), the recognized standard name for a
+technology. In `architecture.toml` the TOML tree path **is**
 the name — dots become hyphens and nothing else happens.
 
 → [Module and repository naming, in full](ADR-0011-module-naming.md)

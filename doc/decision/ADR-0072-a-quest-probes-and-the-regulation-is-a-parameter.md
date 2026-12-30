@@ -1541,7 +1541,7 @@ Quest and the Firewall Report are built, each reading a cluster's
    configuration was sliced from, and `Installation::mechanisms`, the
    mechanisms the program composing it links (ADR-0068). The runtime hands
    in the file `open` read, where it is a cluster's, and
-   `authenticate::mechanism::declared()`. A node's own document holds no
+   `identity::authenticate::mechanism::declared()`. A node's own document holds no
    cluster, and the three refuse it, naming the cluster's file to open.
 3. **The Resilience Report**, every single point of failure: a row per
    role, one for Xmip Storage, one for its standbys' lag and one per piece

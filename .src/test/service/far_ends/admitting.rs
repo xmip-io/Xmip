@@ -11,8 +11,8 @@
 
 use std::sync::Arc;
 
-use authenticate::Authenticator;
-use authenticate::admit::{Admit, Gated, Inward, Proving};
+use identity::authenticate::Authenticator;
+use identity::authenticate::admit::{Admit, Gated, Inward, Proving};
 
 /// Signature Version 4, `access_key`'s secret key `drawn`.
 #[cfg(any(
@@ -22,7 +22,7 @@ use authenticate::admit::{Admit, Gated, Inward, Proving};
     feature = "transport-aws-sqs"
 ))]
 pub(super) fn sigv4(access_key: &str, drawn: &str) -> Arc<dyn Admit> {
-    use xmip_authenticate_aws_sigv4::{SigV4Authenticator, SigV4Inward};
+    use identity_aws_sigv4::{SigV4Authenticator, SigV4Inward};
     let authenticator = SigV4Authenticator::new().holding(access_key, held(drawn));
     gated(Arc::new(SigV4Inward), Arc::new(authenticator))
 }
@@ -31,7 +31,7 @@ pub(super) fn sigv4(access_key: &str, drawn: &str) -> Arc<dyn Admit> {
 /// is.
 #[cfg(feature = "transport-azure-blob")]
 pub(super) fn shared_key(account: &str, drawn: &str) -> Arc<dyn Admit> {
-    use xmip_authenticate_azure_shared_key::{SharedKeyAuthenticator, SharedKeyInward};
+    use identity_azure_shared_key::{SharedKeyAuthenticator, SharedKeyInward};
     let authenticator = SharedKeyAuthenticator::new().holding(account, held(drawn));
     gated(Arc::new(SharedKeyInward), Arc::new(authenticator))
 }
@@ -42,7 +42,7 @@ pub(super) fn shared_key(account: &str, drawn: &str) -> Arc<dyn Admit> {
     feature = "transport-azure-service-bus"
 ))]
 pub(super) fn sas(policy: &str, drawn: &str) -> Arc<dyn Admit> {
-    use authenticate_azure_sas::{SasAuthenticator, SasInward};
+    use identity_azure_sas::{SasAuthenticator, SasInward};
     let authenticator = SasAuthenticator::new().holding(policy, held(drawn));
     gated(Arc::new(SasInward), Arc::new(authenticator))
 }
@@ -51,7 +51,7 @@ pub(super) fn sas(policy: &str, drawn: &str) -> Arc<dyn Admit> {
 /// plugin every server of the MySQL family speaks.
 #[cfg(any(feature = "transport-mariadb", feature = "transport-mysql"))]
 pub(super) fn plugin_account(user: &str) -> Arc<dyn Admit> {
-    use xmip_authenticate_mysql_native_password::{NativeAuthenticator, NativeInward};
+    use identity_mysql_native_password::{NativeAuthenticator, NativeInward};
     let mut accounts = NativeAuthenticator::new();
     accounts.insert(user, "");
     gated(Arc::new(NativeInward), Arc::new(accounts))

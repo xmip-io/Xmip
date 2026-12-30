@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use authenticate::Authenticator;
-use authenticate::present::{Presenter, Presenters};
+use identity::authenticate::Authenticator;
+use identity::authenticate::present::{Presenter, Presenters};
 use runtime::linked::Linked;
 use runtime::party_secret::Shared;
 
@@ -21,12 +21,14 @@ use runtime::party_secret::Shared;
 /// one; and those the site linked.
 fn authenticators() -> Vec<Box<dyn Authenticator>> {
     vec![
-        Box::new(authenticate::Circumstance),
-        Box::new(authenticate::Broker),
-        #[cfg(feature = "identify-ip")]
-        Box::new(authenticate::Address::claimed_by(identify_ip::mechanism())),
-        #[cfg(feature = "authenticate-mutual-tls")]
-        Box::new(authenticate_mutual_tls::Verifier::new()),
+        Box::new(identity::authenticate::Circumstance),
+        Box::new(identity::authenticate::Broker),
+        #[cfg(feature = "identity-ip")]
+        Box::new(identity::authenticate::Address::claimed_by(
+            identity_ip::mechanism(),
+        )),
+        #[cfg(feature = "identity-mutual-tls")]
+        Box::new(identity_mutual_tls::Verifier::new()),
     ]
 }
 
@@ -36,41 +38,41 @@ fn authenticators() -> Vec<Box<dyn Authenticator>> {
 /// Storage hands the node in the clear, so what a check derives of it lives
 /// as long as the check, and one iteration loses nothing.
 #[cfg(any(
-    feature = "authenticate-api-key",
-    feature = "authenticate-basic",
-    feature = "authenticate-password"
+    feature = "identity-api-key",
+    feature = "identity-basic",
+    feature = "identity-password"
 ))]
 fn shared() -> Vec<Shared> {
     vec![
-        #[cfg(any(feature = "authenticate-basic", feature = "authenticate-password"))]
+        #[cfg(any(feature = "identity-basic", feature = "identity-password"))]
         Shared {
-            mechanism: identify::mechanism::username(),
+            mechanism: identity::identify::mechanism::username(),
             proves: |presented, password| {
                 let user = (presented.value.as_str(), password);
-                let store = authenticate::store::CredentialStore::from_entries(1, [user]);
+                let store = identity::authenticate::store::CredentialStore::from_entries(1, [user]);
                 cfg_select! {
-                    all(feature = "authenticate-basic", feature = "authenticate-password") => {
-                        if presented.proof(identify::evidence::BASIC_CREDENTIAL).is_some() {
-                            authenticate_basic::BasicAuthenticator::new(store).verify(presented)
+                    all(feature = "identity-basic", feature = "identity-password") => {
+                        if presented.proof(identity::identify::evidence::BASIC_CREDENTIAL).is_some() {
+                            identity_basic::BasicAuthenticator::new(store).verify(presented)
                         } else {
-                            authenticate_password::PasswordAuthenticator::new(store)
+                            identity_password::PasswordAuthenticator::new(store)
                                 .verify(presented)
                         }
                     }
-                    feature = "authenticate-basic" => {
-                        authenticate_basic::BasicAuthenticator::new(store).verify(presented)
+                    feature = "identity-basic" => {
+                        identity_basic::BasicAuthenticator::new(store).verify(presented)
                     }
-                    _ => authenticate_password::PasswordAuthenticator::new(store).verify(presented),
+                    _ => identity_password::PasswordAuthenticator::new(store).verify(presented),
                 }
             },
         },
-        #[cfg(feature = "authenticate-api-key")]
+        #[cfg(feature = "identity-api-key")]
         Shared {
-            mechanism: identify::mechanism::api_key(),
+            mechanism: identity::identify::mechanism::api_key(),
             proves: |presented, key| {
-                let mut store = authenticate::secret::SecretStore::new();
+                let mut store = identity::authenticate::secret::SecretStore::new();
                 store.insert(&presented.value, key, None);
-                authenticate_api_key::ApiKeyAuthenticator::new(store).verify(presented)
+                identity_api_key::authenticate::ApiKeyAuthenticator::new(store).verify(presented)
             },
         },
     ]
@@ -78,9 +80,9 @@ fn shared() -> Vec<Shared> {
 
 /// None: this build links no module whose proof is a shared secret.
 #[cfg(not(any(
-    feature = "authenticate-api-key",
-    feature = "authenticate-basic",
-    feature = "authenticate-password"
+    feature = "identity-api-key",
+    feature = "identity-basic",
+    feature = "identity-password"
 )))]
 const fn shared() -> Vec<Shared> {
     Vec::new()
@@ -93,36 +95,36 @@ const fn shared() -> Vec<Shared> {
 /// the node starts.
 fn presenters() -> Presenters {
     let presenters: Vec<Arc<dyn Presenter>> = vec![
-        #[cfg(feature = "authenticate-api-key")]
-        Arc::new(authenticate_api_key::ApiKeyPresenter),
-        #[cfg(feature = "authenticate-aws-sigv4")]
-        Arc::new(xmip_authenticate_aws_sigv4::SigV4Presenter),
-        #[cfg(feature = "authenticate-azure-sas")]
-        Arc::new(authenticate_azure_sas::SasPresenter),
-        #[cfg(feature = "authenticate-azure-shared-key")]
-        Arc::new(xmip_authenticate_azure_shared_key::SharedKeyPresenter),
-        #[cfg(feature = "authenticate-basic")]
-        Arc::new(authenticate_basic::BasicPresenter),
-        #[cfg(feature = "authenticate-bearer")]
-        Arc::new(authenticate_bearer::BearerPresenter),
-        #[cfg(feature = "authenticate-caching-sha2-password")]
-        Arc::new(xmip_authenticate_caching_sha2_password::CachingSha2Presenter),
-        #[cfg(feature = "authenticate-mutual-tls")]
-        Arc::new(authenticate_mutual_tls::MutualTlsPresenter),
-        #[cfg(feature = "authenticate-mysql-native-password")]
-        Arc::new(xmip_authenticate_mysql_native_password::NativePasswordPresenter),
+        #[cfg(feature = "identity-api-key")]
+        Arc::new(identity_api_key::authenticate::ApiKeyPresenter),
+        #[cfg(feature = "identity-aws-sigv4")]
+        Arc::new(identity_aws_sigv4::SigV4Presenter),
+        #[cfg(feature = "identity-azure-sas")]
+        Arc::new(identity_azure_sas::SasPresenter),
+        #[cfg(feature = "identity-azure-shared-key")]
+        Arc::new(identity_azure_shared_key::SharedKeyPresenter),
+        #[cfg(feature = "identity-basic")]
+        Arc::new(identity_basic::BasicPresenter),
+        #[cfg(feature = "identity-bearer")]
+        Arc::new(identity_bearer::BearerPresenter),
+        #[cfg(feature = "identity-caching-sha2-password")]
+        Arc::new(identity_caching_sha2_password::CachingSha2Presenter),
+        #[cfg(feature = "identity-mutual-tls")]
+        Arc::new(identity_mutual_tls::MutualTlsPresenter),
+        #[cfg(feature = "identity-mysql-native-password")]
+        Arc::new(identity_mysql_native_password::NativePasswordPresenter),
         // NTLM's logon is made at the time the node's Clock reads, the
         // system's, where the server says none (ADR-0068, amendment 2026-11-15).
-        #[cfg(feature = "authenticate-ntlm")]
-        Arc::new(authenticate_ntlm::NtlmPresenter::timed_by(Arc::new(
-            xcore::SystemClock,
-        ))),
-        #[cfg(feature = "authenticate-password")]
-        Arc::new(authenticate_password::PasswordPresenter),
-        #[cfg(feature = "authenticate-scram")]
-        Arc::new(authenticate_scram::ScramPresenter),
-        #[cfg(feature = "authenticate-ssh-key")]
-        Arc::new(authenticate_ssh_key::SshKeyPresenter),
+        #[cfg(feature = "identity-ntlm")]
+        Arc::new(identity_ntlm::authenticate::NtlmPresenter::timed_by(
+            Arc::new(xcore::SystemClock),
+        )),
+        #[cfg(feature = "identity-password")]
+        Arc::new(identity_password::PasswordPresenter),
+        #[cfg(feature = "identity-scram")]
+        Arc::new(identity_scram::ScramPresenter),
+        #[cfg(feature = "identity-ssh-key")]
+        Arc::new(identity_ssh_key::authenticate::SshKeyPresenter),
     ];
     Presenters::new(presenters)
 }
@@ -165,7 +167,7 @@ mod tests {
         assert!(checked.contains(&"circumstance".to_string()), "{checked:?}");
     }
 
-    #[cfg(feature = "identify-ip")]
+    #[cfg(feature = "identity-ip")]
     #[test]
     fn a_senders_address_is_verified_wherever_it_is_identified_by() {
         let checked = checked(&authenticating(Linked::default()));
@@ -185,13 +187,13 @@ mod tests {
         );
     }
 
-    #[cfg(all(feature = "authenticate-api-key", feature = "authenticate-basic"))]
+    #[cfg(all(feature = "identity-api-key", feature = "identity-basic"))]
     #[test]
     fn a_basic_credential_a_password_and_a_key_are_proven_by_the_secret_shared() {
         use context::Verified::{self, Proven, Refused};
-        use identify::Presented;
-        use identify::evidence::{API_KEY, BASIC_CREDENTIAL, PASSWORD};
-        use identify::mechanism::{api_key, username};
+        use identity::identify::Presented;
+        use identity::identify::evidence::{API_KEY, BASIC_CREDENTIAL, PASSWORD};
+        use identity::identify::mechanism::{api_key, username};
 
         let linked = authenticating(Linked::default());
         let proven = |claim: &Presented, secret: &str| -> Verified {
@@ -213,7 +215,7 @@ mod tests {
         }
     }
 
-    #[cfg(feature = "authenticate-mutual-tls")]
+    #[cfg(feature = "identity-mutual-tls")]
     #[test]
     fn a_handshake_is_both_verified_and_presented_by_mutual_tls() {
         let linked = authenticating(Linked::default());

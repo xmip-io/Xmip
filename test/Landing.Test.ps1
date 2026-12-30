@@ -617,6 +617,23 @@ Describe 'What it says it pinned is every gitlink it pinned' {
         Invoke-XmipFixtureGit -At $bareRoot -Arguments @('diff', '--name-only', 'main~1', 'main') |
             Should-BeCollection @('module/a', 'test/s')
     }
+
+    It 'reads the pin of a mount that moved by its new path alone' {
+        # 2026-12-30: identify/message moved to identity/stream was read as
+        # one module of both names, and the landing stopped half way.
+        [string] $folder = New-XmipLandingEstate -Name 'moved'
+        Add-XmipFixtureTestMount -Folder $folder
+        [string] $estate = Join-Path -Path $folder -ChildPath 'estate'
+        $null = Invoke-XmipFixtureGit -At $estate -Arguments @('mv', 'test/s', 'test/t')
+
+        [object[]] $staged = @(
+            InModuleScope Xmip -Parameters @{ Estate = $estate } {
+                Get-XmipStagedGitlink -At $Estate -Path @()
+            }
+        )
+
+        $staged.Path | Should-Be 'test/t'
+    }
 }
 
 Describe 'A declared module that is missing is refused' {

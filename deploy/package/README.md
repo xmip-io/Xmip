@@ -99,13 +99,13 @@ technologies = [
   "xmip-core-transport-sftp",
   "xmip-core-transport-smtp",
   "xmip-core-transport-imap",
-  "xmip-core-authorize-location",
+  "xmip-core-identity-location",
   "xmip-core-route-content",
   "xmip-core-path-edi",
 ]
 ```
 
-`xmip-core-authorize-location` is the `location` policy, which admits at
+`xmip-core-identity-location` is the `location` policy, which admits at
 each Location the node starts what its configuration says; without a
 policy nothing is permitted. The other example sites are `b2b-exchange`,
 `factory-gateway`, `field-sensor` and `hospital-interface`. What a target

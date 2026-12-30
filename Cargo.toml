@@ -8,45 +8,6 @@
 # [workspace.dependencies] at the end of this file, by path, its working
 # tree (ADR-0005, amendment 2026-11-28).
 members = [
-    "module/core/capability/authenticate",
-    "module/core/capability/authenticate/api-key",
-    "module/core/capability/authenticate/aws-sigv4",
-    "module/core/capability/authenticate/azure-sas",
-    "module/core/capability/authenticate/azure-shared-key",
-    "module/core/capability/authenticate/basic",
-    "module/core/capability/authenticate/bearer",
-    "module/core/capability/authenticate/caching-sha2-password",
-    "module/core/capability/authenticate/certificate",
-    "module/core/capability/authenticate/digest",
-    "module/core/capability/authenticate/jwt",
-    "module/core/capability/authenticate/kerberos",
-    "module/core/capability/authenticate/ldap",
-    "module/core/capability/authenticate/mutual-tls",
-    "module/core/capability/authenticate/mysql-native-password",
-    "module/core/capability/authenticate/ntlm",
-    "module/core/capability/authenticate/oauth2",
-    "module/core/capability/authenticate/oidc",
-    "module/core/capability/authenticate/pam",
-    "module/core/capability/authenticate/password",
-    "module/core/capability/authenticate/saml",
-    "module/core/capability/authenticate/scram",
-    "module/core/capability/authenticate/ssh-key",
-    "module/core/capability/authenticate/windows",
-    "module/core/capability/authorize",
-    "module/core/capability/authorize/abac",
-    "module/core/capability/authorize/acl",
-    "module/core/capability/authorize/artifact",
-    "module/core/capability/authorize/cedar",
-    "module/core/capability/authorize/claim",
-    "module/core/capability/authorize/contract",
-    "module/core/capability/authorize/location",
-    "module/core/capability/authorize/opa",
-    "module/core/capability/authorize/party",
-    "module/core/capability/authorize/policy",
-    "module/core/capability/authorize/rbac",
-    "module/core/capability/authorize/role",
-    "module/core/capability/authorize/scope",
-    "module/core/capability/authorize/transport",
     "module/core/capability/context-operation/assign",
     "module/core/capability/context-operation/demote",
     "module/core/capability/context-operation/promote",
@@ -72,26 +33,52 @@ members = [
     "module/core/capability/contract/xml-schema",
     "module/core/capability/contract/yaml",
     "module/core/capability/expression",
-    "module/core/capability/identify",
-    "module/core/capability/identify/api-key",
-    "module/core/capability/identify/certificate",
-    "module/core/capability/identify/contract",
-    "module/core/capability/identify/cookie",
-    "module/core/capability/identify/dns",
-    "module/core/capability/identify/endpoint",
-    "module/core/capability/identify/header",
-    "module/core/capability/identify/ip",
-    "module/core/capability/identify/jwt",
-    "module/core/capability/identify/kerberos",
-    "module/core/capability/identify/mac",
-    "module/core/capability/identify/message",
-    "module/core/capability/identify/ntlm",
-    "module/core/capability/identify/oidc",
-    "module/core/capability/identify/party",
-    "module/core/capability/identify/saml",
-    "module/core/capability/identify/ssh-key",
-    "module/core/capability/identify/transport",
-    "module/core/capability/identify/username",
+    "module/core/capability/identity",
+    "module/core/capability/identity/abac",
+    "module/core/capability/identity/acl",
+    "module/core/capability/identity/api-key",
+    "module/core/capability/identity/artifact",
+    "module/core/capability/identity/aws-sigv4",
+    "module/core/capability/identity/azure-sas",
+    "module/core/capability/identity/azure-shared-key",
+    "module/core/capability/identity/basic",
+    "module/core/capability/identity/bearer",
+    "module/core/capability/identity/caching-sha2-password",
+    "module/core/capability/identity/cedar",
+    "module/core/capability/identity/certificate",
+    "module/core/capability/identity/claim",
+    "module/core/capability/identity/contract",
+    "module/core/capability/identity/cookie",
+    "module/core/capability/identity/digest",
+    "module/core/capability/identity/dns",
+    "module/core/capability/identity/endpoint",
+    "module/core/capability/identity/header",
+    "module/core/capability/identity/ip",
+    "module/core/capability/identity/jwt",
+    "module/core/capability/identity/kerberos",
+    "module/core/capability/identity/ldap",
+    "module/core/capability/identity/location",
+    "module/core/capability/identity/mac",
+    "module/core/capability/identity/mutual-tls",
+    "module/core/capability/identity/mysql-native-password",
+    "module/core/capability/identity/ntlm",
+    "module/core/capability/identity/oauth2",
+    "module/core/capability/identity/oidc",
+    "module/core/capability/identity/opa",
+    "module/core/capability/identity/pam",
+    "module/core/capability/identity/party",
+    "module/core/capability/identity/password",
+    "module/core/capability/identity/policy",
+    "module/core/capability/identity/rbac",
+    "module/core/capability/identity/role",
+    "module/core/capability/identity/saml",
+    "module/core/capability/identity/scope",
+    "module/core/capability/identity/scram",
+    "module/core/capability/identity/ssh-key",
+    "module/core/capability/identity/stream",
+    "module/core/capability/identity/transport",
+    "module/core/capability/identity/username",
+    "module/core/capability/identity/windows",
     "module/core/capability/logic",
     "module/core/capability/logic/grpc",
     "module/core/capability/logic/http-api",
@@ -489,7 +476,7 @@ path = ".src/lib.rs"
 [[bin]]
 name = "xmip-service"
 path = ".src/service/main.rs"
-required-features = ["node", "audit", "observe", "authenticate"]
+required-features = ["node", "audit", "observe", "identity"]
 
 # Starts xmip-service in a console over loopback, carries Messages to it,
 # reads what it publishes, acts on it as a surface does and stops it the way a
@@ -498,7 +485,7 @@ required-features = ["node", "audit", "observe", "authenticate"]
 [[test]]
 name = "xmip-service"
 path = ".src/test/service/main.rs"
-required-features = ["node", "audit", "observe", "authenticate", "transport-tcp", "transport-file", "identify-ip", "identify-certificate", "authenticate-mutual-tls", "authorize-location", "persist-rocksdb", "persist-sqlite", "provision-internal-ca"]
+required-features = ["node", "audit", "observe", "identity", "transport-tcp", "transport-file", "identity-ip", "identity-certificate", "identity-mutual-tls", "identity-location", "persist-rocksdb", "persist-sqlite", "provision-internal-ca"]
 
 # Starts xmip-service as xmip-service's tests do and measures how long Xmip
 # takes, against the millisecond rule: a file dropped in carried to a file
@@ -512,7 +499,7 @@ required-features = ["node", "audit", "observe", "authenticate", "transport-tcp"
 name = "measured"
 path = ".src/test/measured/main.rs"
 test = false
-required-features = ["node", "audit", "observe", "authenticate", "transport-tcp", "transport-file", "identify-ip", "identify-certificate", "authenticate-mutual-tls", "authorize-location", "persist-rocksdb", "persist-sqlite", "provision-internal-ca"]
+required-features = ["node", "audit", "observe", "identity", "transport-tcp", "transport-file", "identity-ip", "identity-certificate", "identity-mutual-tls", "identity-location", "persist-rocksdb", "persist-sqlite", "provision-internal-ca"]
 
 # Renders every node configuration deploy/ writes and reads it the way
 # xmip-service reads its own, so a template out of step with the reader fails.
@@ -576,14 +563,12 @@ assign = ["dep:assign"]
 # is empty off its own platform, so each is a dependency of its own platform
 # alone, in the target tables below (ADR-0062, amendment 2026-11-19).
 audit = ["dep:audit", "dep:audit-file", "dep:audit-syslog", "dep:audit-windows-event-log"]
-authenticate = ["dep:authenticate", "dep:identify"]
-authorize = ["dep:authorize"]
 cluster = ["dep:xcluster"]
 contract = ["dep:contract"]
 receive-contracts = ["dep:standard_units"]
 demote = ["dep:demote"]
 event = ["dep:event"]
-identify = ["dep:identify"]
+identity = ["dep:identity"]
 # The node's declaration; and what xmip-service alone uses (`.src/service/`),
 # which requires this feature: its console stop and the command line's
 # document it installs; its Windows Service Control Manager is the runtime's
@@ -616,13 +601,12 @@ transform = ["dep:transform"]
 # (`jwt`), an `X-API-Key` (`api-key`), a Basic credential's user
 # (`username`), a TLS peer certificate (`certificate`). A site links those
 # it names (deploy/site).
-identify-api-key = ["identify", "dep:identify-api-key"]
-identify-ip = ["identify", "dep:identify-ip"]
-identify-jwt = ["identify", "dep:identify-jwt"]
-identify-username = ["identify", "dep:identify-username"]
+identity-ip = ["identity", "dep:identity-ip"]
+identity-jwt = ["identity", "dep:identity-jwt"]
+identity-username = ["identity", "dep:identity-username"]
 # The peer certificate a transport that terminates TLS reports (`tls.peer.*`),
 # claimed as `mutual-tls` where its handshake verified it.
-identify-certificate = ["identify", "dep:identify-certificate"]
+identity-certificate = ["identity", "dep:identity-certificate"]
 
 # The authenticate and authorize technologies xmip-service links, each set
 # up by what the node's configuration says and nothing else (ADR-0068):
@@ -634,20 +618,20 @@ identify-certificate = ["identify", "dep:identify-certificate"]
 # mechanism, which the build collects into the mechanisms it knows (the
 # owner, 2026-12-04: *Each authentication should be in its module aka repo*;
 # ADR-0068, amendment 2026-12-04).
-authenticate-api-key = ["authenticate", "dep:authenticate-api-key"]
-authenticate-aws-sigv4 = ["authenticate", "dep:xmip-authenticate-aws-sigv4"]
-authenticate-azure-sas = ["authenticate", "dep:authenticate-azure-sas"]
-authenticate-azure-shared-key = ["authenticate", "dep:xmip-authenticate-azure-shared-key"]
-authenticate-basic = ["authenticate", "dep:authenticate-basic"]
-authenticate-bearer = ["authenticate", "dep:authenticate-bearer"]
-authenticate-caching-sha2-password = ["authenticate", "dep:xmip-authenticate-caching-sha2-password"]
-authenticate-mutual-tls = ["authenticate", "dep:authenticate-mutual-tls"]
-authenticate-mysql-native-password = ["authenticate", "dep:xmip-authenticate-mysql-native-password"]
-authenticate-ntlm = ["authenticate", "dep:authenticate-ntlm"]
-authenticate-password = ["authenticate", "dep:authenticate-password"]
-authenticate-scram = ["authenticate", "dep:authenticate-scram"]
-authenticate-ssh-key = ["authenticate", "dep:authenticate-ssh-key"]
-authorize-location = ["authorize", "dep:authorize-location"]
+identity-api-key = ["identity", "dep:identity-api-key"]
+identity-aws-sigv4 = ["identity", "dep:identity-aws-sigv4"]
+identity-azure-sas = ["identity", "dep:identity-azure-sas"]
+identity-azure-shared-key = ["identity", "dep:identity-azure-shared-key"]
+identity-basic = ["identity", "dep:identity-basic"]
+identity-bearer = ["identity", "dep:identity-bearer"]
+identity-caching-sha2-password = ["identity", "dep:identity-caching-sha2-password"]
+identity-mutual-tls = ["identity", "dep:identity-mutual-tls"]
+identity-mysql-native-password = ["identity", "dep:identity-mysql-native-password"]
+identity-ntlm = ["identity", "dep:identity-ntlm"]
+identity-password = ["identity", "dep:identity-password"]
+identity-scram = ["identity", "dep:identity-scram"]
+identity-ssh-key = ["identity", "dep:identity-ssh-key"]
+identity-location = ["identity", "dep:identity-location"]
 
 # The transports xmip-service links and hands to the node it starts
 # (`runtime::linked::Linked`); a Location naming one the build left out
@@ -707,49 +691,49 @@ authorize-location = ["authorize", "dep:authorize-location"]
 # `linked.rs`, from the first of two virtual controllers its crate makes
 # over the kernel's `/dev/vhci` to a far end on the second (ADR-0015,
 # amendment 2026-11-27).
-transport-activemq = ["dep:transport-activemq", "authenticate-password"]
-transport-amqp = ["dep:transport-amqp", "authenticate-password"]
+transport-activemq = ["dep:transport-activemq", "identity-password"]
+transport-amqp = ["dep:transport-amqp", "identity-password"]
 transport-as2 = ["dep:transport-as2", "transport-as2/tls"]
 transport-as4 = ["dep:transport-as4", "transport-as4/tls"]
 transport-aws-kinesis = [
     "dep:transport-aws-kinesis",
     "transport-aws-kinesis/tls",
-    "authenticate-aws-sigv4",
+    "identity-aws-sigv4",
 ]
 transport-aws-s3 = [
     "dep:transport-aws-s3",
     "transport-aws-s3/tls",
-    "authenticate-aws-sigv4",
+    "identity-aws-sigv4",
 ]
 transport-aws-sns = [
     "dep:transport-aws-sns",
     "transport-aws-sns/tls",
-    "authenticate-aws-sigv4",
+    "identity-aws-sigv4",
 ]
 transport-aws-sqs = [
     "dep:transport-aws-sqs",
     "transport-aws-sqs/tls",
-    "authenticate-aws-sigv4",
+    "identity-aws-sigv4",
 ]
 transport-azure-blob = [
     "dep:transport-azure-blob",
     "transport-azure-blob/tls",
-    "authenticate-azure-shared-key",
+    "identity-azure-shared-key",
 ]
 transport-azure-event-grid = [
     "dep:transport-azure-event-grid",
     "transport-azure-event-grid/tls",
-    "authenticate-api-key",
+    "identity-api-key",
 ]
 transport-azure-event-hubs = [
     "dep:transport-azure-event-hubs",
     "transport-azure-event-hubs/tls",
-    "authenticate-azure-sas",
+    "identity-azure-sas",
 ]
 transport-azure-service-bus = [
     "dep:transport-azure-service-bus",
     "transport-azure-service-bus/tls",
-    "authenticate-azure-sas",
+    "identity-azure-sas",
 ]
 transport-bacnet = ["dep:transport-bacnet"]
 transport-bluetooth = ["dep:transport-bluetooth"]
@@ -760,8 +744,8 @@ transport-cotp = ["dep:transport-cotp"]
 transport-db2 = [
     "dep:transport-db2",
     "transport-db2/tls",
-    "authenticate-mutual-tls",
-    "authenticate-password",
+    "identity-mutual-tls",
+    "identity-password",
 ]
 transport-dds = ["dep:transport-dds"]
 transport-dhcp = ["dep:transport-dhcp"]
@@ -775,30 +759,30 @@ transport-file = ["dep:transport-file"]
 transport-ftp = [
     "dep:transport-ftp",
     "transport-ftp/tls",
-    "authenticate-mutual-tls",
-    "authenticate-password",
+    "identity-mutual-tls",
+    "identity-password",
 ]
 transport-google-cloud-storage = [
     "dep:transport-google-cloud-storage",
     "transport-google-cloud-storage/tls",
-    "authenticate-bearer",
+    "identity-bearer",
 ]
 transport-google-pub-sub = [
     "dep:transport-google-pub-sub",
     "transport-google-pub-sub/tls",
-    "authenticate-bearer",
+    "identity-bearer",
 ]
 transport-hart = ["dep:transport-hart"]
-transport-http = ["dep:transport-http", "transport-http/tls", "authenticate-basic"]
+transport-http = ["dep:transport-http", "transport-http/tls", "identity-basic"]
 transport-ibm-mq = [
     "dep:transport-ibm-mq",
     "transport-ibm-mq/tls",
-    "authenticate-mutual-tls",
-    "authenticate-password",
+    "identity-mutual-tls",
+    "identity-password",
 ]
 transport-iec-60870-5-104 = ["dep:transport-iec-60870-5-104"]
 transport-iec-61850 = ["dep:transport-iec-61850"]
-transport-imap = ["dep:transport-imap", "authenticate-password"]
+transport-imap = ["dep:transport-imap", "identity-password"]
 # IO-Link takes its line's framing from serial without serial's port, so a
 # build that links IO-Link brings serial's port too, as the serial crate's
 # own default feature does, whether or not it links serial itself.
@@ -808,61 +792,61 @@ transport-j1939 = ["dep:transport-j1939", "transport-can-bus/socketcan"]
 transport-kafka = [
     "dep:transport-kafka",
     "transport-kafka/tls",
-    "authenticate-mutual-tls",
-    "authenticate-password",
-    "authenticate-scram",
+    "identity-mutual-tls",
+    "identity-password",
+    "identity-scram",
 ]
 transport-knx = ["dep:transport-knx"]
 transport-lorawan = ["dep:transport-lorawan"]
 transport-m-bus = ["dep:transport-m-bus"]
 transport-mariadb = [
     "dep:transport-mariadb",
-    "authenticate-caching-sha2-password",
-    "authenticate-mutual-tls",
-    "authenticate-mysql-native-password",
+    "identity-caching-sha2-password",
+    "identity-mutual-tls",
+    "identity-mysql-native-password",
 ]
 transport-mdns = ["dep:transport-mdns"]
 transport-mllp = ["dep:transport-mllp"]
 transport-modbus = ["dep:transport-modbus"]
-transport-mqtt = ["dep:transport-mqtt", "authenticate-password"]
+transport-mqtt = ["dep:transport-mqtt", "identity-password"]
 transport-msmq = ["dep:transport-msmq", "transport-msmq/tls"]
-transport-mssql = ["dep:transport-mssql", "authenticate-password"]
+transport-mssql = ["dep:transport-mssql", "identity-password"]
 transport-mysql = [
     "dep:transport-mysql",
-    "authenticate-caching-sha2-password",
-    "authenticate-mutual-tls",
-    "authenticate-mysql-native-password",
+    "identity-caching-sha2-password",
+    "identity-mutual-tls",
+    "identity-mysql-native-password",
 ]
 transport-named-pipe = ["dep:transport-named-pipe"]
-transport-nats = ["dep:transport-nats", "authenticate-password"]
-transport-nats-jetstream = ["dep:transport-nats-jetstream", "authenticate-password"]
+transport-nats = ["dep:transport-nats", "identity-password"]
+transport-nats-jetstream = ["dep:transport-nats-jetstream", "identity-password"]
 transport-nfs = ["dep:transport-nfs"]
 transport-obd-ii = ["dep:transport-obd-ii", "transport-can-bus/socketcan"]
 transport-opc-ua = ["dep:transport-opc-ua"]
-transport-oracle = ["dep:transport-oracle", "authenticate-password"]
+transport-oracle = ["dep:transport-oracle", "identity-password"]
 transport-peppol = ["dep:transport-peppol", "transport-peppol/tls"]
-transport-pop3 = ["dep:transport-pop3", "authenticate-password"]
-transport-postgresql = ["dep:transport-postgresql", "authenticate-password"]
+transport-pop3 = ["dep:transport-pop3", "identity-password"]
+transport-postgresql = ["dep:transport-postgresql", "identity-password"]
 transport-profinet = ["dep:transport-profinet", "transport-ethernet/packet"]
-transport-rabbitmq = ["dep:transport-rabbitmq", "authenticate-password"]
-transport-redis-streams = ["dep:transport-redis-streams", "authenticate-password"]
+transport-rabbitmq = ["dep:transport-rabbitmq", "identity-password"]
+transport-redis-streams = ["dep:transport-redis-streams", "identity-password"]
 transport-redpanda = [
     "dep:transport-redpanda",
     "transport-redpanda/tls",
-    "authenticate-basic",
-    "authenticate-mutual-tls",
-    "authenticate-password",
-    "authenticate-scram",
+    "identity-basic",
+    "identity-mutual-tls",
+    "identity-password",
+    "identity-scram",
 ]
 transport-s7comm = ["dep:transport-s7comm"]
 transport-secs-gem = ["dep:transport-secs-gem"]
 transport-serial = ["dep:transport-serial"]
 transport-sftp = [
     "dep:transport-sftp",
-    "authenticate-password",
-    "authenticate-ssh-key",
+    "identity-password",
+    "identity-ssh-key",
 ]
-transport-smb = ["dep:transport-smb", "authenticate-ntlm"]
+transport-smb = ["dep:transport-smb", "identity-ntlm"]
 transport-smtp = ["dep:transport-smtp"]
 transport-snmp = ["dep:transport-snmp"]
 transport-sqlite = ["dep:transport-sqlite"]
@@ -925,21 +909,28 @@ archive_file = { workspace = true, optional = true }
 assign = { workspace = true, optional = true }
 audit = { workspace = true, optional = true }
 audit-file = { workspace = true, optional = true }
-authenticate = { workspace = true, optional = true }
-authenticate-api-key = { workspace = true, optional = true }
-authenticate-azure-sas = { workspace = true, optional = true }
-authenticate-basic = { workspace = true, optional = true }
-authenticate-bearer = { workspace = true, optional = true }
-authenticate-mutual-tls = { workspace = true, optional = true }
-authenticate-ntlm = { workspace = true, optional = true }
-authenticate-password = { workspace = true, optional = true }
-authenticate-scram = { workspace = true, optional = true }
-authenticate-ssh-key = { workspace = true, optional = true }
-authorize = { workspace = true, optional = true }
-authorize-location = { workspace = true, optional = true }
 configure = { workspace = true }
 context = { workspace = true }
 contract = { workspace = true, optional = true }
+identity = { workspace = true, optional = true }
+identity-api-key = { workspace = true, default-features = false, features = ["identify", "authenticate"], optional = true }
+identity-aws-sigv4 = { workspace = true, optional = true }
+identity-azure-sas = { workspace = true, optional = true }
+identity-azure-shared-key = { workspace = true, optional = true }
+identity-basic = { workspace = true, optional = true }
+identity-bearer = { workspace = true, optional = true }
+identity-caching-sha2-password = { workspace = true, optional = true }
+identity-certificate = { workspace = true, default-features = false, features = ["identify"], optional = true }
+identity-ip = { workspace = true, optional = true }
+identity-jwt = { workspace = true, default-features = false, features = ["identify"], optional = true }
+identity-location = { workspace = true, optional = true }
+identity-mutual-tls = { workspace = true, optional = true }
+identity-mysql-native-password = { workspace = true, optional = true }
+identity-ntlm = { workspace = true, default-features = false, features = ["authenticate"], optional = true }
+identity-password = { workspace = true, optional = true }
+identity-scram = { workspace = true, optional = true }
+identity-ssh-key = { workspace = true, default-features = false, features = ["authenticate"], optional = true }
+identity-username = { workspace = true, optional = true }
 standard_units = { workspace = true, optional = true }
 # xmip-service's console stop on every platform: Ctrl+C and Ctrl+Break in a
 # Windows console, SIGINT, SIGTERM and SIGHUP on Linux and macOS, which is how
@@ -947,12 +938,6 @@ standard_units = { workspace = true, optional = true }
 ctrlc = { version = "3.5", features = ["termination"], optional = true }
 demote = { workspace = true, optional = true }
 event = { workspace = true, optional = true }
-identify = { workspace = true, optional = true }
-identify-api-key = { workspace = true, optional = true }
-identify-certificate = { workspace = true, optional = true }
-identify-ip = { workspace = true, optional = true }
-identify-jwt = { workspace = true, optional = true }
-identify-username = { workspace = true, optional = true }
 journey = { workspace = true }
 message = { workspace = true }
 node = { workspace = true, optional = true }
@@ -1063,10 +1048,6 @@ transport-wireless-m-bus = { workspace = true, optional = true }
 xcluster = { workspace = true, optional = true }
 xcore = { workspace = true }
 xfirewall = { workspace = true }
-xmip-authenticate-aws-sigv4 = { workspace = true, optional = true }
-xmip-authenticate-azure-shared-key = { workspace = true, optional = true }
-xmip-authenticate-caching-sha2-password = { workspace = true, optional = true }
-xmip-authenticate-mysql-native-password = { workspace = true, optional = true }
 
 # What xmip-service says it is, linked into it by `.src/build.rs`: its
 # words and the bytes of its resource file are xmip-core-node's
@@ -1263,19 +1244,6 @@ audit = { package = "xmip-core-audit", path = "module/core/operation/audit" }
 audit-file = { package = "xmip-core-audit-file", path = "module/core/operation/audit/file" }
 audit-syslog = { package = "xmip-core-audit-syslog", path = "module/core/operation/audit/syslog" }
 audit-windows-event-log = { package = "xmip-core-audit-windows-event-log", path = "module/core/operation/audit/windows-event-log" }
-authenticate = { package = "xmip-core-authenticate", path = "module/core/capability/authenticate" }
-authenticate-api-key = { package = "xmip-core-authenticate-api-key", path = "module/core/capability/authenticate/api-key" }
-authenticate-azure-sas = { package = "xmip-core-authenticate-azure-sas", path = "module/core/capability/authenticate/azure-sas" }
-authenticate-basic = { package = "xmip-core-authenticate-basic", path = "module/core/capability/authenticate/basic" }
-authenticate-bearer = { package = "xmip-core-authenticate-bearer", path = "module/core/capability/authenticate/bearer" }
-authenticate-mutual-tls = { package = "xmip-core-authenticate-mutual-tls", path = "module/core/capability/authenticate/mutual-tls" }
-authenticate-ntlm = { package = "xmip-core-authenticate-ntlm", path = "module/core/capability/authenticate/ntlm" }
-authenticate-password = { package = "xmip-core-authenticate-password", path = "module/core/capability/authenticate/password" }
-authenticate-scram = { package = "xmip-core-authenticate-scram", path = "module/core/capability/authenticate/scram" }
-authenticate-ssh-key = { package = "xmip-core-authenticate-ssh-key", path = "module/core/capability/authenticate/ssh-key" }
-authorize = { package = "xmip-core-authorize", path = "module/core/capability/authorize" }
-authorize-location = { package = "xmip-core-authorize-location", path = "module/core/capability/authorize/location" }
-authorize-party = { package = "xmip-core-authorize-party", path = "module/core/capability/authorize/party" }
 avro = { package = "xmip-core-contract-avro", path = "module/core/capability/contract/avro" }
 aws = { package = "xmip-core-transport-aws", path = "module/core/capability/transport/aws" }
 aws_s3 = { package = "xmip-core-transport-aws-s3", path = "module/core/capability/transport/aws-s3" }
@@ -1329,12 +1297,26 @@ hl7 = { package = "xmip-core-contract-hl7-v2", path = "module/core/capability/co
 hl7_v2 = { package = "xmip-core-contract-hl7-v2", path = "module/core/capability/contract/hl7-v2" }
 hl7_v2_path = { package = "xmip-core-path-hl7-v2", path = "module/core/capability/path/hl7-v2" }
 http = { package = "xmip-core-transport-http", path = "module/core/capability/transport/http" }
-identify = { package = "xmip-core-identify", path = "module/core/capability/identify" }
-identify-api-key = { package = "xmip-core-identify-api-key", path = "module/core/capability/identify/api-key" }
-identify-certificate = { package = "xmip-core-identify-certificate", path = "module/core/capability/identify/certificate" }
-identify-ip = { package = "xmip-core-identify-ip", path = "module/core/capability/identify/ip" }
-identify-jwt = { package = "xmip-core-identify-jwt", path = "module/core/capability/identify/jwt" }
-identify-username = { package = "xmip-core-identify-username", path = "module/core/capability/identify/username" }
+identity = { package = "xmip-core-identity", path = "module/core/capability/identity" }
+identity-api-key = { package = "xmip-core-identity-api-key", path = "module/core/capability/identity/api-key" }
+identity-aws-sigv4 = { package = "xmip-core-identity-aws-sigv4", path = "module/core/capability/identity/aws-sigv4" }
+identity-azure-sas = { package = "xmip-core-identity-azure-sas", path = "module/core/capability/identity/azure-sas" }
+identity-azure-shared-key = { package = "xmip-core-identity-azure-shared-key", path = "module/core/capability/identity/azure-shared-key" }
+identity-basic = { package = "xmip-core-identity-basic", path = "module/core/capability/identity/basic" }
+identity-bearer = { package = "xmip-core-identity-bearer", path = "module/core/capability/identity/bearer" }
+identity-caching-sha2-password = { package = "xmip-core-identity-caching-sha2-password", path = "module/core/capability/identity/caching-sha2-password" }
+identity-certificate = { package = "xmip-core-identity-certificate", path = "module/core/capability/identity/certificate" }
+identity-ip = { package = "xmip-core-identity-ip", path = "module/core/capability/identity/ip" }
+identity-jwt = { package = "xmip-core-identity-jwt", path = "module/core/capability/identity/jwt" }
+identity-location = { package = "xmip-core-identity-location", path = "module/core/capability/identity/location" }
+identity-mutual-tls = { package = "xmip-core-identity-mutual-tls", path = "module/core/capability/identity/mutual-tls" }
+identity-mysql-native-password = { package = "xmip-core-identity-mysql-native-password", path = "module/core/capability/identity/mysql-native-password" }
+identity-ntlm = { package = "xmip-core-identity-ntlm", path = "module/core/capability/identity/ntlm" }
+identity-party = { package = "xmip-core-identity-party", path = "module/core/capability/identity/party" }
+identity-password = { package = "xmip-core-identity-password", path = "module/core/capability/identity/password" }
+identity-scram = { package = "xmip-core-identity-scram", path = "module/core/capability/identity/scram" }
+identity-ssh-key = { package = "xmip-core-identity-ssh-key", path = "module/core/capability/identity/ssh-key" }
+identity-username = { package = "xmip-core-identity-username", path = "module/core/capability/identity/username" }
 index = { package = "xmip-core-path-index", path = "module/core/capability/path/index" }
 iso_tp = { package = "xmip-core-transport-iso-tp", path = "module/core/capability/transport/iso-tp" }
 jose = { package = "xmip-core-library-jose", path = "module/core/library/jose" }
@@ -1624,10 +1606,6 @@ xcluster = { package = "xmip-core-cluster", path = "module/platform/cluster" }
 xcore = { package = "xmip-core", path = "module/foundation/core" }
 xevent = { package = "xmip-core-event", path = "module/foundation/event" }
 xfirewall = { package = "xmip-core-firewall", path = "module/core/operation/firewall" }
-xmip-authenticate-aws-sigv4 = { package = "xmip-core-authenticate-aws-sigv4", path = "module/core/capability/authenticate/aws-sigv4" }
-xmip-authenticate-azure-shared-key = { package = "xmip-core-authenticate-azure-shared-key", path = "module/core/capability/authenticate/azure-shared-key" }
-xmip-authenticate-caching-sha2-password = { package = "xmip-core-authenticate-caching-sha2-password", path = "module/core/capability/authenticate/caching-sha2-password" }
-xmip-authenticate-mysql-native-password = { package = "xmip-core-authenticate-mysql-native-password", path = "module/core/capability/authenticate/mysql-native-password" }
 xmip_core_abi = { package = "xmip-core-abi", path = "module/foundation/abi" }
 xml_schema = { package = "xmip-core-contract-xml-schema", path = "module/core/capability/contract/xml-schema" }
 xpath = { package = "xmip-core-path-xpath", path = "module/core/capability/path/xpath" }

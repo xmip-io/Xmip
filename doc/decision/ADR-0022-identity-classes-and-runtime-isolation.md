@@ -225,7 +225,7 @@ file says:
   nothing of its own. A mechanism is found by its word among the ones the
   program composing the Report links, handed in (ADR-0068): the runtime
   hands in what the authenticate capability declares,
-  `authenticate::mechanism::declared()`.
+  `identity::authenticate::mechanism::declared()`.
 - **What the file does not say is a gap**, since clause 5 decides
   co-residency before anything starts: work placed, bound only as its node
   is deployed, whose action binds it in the file; a mechanism no linked

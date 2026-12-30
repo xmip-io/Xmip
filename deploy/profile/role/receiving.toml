@@ -6,10 +6,8 @@
 description = "Serves the receive stage: a Receive Location starts here."
 
 features = [
-    "authenticate",
-    "authorize",
     "contract",
-    "identify",
+    "identity",
     "party",
     "path",
     "persist",

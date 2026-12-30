@@ -113,7 +113,7 @@ is where the owner's lost day is.
 
 Giving `authenticate` a vtable does **not** remove
 `authenticate = { workspace = true }` from
-`module/core/capability/authenticate/kerberos/Cargo.toml`, the root
+`module/core/capability/identity/kerberos/Cargo.toml`, the root
 workspace's path entry (ADR-0005, amendment 2026-11-28). That line is there
 because the crate implements the Rust `Authenticator` trait and uses
 `Presented`, `Mechanism`, `Verified` and `AuthenticateError`. A C table
@@ -124,7 +124,7 @@ Rust trait — and then only if something loads it.
 ### 3. `authenticate` is wave two, and it is alone
 
 Eighteen technologies (counted as the directories directly under
-`module/capability/authenticate` that hold a `Cargo.toml`: `api-key`,
+`module/capability/identity` that hold a `Cargo.toml`: `api-key`,
 `basic`, `bearer`, `certificate`, `digest`, `jwt`, `kerberos`, `ldap`,
 `mutual-tls`, `ntlm`, `oauth2`, `oidc`, `pam`, `password`, `saml`, `scram`,
 `ssh-key`, `windows`; `doc` and `target` are not technologies).
@@ -141,7 +141,7 @@ It is chosen for four reasons, in order:
    `mechanism()`, `verify()`, `conclude()`.
 3. **A third party has a reason to write one.** `mechanism.rs` in
    `xmip-core` names the case itself, in a comment about a provider adding
-   `xmip-<provider>-authenticate-scim`. A bank's HSM and a customer's SCIM
+   `xmip-<provider>-identity-scim`. A bank's HSM and a customer's SCIM
    directory are the plausible first non-Xmip modules, and neither author
    wants to write Rust.
 4. **The gate is small and well fenced.** ADR-0019 clause 2 and ADR-0050
@@ -181,7 +181,7 @@ Cited so this record extends rather than contradicts:
 
 ### 6. The shim is Xmip's, and `dyn Trait` stops at it
 
-`authenticate::authenticate()` takes `&[&dyn Authenticator]`. A loaded
+`identity::authenticate::authenticate()` takes `&[&dyn Authenticator]`. A loaded
 module reaches it through an adapter on the Xmip side — a type holding a
 `*const XmipAuthenticateVtable` and implementing `Authenticator`. The trait
 object exists only inside Xmip and never approaches the boundary, which is
@@ -202,7 +202,7 @@ yet landed when this was written, so a committed tree may still read 18.
 | capability | tech | trait and methods | types |
 | --- | --- | --- | --- |
 | `authenticate` | 18 | `Authenticator` 3 | plain data — **the slice** |
-| `identify` | 19 | `TransportIdentifier` 2, `MessageIdentifier` 2 | a lifetime; a `Message` |
+| `identify` | 19 | `TransportIdentifier` 2, `StreamIdentifier` 2 | a lifetime; a `Stream` |
 | `authorize` | 14 | `Authorizer` 3 | plain data; `Option<Decision>` |
 | `route` | 8 | `Source` 2 | needs a `Message` handle |
 | `resilience` | 6 | `Guard` 3 | plain data; the host side is generic |
@@ -256,7 +256,7 @@ happens.
 3. **Then, and only then, `XmipAuthenticateVtable`.** Header section 13,
    specification wave two, Rust mirror, and one technology ported as proof.
 4. **Then measure.** If landing that one technology no longer requires
-   landing `xmip-core-authenticate` first, the saving is real and the next
+   landing `xmip-core-identity` first, the saving is real and the next
    capability is worth arguing about. If it does, this record was wrong and
    should be superseded rather than extended.
 

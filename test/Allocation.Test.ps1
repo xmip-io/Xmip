@@ -321,7 +321,7 @@ Describe 'ADR-0020: six architecture documents' {
         # must not lose a target document while removing its sources.
         #
         # Five, not six. identity-by-technology.md is the sixth and it moves to
-        # xmip-core-authenticate per allocation.toml section 3, so requiring it
+        # xmip-core-identity per allocation.toml section 3, so requiring it
         # here would fail the moment Distribute succeeds.
         [string] $architecture = Join-Path -Path $script:Root -ChildPath 'doc/architecture'
 

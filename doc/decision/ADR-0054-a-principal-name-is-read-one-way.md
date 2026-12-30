@@ -35,8 +35,8 @@ principal to Kerberos, the `upn` claim to an identity provider and an
 alternative name on a smart-card certificate. A service is
 `HTTP/xmip.example@EXAMPLE.COM` to Kerberos, a target name to NTLM and an
 application's identity to an authorization server. Left to each technology,
-`authenticate/windows` had grown an `Account` that parses the first two
-forms, `identify/kerberos` wrote a service principal as its value, and
+`identity/windows` had grown an `Account` that parses the first two
+forms, `identity_kerberos::identify` wrote a service principal as its value, and
 neither could be compared with the other.
 
 ## Decision
@@ -44,7 +44,7 @@ neither could be compared with the other.
 ### 1. Two types, in the identify capability
 
 `UserPrincipalName` and `ServicePrincipalName`, with `PrincipalName` for a
-reader handed text that must say which it is, live in `xmip-core-identify`
+reader handed text that must say which it is, live in `xmip-core-identity`
 (`principal`), the crate every identify and authenticate technology already
 depends on (ADR-0044). No technology parses a principal name itself.
 
@@ -100,9 +100,9 @@ directory bind.
 
 ## Consequences
 
-- `authenticate/windows` reads its logon name through the capability's type
+- `identity/windows` reads its logon name through the capability's type
   and drops its own `Account` parsing.
-- `identify/kerberos` keeps the service principal as its value and adds it
+- `identity_kerberos::identify` keeps the service principal as its value and adds it
   as `principal.service`; the client principal is sealed in an AP-REQ and
   becomes `principal.user` only at the second gate.
 - **The second gate hands a verified name back.** A mechanism that learns
@@ -122,7 +122,7 @@ checked on disk.
   text is not a principal name: an application's GUID is not a service
   principal name and is left alone. `certificate` reads a new transport
   property, `tls.peer.upn`, and parses no X.509. A token's principal is
-  read once in the capability, by `identify::jwt::principal` over
+  read once in the capability, by `identity::identify::jwt::principal` over
   `jose::jwt::Token` (amendment 2026-11-16), because `jwt` and `oidc` both
   need it.
 - **The second gate compares accounts, not strings.** `windows` is rebuilt
@@ -135,7 +135,7 @@ checked on disk.
   principal name and refuse another account naming both. `certificate`
   proves a user principal name by the one the verified leaf carries in its
   alternative names, under Microsoft's object identifier, read by
-  `authenticate::x509`. Principal evidence on a claim is used only to
+  `identity::authenticate::x509`. Principal evidence on a claim is used only to
   refuse; the mechanism still decides.
 - **Two things changed that a reader of `windows` would notice.** A domain
   now folds to lower case, so an account reads `corp\alice` where it read
@@ -148,9 +148,9 @@ checked on disk.
   of client challenge, then pairs of identifier and length, with
   `MsvAvTargetName` 0x0009 the target's service principal name in UTF-16 —
   and 3.2.5.1.2 gives the server's rules. So the capability reads it once
-  (`identify::ntlm::ClientChallenge`), `identify/ntlm` writes it as
+  (`identity::identify::ntlm::ClientChallenge`), `identity_ntlm::identify` writes it as
   `ntlm.target` and, where the client does not flag it as taken from an
-  untrusted source, as `principal.service`; and `authenticate/ntlm`, once
+  untrusted source, as `principal.service`; and `identity_ntlm::authenticate`, once
   the proof has verified, holds the client to the service the node says it
   is and refuses a response relayed from another server naming both. The
   same reading gave the response's timestamp, which the second gate now
@@ -180,13 +180,13 @@ ruling the point was waiting for; the owner confirms or strikes it.
   in one realm. `oauth2` learns the answer's `scope`, its `client_id` as
   `oauth2.client`, and its `username` as `principal.user` where it is one.
   `jwt` learns the token's `scope`, which its signature covers.
-- **A defect this found.** `authorize/scope` has read evidence named `scope`
+- **A defect this found.** `identity/scope` has read evidence named `scope`
   since it was written and said `oauth2` and `jwt` record it; neither
   could, so the policy denied every token. The name is now one constant,
-  `authenticate::conclusion::SCOPE`, and both write it. *Since 2026-09-24
-  it is `identify::evidence::SCOPE`, beside `principal.user` and
+  `identity::authenticate::conclusion::SCOPE`, and both write it. *Since 2026-09-24
+  it is `identity::identify::evidence::SCOPE`, beside `principal.user` and
   `principal.service` and every other name a claim carries across the
-  gates, and `authorize/scope` reads that constant rather than a string of
+  gates, and `identity/scope` reads that constant rather than a string of
   its own (ADR-0050, amendment 2026-09-24).*
 - **Not done.** `oidc` and `saml` learn nothing new: their names are in the
   token the first gate read, and the second gate already checks them.
@@ -205,8 +205,8 @@ transport hands it over, as evidence and proofs already travel.
   or to none: a response relayed from a TLS connection to someone else.
 - **The MIC rides as proofs.** A transport that keeps the handshake's first
   two messages writes them as the properties `ntlm.negotiate` and
-  `ntlm.challenge`; `identify/ntlm` carries them on as proofs, and
-  `authenticate/ntlm` derives the exported session key ([MS-NLMP] 3.3.2,
+  `ntlm.challenge`; `identity_ntlm::identify` carries them on as proofs, and
+  `identity_ntlm::authenticate` derives the exported session key ([MS-NLMP] 3.3.2,
   3.4.5.1, RC4 where key exchange was negotiated) and verifies the MIC over
   the three messages. The CHALLENGE presented must be the one the response
   proved under. `requiring_integrity` refuses a response whose MIC cannot
@@ -221,7 +221,7 @@ transport hands it over, as evidence and proofs already travel.
 ## Amendment, 2026-11-16: a token's principal is read over the JOSE library
 
 A token's principal is still read once in the capability, now by
-`identify::jwt::principal`, over the token the estate's one JOSE reads
+`identity::identify::jwt::principal`, over the token the estate's one JOSE reads
 (`jose::jwt::Token`, ADR-0050, amendment 2026-11-16); `Compact::principal`
 is gone with `Compact`. The rule stands as decided: `upn`, else
 `preferred_username`, for a user; `azp`, else `appid`, for an

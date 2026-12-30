@@ -411,7 +411,7 @@ wait or the secrets' listing. Decided by the assistant, for the owner to
 overrule:
 
 - **One admission for every plane Xmip serves its own parts**,
-  `authorize::plane::admit`: from what the connection proved — who, and a
+  `identity::authorize::plane::admit`: from what the connection proved — who, and a
   standing ranked least first — and the plane's rules, each the least
   standing that may ask an action and an operation, `*` an action's every
   other operation. Nothing proved asks nothing; an operation no rule names
@@ -450,7 +450,7 @@ a bare name and handed it to the role check as proven;
 `GatedOperator.Proven` called any non-empty subject proven, in .NET's
 spelling of it.
 
-- **The plane's claim goes through `authenticate::authenticate`**, read
+- **The plane's claim goes through `identity::authenticate::authenticate`**, read
   once in `plane::caller` for every plane: a certificate's subject as
   `mutual-tls`, its handshake the proof, and the local endpoint's account
   as `peer-credentials`, *detected* from the connection, the operating
@@ -459,8 +459,8 @@ spelling of it.
   A refusal ends the connection, told to the node's audit.
 - **Two verifiers beside `Circumstance`**, since every node's operate
   listener proves every caller (ADR-0050, amendment 2026-10-20):
-  `authenticate::PeerCredentials`, proven only for an account the system
-  named, and `authenticate::Handshake`, the handshake's rule moved down
+  `identity::authenticate::PeerCredentials`, proven only for an account the system
+  named, and `identity::authenticate::Handshake`, the handshake's rule moved down
   from the `mutual-tls` technology, which now asks it before it narrows by
   issuer — a platform service may not depend on a technology
   (`architecture.toml`), and the rule has one home.
@@ -499,7 +499,7 @@ one line):
   (`xmip_caller_release_v1`, the scoped `RoleContext` disposed); the
   session releases its own when it ends.
 - **No handle outlives what proved it**: past the certificate's `notAfter`
-  (`authenticate::x509::not_after_of`) it is no one, and stopping the
+  (`identity::authenticate::x509::not_after_of`) it is no one, and stopping the
   listener revokes every handle its sessions proved and any it would hand
   out after (`plane::held::revoke`). At most 65536 are held; past that a
   new caller is no one.
@@ -526,7 +526,7 @@ still act through the node as its own account. The node deciding for a
 relayed caller is the next step (the amendments below).
 
 Proved in the runtime (`plane::caller`, `plane::role`, the section 18 and
-21 exports, `secure_listener`), `xmip-core-authenticate` (`handshake`,
+21 exports, `secure_listener`), `xmip-core-identity` (`handshake`,
 `peer_credentials`) and `Xmip.Surface.Test` (`BrowserCallerTest`: a
 certificate the runtime did not answer for proves no one).
 
@@ -546,7 +546,7 @@ node must decide.* Built (decided by the assistant, each in one line):
   network listener — hands the node the leaf certificate its browser
   presented (`Vouch`, `plane::call::VOUCH`). The node verifies it against
   its own `[operate] anchors` for client authentication
-  (`authenticate::x509::verify`, `Chain::from_der`), runs it through its
+  (`identity::authenticate::x509::verify`, `Chain::from_der`), runs it through its
   own authentication gate (`plane::caller::certificate`) and holds the
   caller (`plane::vouched`), answering a handle of its own, a random
   64-bit number as every caller handle is (`plane::handle`).
@@ -555,7 +555,7 @@ node must decide.* Built (decided by the assistant, each in one line):
   call. The node acts for the caller only where the connection's identity
   is a relay and the handle was issued to that very identity, before the
   earliest `notAfter` of the path the node verified — the leaf's, an
-  intermediate's or the anchor's (`authenticate::x509::Path::not_after`,
+  intermediate's or the anchor's (`identity::authenticate::x509::Path::not_after`,
   amendment 2026-11-04) — and not yet let go (`Unvouch`); a handle
   presented through any other identity is no one. The act is admitted by
   the caller's own role, never the relay's: **relaying grants no act of its
@@ -608,7 +608,7 @@ under other anchors and a node relaying for no one act for no one; two
 callers acting at once through one surface each reach the node as their
 own),
 `xmip-core-configure` (`[operate] relay` takes `anchors`),
-`xmip-core-authenticate` (`Chain::from_der`), `Xmip.Surface.Test`
+`xmip-core-identity` (`Chain::from_der`), `Xmip.Surface.Test`
 (`GatedCallerTest`: two callers acting at once through the gate, hopping
 threads, each reach the surface behind it as their own) and the System Tests
 (`served::given`: a tester's operator certificate, signed by the
@@ -730,13 +730,13 @@ forever. Decided by the assistant, for the owner to overrule:
   callers holding that role: a certificate by its subject or by an
   alternative name it carries, a DNS name or a user principal name — the
   one reading of what a certificate names,
-  `authenticate::x509::name::names`; an account on the local endpoint by
+  `identity::authenticate::x509::name::names`; an account on the local endpoint by
   the name the operating system gives it, without regard to case on
   Windows. `[operate] role` is deleted with every use.
 - **Closed by default.** A caller no list names holds no role and is
   refused every call, the publication included, in words
   (`plane::role::admitted`): proving who it is grants nothing. The rule is
-  the one admission's, `authorize::plane::granted`: the standing a plane
+  the one admission's, `identity::authorize::plane::granted`: the standing a plane
   grants a caller is the least its own entries are listed with, none where
   none is. A name listed under two roles is refused as the node starts.
 - **A caller a relay vouches for** holds the role its own certificate is
@@ -774,7 +774,7 @@ relay's own act is refused; `tests/plane/bounded.rs`: a connection past
 the connections or the handshakes taken is closed, a place freed is taken
 again, a handshake dribbled a byte each 20 ms is cut at its deadline),
 `xmip-core-configure` (`[operate]`'s lists, one role a caller) and
-`xmip-core-authorize` (`plane::granted`).
+`xmip-core-identity` (`plane::granted`).
 
 Provenance: the review's findings; the keys, the defaults and closing by
 default are the assistant's, for the owner to overrule.
@@ -1048,7 +1048,7 @@ interact with Xmip, a Developer can change Xmip's behaviour.*
 - **Not built.** `plane::role::Role` and `Xmip.Surface`'s `Role` are ranked
   least first and every check asks for a role and up; one role crosses the
   C boundary and each surface shows one; `configure::operate` refuses a
-  name listed twice; `authorize::plane::granted` grants the least a
+  name listed twice; `identity::authorize::plane::granted` grants the least a
   caller's entries are listed with. Open problem 324.
 
 ## Amendment, 2026-12-08: the System Tests' authority is kept under its name, and a host on loopback is named by every name of loopback

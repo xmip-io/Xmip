@@ -4754,22 +4754,6 @@ dependencies = [
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
  "xmip-core-audit-windows-event-log",
- "xmip-core-authenticate",
- "xmip-core-authenticate-api-key",
- "xmip-core-authenticate-aws-sigv4",
- "xmip-core-authenticate-azure-sas",
- "xmip-core-authenticate-azure-shared-key",
- "xmip-core-authenticate-basic",
- "xmip-core-authenticate-bearer",
- "xmip-core-authenticate-caching-sha2-password",
- "xmip-core-authenticate-mutual-tls",
- "xmip-core-authenticate-mysql-native-password",
- "xmip-core-authenticate-ntlm",
- "xmip-core-authenticate-password",
- "xmip-core-authenticate-scram",
- "xmip-core-authenticate-ssh-key",
- "xmip-core-authorize",
- "xmip-core-authorize-location",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
@@ -4777,12 +4761,25 @@ dependencies = [
  "xmip-core-demote",
  "xmip-core-event",
  "xmip-core-firewall",
- "xmip-core-identify",
- "xmip-core-identify-api-key",
- "xmip-core-identify-certificate",
- "xmip-core-identify-ip",
- "xmip-core-identify-jwt",
- "xmip-core-identify-username",
+ "xmip-core-identity",
+ "xmip-core-identity-api-key",
+ "xmip-core-identity-aws-sigv4",
+ "xmip-core-identity-azure-sas",
+ "xmip-core-identity-azure-shared-key",
+ "xmip-core-identity-basic",
+ "xmip-core-identity-bearer",
+ "xmip-core-identity-caching-sha2-password",
+ "xmip-core-identity-certificate",
+ "xmip-core-identity-ip",
+ "xmip-core-identity-jwt",
+ "xmip-core-identity-location",
+ "xmip-core-identity-mutual-tls",
+ "xmip-core-identity-mysql-native-password",
+ "xmip-core-identity-ntlm",
+ "xmip-core-identity-password",
+ "xmip-core-identity-scram",
+ "xmip-core-identity-ssh-key",
+ "xmip-core-identity-username",
  "xmip-core-journey",
  "xmip-core-library-codec",
  "xmip-core-library-file",
@@ -5107,455 +5104,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "xmip-core-authenticate"
-version = "0.1.0"
-dependencies = [
- "aws-lc-rs",
- "rcgen",
- "rustls-pki-types",
- "rustls-webpki",
- "time",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-asn1",
- "xmip-core-library-codec",
- "xmip-core-library-jose",
- "xmip-core-library-ntlm",
- "xmip-core-library-tls",
- "zeroize",
-]
-
-[[package]]
-name = "xmip-core-authenticate-api-key"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-aws-sigv4"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-net",
-]
-
-[[package]]
-name = "xmip-core-authenticate-azure-sas"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-net",
-]
-
-[[package]]
-name = "xmip-core-authenticate-azure-shared-key"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-net",
- "zeroize",
-]
-
-[[package]]
-name = "xmip-core-authenticate-basic"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-bearer"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-caching-sha2-password"
-version = "0.1.0"
-dependencies = [
- "rsa",
- "sha1",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-certificate"
-version = "0.1.0"
-dependencies = [
- "rcgen",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-authenticate-certificate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-digest"
-version = "0.1.0"
-dependencies = [
- "md-5",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-jwt"
-version = "0.1.0"
-dependencies = [
- "p256",
- "rand 0.10.5",
- "rsa",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-jose",
-]
-
-[[package]]
-name = "xmip-core-authenticate-kerberos"
-version = "0.1.0"
-dependencies = [
- "aes",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-asn1",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-ldap"
-version = "0.1.0"
-dependencies = [
- "rcgen",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-asn1",
- "xmip-core-library-net",
- "xmip-core-library-tls",
-]
-
-[[package]]
-name = "xmip-core-authenticate-mutual-tls"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-authenticate-mysql-native-password"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-ntlm"
-version = "0.1.0"
-dependencies = [
- "md-5",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-ntlm",
-]
-
-[[package]]
-name = "xmip-core-authenticate-oauth2"
-version = "0.1.0"
-dependencies = [
- "rcgen",
- "serde_json",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-net",
- "xmip-core-library-tls",
-]
-
-[[package]]
-name = "xmip-core-authenticate-oidc"
-version = "0.1.0"
-dependencies = [
- "p256",
- "rand 0.10.5",
- "rsa",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-jose",
-]
-
-[[package]]
-name = "xmip-core-authenticate-pam"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-authenticate-password"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-authenticate-saml"
-version = "0.1.0"
-dependencies = [
- "rand 0.10.5",
- "rsa",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-tls",
-]
-
-[[package]]
-name = "xmip-core-authenticate-scram"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authenticate-ssh-key"
-version = "0.1.0"
-dependencies = [
- "ed25519-dalek",
- "p256",
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-codec",
- "xmip-core-library-ssh",
-]
-
-[[package]]
-name = "xmip-core-authenticate-windows"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authenticate",
- "xmip-core-context",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-authorize"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-abac"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
- "xmip-core-expression",
-]
-
-[[package]]
-name = "xmip-core-authorize-acl"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-artifact"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-cedar"
-version = "0.1.0"
-dependencies = [
- "cedar-policy",
- "serde_json",
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-claim"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-contract"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-location"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
- "xmip-core-library-codec",
-]
-
-[[package]]
-name = "xmip-core-authorize-opa"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
- "xmip-core-library-codec",
- "xmip-core-library-net",
-]
-
-[[package]]
-name = "xmip-core-authorize-party"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-policy"
-version = "0.1.0"
-dependencies = [
- "serde",
- "toml",
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-rbac"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-role"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
-]
-
-[[package]]
-name = "xmip-core-authorize-scope"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-authorize-transport"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-authorize",
- "xmip-core-context",
- "xmip-core-library-net",
-]
-
-[[package]]
 name = "xmip-core-cli"
 version = "0.1.0"
 dependencies = [
@@ -5593,12 +5141,12 @@ dependencies = [
  "xmip-core-action",
  "xmip-core-audit",
  "xmip-core-audit-file",
- "xmip-core-authorize",
- "xmip-core-authorize-party",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
  "xmip-core-event",
+ "xmip-core-identity",
+ "xmip-core-identity-party",
  "xmip-core-library-file",
  "xmip-core-library-net",
  "xmip-core-library-tls",
@@ -6062,205 +5610,502 @@ dependencies = [
 ]
 
 [[package]]
-name = "xmip-core-identify"
+name = "xmip-core-identity"
 version = "0.1.0"
 dependencies = [
+ "aws-lc-rs",
+ "rcgen",
+ "rustls-pki-types",
+ "rustls-webpki",
+ "time",
  "xmip-core",
  "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-asn1",
  "xmip-core-library-codec",
  "xmip-core-library-jose",
  "xmip-core-library-net",
  "xmip-core-library-ntlm",
+ "xmip-core-library-tls",
  "xmip-core-stream",
  "zeroize",
 ]
 
 [[package]]
-name = "xmip-core-identify-api-key"
+name = "xmip-core-identity-abac"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-expression",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-acl"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-api-key"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-codec",
 ]
 
 [[package]]
-name = "xmip-core-identify-certificate"
+name = "xmip-core-identity-artifact"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
 ]
 
 [[package]]
-name = "xmip-core-identify-contract"
+name = "xmip-core-identity-aws-sigv4"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
- "xmip-core-identify",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+ "xmip-core-library-net",
+]
+
+[[package]]
+name = "xmip-core-identity-azure-sas"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+ "xmip-core-library-net",
+]
+
+[[package]]
+name = "xmip-core-identity-azure-shared-key"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+ "xmip-core-library-net",
+ "zeroize",
+]
+
+[[package]]
+name = "xmip-core-identity-basic"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-bearer"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-caching-sha2-password"
+version = "0.1.0"
+dependencies = [
+ "rsa",
+ "sha1",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-cedar"
+version = "0.1.0"
+dependencies = [
+ "cedar-policy",
+ "serde_json",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-certificate"
+version = "0.1.0"
+dependencies = [
+ "rcgen",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-identity-certificate",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-claim"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-contract"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-stream",
 ]
 
 [[package]]
-name = "xmip-core-identify-cookie"
+name = "xmip-core-identity-cookie"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
  "xmip-core-library-net",
 ]
 
 [[package]]
-name = "xmip-core-identify-dns"
+name = "xmip-core-identity-digest"
 version = "0.1.0"
 dependencies = [
+ "md-5",
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-library-net",
-]
-
-[[package]]
-name = "xmip-core-identify-endpoint"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-identify-header"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
  "xmip-core-library-codec",
 ]
 
 [[package]]
-name = "xmip-core-identify-ip"
+name = "xmip-core-identity-dns"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
  "xmip-core-library-net",
 ]
 
 [[package]]
-name = "xmip-core-identify-jwt"
+name = "xmip-core-identity-endpoint"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-header"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-ip"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-net",
+]
+
+[[package]]
+name = "xmip-core-identity-jwt"
+version = "0.1.0"
+dependencies = [
+ "p256",
+ "rand 0.10.5",
+ "rsa",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-jose",
  "xmip-core-stream",
 ]
 
 [[package]]
-name = "xmip-core-identify-kerberos"
+name = "xmip-core-identity-kerberos"
 version = "0.1.0"
 dependencies = [
+ "aes",
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-library-asn1",
  "xmip-core-library-codec",
 ]
 
 [[package]]
-name = "xmip-core-identify-mac"
+name = "xmip-core-identity-ldap"
+version = "0.1.0"
+dependencies = [
+ "rcgen",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-asn1",
+ "xmip-core-library-net",
+ "xmip-core-library-tls",
+]
+
+[[package]]
+name = "xmip-core-identity-location"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-mac"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-net",
 ]
 
 [[package]]
-name = "xmip-core-identify-message"
+name = "xmip-core-identity-mutual-tls"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
- "xmip-core-stream",
+ "xmip-core-identity",
 ]
 
 [[package]]
-name = "xmip-core-identify-ntlm"
+name = "xmip-core-identity-mysql-native-password"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-ntlm"
+version = "0.1.0"
+dependencies = [
+ "md-5",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-ntlm",
 ]
 
 [[package]]
-name = "xmip-core-identify-oidc"
+name = "xmip-core-identity-oauth2"
 version = "0.1.0"
 dependencies = [
+ "rcgen",
+ "serde_json",
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+ "xmip-core-library-net",
+ "xmip-core-library-tls",
+]
+
+[[package]]
+name = "xmip-core-identity-oidc"
+version = "0.1.0"
+dependencies = [
+ "p256",
+ "rand 0.10.5",
+ "rsa",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-jose",
 ]
 
 [[package]]
-name = "xmip-core-identify-party"
+name = "xmip-core-identity-opa"
 version = "0.1.0"
 dependencies = [
+ "serde_json",
  "xmip-core",
- "xmip-core-identify",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+ "xmip-core-library-net",
 ]
 
 [[package]]
-name = "xmip-core-identify-saml"
+name = "xmip-core-identity-pam"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-party"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-password"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-policy"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-rbac"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-role"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-saml"
+version = "0.1.0"
+dependencies = [
+ "rand 0.10.5",
+ "rsa",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-codec",
+ "xmip-core-library-tls",
  "xmip-core-stream",
 ]
 
 [[package]]
-name = "xmip-core-identify-ssh-key"
+name = "xmip-core-identity-scope"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-scram"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
+]
+
+[[package]]
+name = "xmip-core-identity-ssh-key"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "p256",
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-codec",
  "xmip-core-library-ssh",
  "xmip-core-stream",
 ]
 
 [[package]]
-name = "xmip-core-identify-transport"
-version = "0.1.0"
-dependencies = [
- "xmip-core",
- "xmip-core-identify",
-]
-
-[[package]]
-name = "xmip-core-identify-username"
+name = "xmip-core-identity-stream"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-stream",
+]
+
+[[package]]
+name = "xmip-core-identity-transport"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+ "xmip-core-library-net",
+]
+
+[[package]]
+name = "xmip-core-identity-username"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
+]
+
+[[package]]
+name = "xmip-core-identity-windows"
+version = "0.1.0"
+dependencies = [
+ "xmip-core",
+ "xmip-core-context",
+ "xmip-core-identity",
 ]
 
 [[package]]
@@ -6684,13 +6529,13 @@ dependencies = [
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
  "xmip-core-audit-windows-event-log",
- "xmip-core-authorize",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
  "xmip-core-declaration",
  "xmip-core-event",
  "xmip-core-expression",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-library-tls",
@@ -6862,10 +6707,10 @@ version = "0.1.0"
 dependencies = [
  "rcgen",
  "xmip-core",
- "xmip-core-authorize",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-debugger",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-file",
  "xmip-core-library-net",
@@ -7030,7 +6875,7 @@ version = "0.1.0"
 dependencies = [
  "xmip-core",
  "xmip-core-context",
- "xmip-core-identify",
+ "xmip-core-identity",
  "xmip-core-library-codec",
 ]
 
@@ -7527,8 +7372,6 @@ dependencies = [
  "xmip-core-assign",
  "xmip-core-audit",
  "xmip-core-audit-file",
- "xmip-core-authenticate",
- "xmip-core-authorize",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
@@ -7539,7 +7382,7 @@ dependencies = [
  "xmip-core-event",
  "xmip-core-expression",
  "xmip-core-firewall",
- "xmip-core-identify",
+ "xmip-core-identity",
  "xmip-core-journey",
  "xmip-core-library-codec",
  "xmip-core-library-file",
@@ -7692,15 +7535,6 @@ dependencies = [
  "xmip-core-audit-file",
  "xmip-core-audit-syslog",
  "xmip-core-audit-windows-event-log",
- "xmip-core-authenticate",
- "xmip-core-authenticate-aws-sigv4",
- "xmip-core-authenticate-azure-shared-key",
- "xmip-core-authenticate-caching-sha2-password",
- "xmip-core-authenticate-mysql-native-password",
- "xmip-core-authenticate-password",
- "xmip-core-authenticate-ssh-key",
- "xmip-core-authorize",
- "xmip-core-authorize-party",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
@@ -7724,7 +7558,14 @@ dependencies = [
  "xmip-core-contract-xml-schema",
  "xmip-core-event",
  "xmip-core-firewall",
- "xmip-core-identify",
+ "xmip-core-identity",
+ "xmip-core-identity-aws-sigv4",
+ "xmip-core-identity-azure-shared-key",
+ "xmip-core-identity-caching-sha2-password",
+ "xmip-core-identity-mysql-native-password",
+ "xmip-core-identity-party",
+ "xmip-core-identity-password",
+ "xmip-core-identity-ssh-key",
  "xmip-core-journey",
  "xmip-core-library-codec",
  "xmip-core-library-file",
@@ -7890,8 +7731,8 @@ version = "0.1.0"
 dependencies = [
  "rustix",
  "xmip-core",
- "xmip-core-authenticate",
  "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-asn1",
  "xmip-core-library-codec",
  "xmip-core-library-file",
@@ -7918,11 +7759,11 @@ dependencies = [
  "xmip-core",
  "xmip-core-audit",
  "xmip-core-audit-file",
- "xmip-core-authorize-party",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
  "xmip-core-event",
+ "xmip-core-identity-party",
  "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-node",
@@ -8309,11 +8150,11 @@ dependencies = [
  "xmip-core",
  "xmip-core-audit",
  "xmip-core-audit-file",
- "xmip-core-authorize-party",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-context",
  "xmip-core-event",
+ "xmip-core-identity-party",
  "xmip-core-library-codec",
  "xmip-core-library-jose",
  "xmip-core-library-net",
@@ -8411,11 +8252,11 @@ dependencies = [
  "xmip-core",
  "xmip-core-audit",
  "xmip-core-audit-file",
- "xmip-core-authenticate",
- "xmip-core-authorize-party",
  "xmip-core-cluster",
  "xmip-core-configure",
  "xmip-core-event",
+ "xmip-core-identity",
+ "xmip-core-identity-party",
  "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-library-tls",
@@ -8733,8 +8574,8 @@ version = "0.1.0"
 dependencies = [
  "ed25519-dalek",
  "xmip-core",
- "xmip-core-authenticate",
  "xmip-core-context",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-library-ssh",
@@ -8747,7 +8588,7 @@ name = "xmip-core-transport-smb"
 version = "0.1.0"
 dependencies = [
  "xmip-core",
- "xmip-core-authenticate",
+ "xmip-core-identity",
  "xmip-core-library-codec",
  "xmip-core-library-net",
  "xmip-core-library-ntlm",

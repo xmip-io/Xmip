@@ -63,14 +63,14 @@ The gate and `Acceptance` are unchanged; what is new is the transport growing a
 A certificate touches all three, and they are not the same question — the estate
 keeps them in three capabilities and this work keeps that line (ADR-0019):
 
-- **Identification** (`xmip-core-identify`) — *who is claimed.* The certificate's
+- **Identification** (`xmip-core-identity`) — *who is claimed.* The certificate's
   subject or SAN is a claimed identity, a [`Presented`] value. Extracting it is
   not proving it.
-- **Authentication** (`xmip-core-authenticate`) — *does the claim hold.* The TLS
+- **Authentication** (`xmip-core-identity`) — *does the claim hold.* The TLS
   handshake or the certificate chain proves the subject cryptographically →
   `Verified::Proven`. This is the substrate the server-TLS work in clause 1
   builds.
-- **Authorization** (`xmip-core-authorize`) — *what may that proven party do.*
+- **Authorization** (`xmip-core-identity`) — *what may that proven party do.*
   Whether it may use this Receive or Send Location, this operation. A proven
   identity is not a permission (ADR-0009).
 
@@ -112,8 +112,8 @@ Each is security-critical and lands on its own, tested, rather than as one drop.
 
 - TLS, client and server, is `xmip-core-library-tls`: rustls over the aws-lc-rs
   provider (the amendment of 2026-09-23).
-- The two authenticators are `xmip-core-authenticate-certificate` and
-  `xmip-core-authenticate-mutual-tls`, each its own repository (the amendment of
+- The two authenticators are `xmip-core-identity-certificate` and
+  `xmip-core-identity-mutual-tls`, each its own repository (the amendment of
   2026-09-18); provisioning, ACME among its sources, is `xmip-core-provision`
   (the amendment of 2026-10-13).
 - The System Tests' authentication faults (ADR-0028) become exercisable against a
@@ -128,7 +128,7 @@ Step 4 of the build order, on the owner's *go ahead, and be sure to split
 into repos and modules so slicing and packaging can be done*. Built the same
 day, tested, each in its own repository as the manifest already had them:
 
-- **`authenticate/certificate`** walks the chain the first gate handed over
+- **`identity_certificate::authenticate`** walks the chain the first gate handed over
   as the `certificate.chain` proof to one of the anchors the node holds, at
   the clock it is given, against the CRLs it was configured with; then
   requires the leaf to name the claimed value — subject or DNS name — and
@@ -139,7 +139,7 @@ day, tested, each in its own repository as the manifest already had them:
   attributes whose `messageDigest` is the digest the transport measured of
   its content — so a `certificate` claim is refused until a transport
   reports that possession (ADR-0019, amendment 2026-11-11).
-- **`authenticate/mutual-tls`** records what the transport proved and redoes
+- **`identity/mutual-tls`** records what the transport proved and redoes
   no cryptography, as clause 1 says: the transport that verified the client
   chain in its handshake promotes `tls.peer.verified = verified`, the first
   gate presents that as the `mutual-tls.handshake` proof, and the gate
@@ -147,7 +147,7 @@ day, tested, each in its own repository as the manifest already had them:
   narrow the issuers it takes.
 - **X.509 is the capability's, behind a feature.** Two technologies need
   the chain walk, the names and the revocation lists, so they live in
-  `xmip-core-authenticate` (ADR-0044) as `authenticate::x509`, on only for
+  `xmip-core-identity` (ADR-0044) as `identity::authenticate::x509`, on only for
   the two that ask (`features = ["x509"]`) and absent from the sixteen that
   do not. The crypto beneath is webpki over ring — rustls's own — so the
   estate still admits one crypto dependency. A `mint` feature issues test
@@ -184,7 +184,7 @@ the record had said post-quantum before; this does.
   parameter sets, recognized by the identifiers RFC 9881 gives them.
   Verification is aws-lc-rs's, because ring has no post-quantum signature;
   so it is its own feature, `x509-alt` on the capability and `hybrid` on
-  `authenticate/certificate`, and a package is quantum-ready or not. The
+  `identity_certificate::authenticate`, and a package is quantum-ready or not. The
   classical walk stays on ring beneath webpki; the alternative walk follows
   the very path the classical walk proved, leaf to anchor, and verifies
   each certificate's alternative signature with its issuer's alternative
@@ -352,9 +352,9 @@ gates.
   content is read and reports the client's certificate (`tls::Peer`): its
   subject and issuer as `tls::Name` writes them, and its SHA-256
   fingerprint. `Name` — a distinguished name as its attributes, written in
-  one order — and the fingerprint moved down from `xmip-core-authenticate`,
+  one order — and the fingerprint moved down from `xmip-core-identity`,
   so the name a transport writes and the name the gates compare are one
-  implementation; `authenticate::x509` re-exports `Name` for the gates and
+  implementation; `identity::authenticate::x509` re-exports `Name` for the gates and
   keeps the alternative names and the user principal name, which are
   theirs. The word a transport writes for a verified handshake,
   `verified`, is `context::property::TLS_HANDSHAKE_VERIFIED`, which
@@ -562,7 +562,7 @@ ways and the pair a client checks a server by declared three times:
   identifiers the reader and provisioning's writer both name. Provisioning's
   walk (`provision::Parsed`) moved here; `tls::Name`,
   `peer::authenticates_servers` and `possession`'s transcript check, the
-  `x509` module of `xmip-core-authenticate` (alternative names, the user
+  `x509` module of `xmip-core-identity` (alternative names, the user
   principal name, validity, the alternative signature's extensions, the
   anchor's key) and the SAML gate's IdP key read through it. x509-parser is
   in no build of the estate. webpki stays the one that walks and verifies a
@@ -730,8 +730,8 @@ a redpanda Location's and a Party's `Topic` on the Event wire alike.
   `tls` feature links it; without it, `tls = true` is refused in words.
 - **SASL PLAIN, SCRAM-SHA-256 and SCRAM-SHA-512, both sides, each in its
   mechanism's module.** SCRAM's client and server are
-  `xmip-core-authenticate-scram`'s, PLAIN's message
-  `xmip-core-authenticate-password`'s (`plain`), and a transport reaches
+  `xmip-core-identity-scram`'s, PLAIN's message
+  `xmip-core-identity-password`'s (`plain`), and a transport reaches
   them through the capability's presenting trait alone, keeping its
   framing. A client's proof and a server's check use the keys the
   credential store derives its verifiers with, so the two sides cannot
@@ -746,7 +746,7 @@ a redpanda Location's and a Party's `Topic` on the Event wire alike.
   through the node's guard (`transport::Guard`) answers in TLS and keeps
   what the handshake proved under the names the identity gates read. One
   handed an `Admission` logs its client in through
-  `authenticate::admit::Admit` (`transport::admit`), opened on the channel
+  `identity::authenticate::admit::Admit` (`transport::admit`), opened on the channel
   it answers over: the mechanisms' inward sides before the identity gates,
   built where they are linked (ADR-0068, amendment 2026-12-04), as
   `net::login::Check` is for a one-message login. Before the login only
@@ -761,7 +761,7 @@ a redpanda Location's and a Party's `Topic` on the Event wire alike.
 Not built, recorded for after the demonstration of 2026-12-18: GSSAPI;
 OAUTHBEARER with an OAuth 2.0 client credentials token; `AWS_MSK_IAM`,
 which would present through Signature Version 4's own module,
-`xmip-core-authenticate-aws-sigv4`, since this day out of
+`xmip-core-identity-aws-sigv4`, since this day out of
 `xmip-core-transport-aws`; the Admin API's own security in redpanda.
 
 Provenance: the round's brief, 2026-12-03; the owner, 2026-12-04: *The core

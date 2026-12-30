@@ -35,8 +35,8 @@ technologies = [
   "xmip-core-transport-sftp",
   "xmip-core-transport-smtp",
   "xmip-core-transport-imap",
-  "xmip-core-authenticate-mutual-tls",
-  "xmip-core-authorize-location",
+  "xmip-core-identity-mutual-tls",
+  "xmip-core-identity-location",
   "xmip-core-route-content",
   "xmip-core-path-edi",
 ]

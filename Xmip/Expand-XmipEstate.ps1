@@ -297,7 +297,7 @@ function Assert-XmipNoMetadataCollision {
     <#
         A child sharing a name with a metadata key cannot exist: TOML would have
         to hold a scalar and a table at one key. It silently lost
-        xmip-core-authorize-role once. Never again quietly.
+        xmip-core-identity-role once. Never again quietly.
     #>
     [CmdletBinding()]
     [OutputType([void])]

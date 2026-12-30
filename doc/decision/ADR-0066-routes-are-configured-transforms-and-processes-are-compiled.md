@@ -838,7 +838,7 @@ panicked turn once the amendment had landed.
 The placement review the owner asked for (2026-11-13: *Do we have all code
 in the modules, repos that we should. This is a refactoring statement*;
 *Good that you found it, fix it*) found a second condition model:
-`xmip-core-authorize-abac` declared its own `Condition` — equals,
+`xmip-core-identity-abac` declared its own `Condition` — equals,
 not-equals, in and starts-with over an attribute, all-of and any-of — and
 decided it with its own evaluator, beside the one language clause 2 makes
 every condition in Xmip.
@@ -1506,7 +1506,7 @@ expression, used by routing forming a subscription.*
   `Namespaces`, `json` and `cursor`, and no longer depends on
   `xmip-core-library-codec`, which only the language's lexer read through.
   Promote and demote use path, as before. Route, process with its BPMN
-  design format, the attribute rule (`xmip-core-authorize-abac`, the
+  design format, the attribute rule (`xmip-core-identity-abac`, the
   amendment of 2026-11-13), operate's filter rows (clause 3) and the
   runtime use expression. A Work Process compiled from a design reaches it
   through process, and a Transform compiled from one, not built, will build

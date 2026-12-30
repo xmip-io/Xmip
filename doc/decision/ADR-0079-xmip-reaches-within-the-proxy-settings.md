@@ -51,7 +51,7 @@ objects does not belong.*
 
 Until this record a node dialed every far end directly: `net::connect`
 was the one TCP connect, and nothing in the estate read a proxy setting. In
-front of a node, `xmip-core-identify-ip` read `Forwarded` and
+front of a node, `xmip-core-identity-ip` read `Forwarded` and
 `X-Forwarded-For` from a list of trusted proxies nobody configured, and
 nothing read the PROXY protocol. BizTalk Server's adapters take a proxy per
 send handler and port, the .NET default or WinHTTP's; MuleSoft's

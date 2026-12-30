@@ -336,7 +336,7 @@ means the assistant's):
   2026-09-26 said: every subscriber is the Party it proved to be and is
   authorized as one (the amendment of 2026-11-11). Who may subscribe is one
   policy and nothing beside it — no second Party allow-list: a hub's gate
-  (`gate`) is the `authorize::Authorizer`s it is handed (`Hub::authorize_by`),
+  (`gate`) is the `identity::authorize::Authorizer`s it is handed (`Hub::authorize_by`),
   the node's as it starts, or one the program hosting the hub takes from the
   authorize capability — "these Parties" is the party technology's
   `PartyPolicy`, which the System Tests and every test hand their hub, never

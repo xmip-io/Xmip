@@ -145,7 +145,7 @@ record = ["ADR-0019 (amendments 2026-10-19 and 2026-10-20)", "ADR-0024 (amendmen
 [implementation.linked-transports]
 name = "The transports a node runs"
 state = "assembled"
-note = "`xmip-service` links 86 of the 88 declared transports, each a `transport-<technology>` feature of the root crate a site names: activemq, amqp, as2, as4, aws-kinesis, aws-s3, aws-sns, aws-sqs, azure-blob, azure-event-grid, azure-event-hubs, azure-service-bus, bacnet, bluetooth, can-bus, canopen, coap, cotp, db2, dds, dhcp, dicom, dnp3, dns, ethercat, ethernet, ethernet-ip, file, ftp, google-cloud-storage, google-pub-sub, hart, http, ibm-mq, iec-60870-5-104, iec-61850, imap, io-link, iso-tp, j1939, kafka, knx, lorawan, m-bus, mariadb, mdns, mllp, modbus, mqtt, msmq, mssql, mysql, named-pipe, nats, nats-jetstream, nfs, obd-ii, opc-ua, oracle, peppol, pop3, postgresql, profinet, rabbitmq, redis-streams, redpanda, s7comm, secs-gem, serial, sftp, smb, smtp, snmp, sqlite, ssdp, syslog, tcp, thread, udp, uds, unix-socket, webdav, websocket, wireless-hart, wireless-m-bus and zigbee; bluetooth, can-bus, canopen, ethercat, ethernet, iso-tp, j1939, obd-ii, profinet, thread, uds, wireless-hart and zigbee on Linux alone, as they reach a link of the kernel's: a CAN interface through can-bus's `socketcan` and an Ethernet interface's raw socket through ethernet's `packet`, bound through `nix`'s safe calls, a Bluetooth controller through the kernel's L2CAP sockets on a dynamic PSM, rustix's calls and the one address rustix does not write, `sockaddr_l2`, bluetooth's file of unsafe code, and an IEEE 802.15.4 interface through net's `ieee802154`, an `AF_IEEE802154` datagram socket a user opens, under the transport capability's `ieee802154::Radio`. One node of the root's service test (`linked.rs`) sends one file dropped into it over every one of them at once, each to the far end its own crate stands (ADR-0051), and every far end takes it whole, a Unix domain socket's on Linux and macOS alone, and the far end of a technology that names what it writes — ftp, smb, nfs, webdav, aws-s3, azure-blob and google-cloud-storage — under the name the file was dropped as (`transport::file_name`; ADR-0024, amendment 2026-12-02); a Send Location that announces or answers in one datagram, mDNS a service, SSDP a device and DHCP a lease, is sent a document its protocol carries whole, and its far end is what hears it, a browser, a control point and a client; serial, hart, io-link and m-bus write to a device on a pseudo-terminal, which a node opens by its path as it opens a port, answering as the protocol's own crate answers on the SDK's bus in process, and wireless-m-bus to a receiver stick there, IMST's Wireless M-Bus Gateway host controller interface in SLIP frames, answering as its own crate's stick in process answers with a meter on its air, on Linux and macOS alone; the kernel's links are proven by the same node, in a user and network namespace the service test (`namespaced.rs`) runs itself again in, where it makes a virtual CAN interface for each CAN technology and a veth pair for each Ethernet one with no administrator, each far end its own crate's end on the kernel's link; thread, wireless-hart and zigbee are proven by a node each, one after the other (`aired.rs`), the node's Send Location on one IEEE 802.15.4 interface of the machine's and its far end on the other, the pair Linux's `mac802154_hwsim` makes, a Thread node taking the datagram, a WirelessHART device answering every request until it holds the Stream and a Zigbee node taking the transmission and acknowledging it, each its own crate's; pop3 only collects, and a node collects a maildrop's mail through it; the vendors' ten — aws-kinesis, aws-s3, aws-sns and aws-sqs signing with Signature Version 4, azure-blob with Shared Key, azure-event-grid with its topic key, azure-event-hubs and azure-service-bus with a Shared Access Signature, google-cloud-storage and google-pub-sub with a bearer token — present the identity their Location or its Party holds through its mechanism's presenter, the `authenticate::present::Presenter` of aws-sigv4, azure-shared-key, azure-sas or bearer (ADR-0068), the secret read as each request is signed, beside the Location's `access_key_id`, `account` or `key_name` where the protocol names who signs, and their far ends check a value the test draws and sets through the node as an operator does; so does ftp's, which admits the user its address names with the password the Location's secret holds; lorawan's far end is a device behind a gateway pointed at the node, its network server, over Semtech's UDP packet forwarder protocol, both the technology's own, the node listening where its Send Port's address says and the session's keys the secret it names, drawn and set as the vendors' are; bluetooth's far end listens on the second of two virtual controllers its crate makes over the kernel's `/dev/vhci`, answering the kernel's HCI commands itself, and the node's Send Location connects from the first, on Linux alone, where `/dev/vhci` is the user's and `bluetoothd` powers the controllers; file is carried by every other test of the service, and sftp by the System Tests' far ends. The HTTP technologies, and the vendors' riding on HTTP, are linked with TLS, Xmip's own, each through its own `tls` feature, so a Send Location reaches https://, as2s, as4s, msmqs and webdavs, and a vendor's https:// endpoint, as its address chooses, which the service test `encrypted.rs` proves over https:// to a far end in Xmip's TLS; a Receive Location riding on HTTP terminates no TLS yet. Not linked: aws and azure, what their vendors' transports speak and no transports."
+note = "`xmip-service` links 86 of the 88 declared transports, each a `transport-<technology>` feature of the root crate a site names: activemq, amqp, as2, as4, aws-kinesis, aws-s3, aws-sns, aws-sqs, azure-blob, azure-event-grid, azure-event-hubs, azure-service-bus, bacnet, bluetooth, can-bus, canopen, coap, cotp, db2, dds, dhcp, dicom, dnp3, dns, ethercat, ethernet, ethernet-ip, file, ftp, google-cloud-storage, google-pub-sub, hart, http, ibm-mq, iec-60870-5-104, iec-61850, imap, io-link, iso-tp, j1939, kafka, knx, lorawan, m-bus, mariadb, mdns, mllp, modbus, mqtt, msmq, mssql, mysql, named-pipe, nats, nats-jetstream, nfs, obd-ii, opc-ua, oracle, peppol, pop3, postgresql, profinet, rabbitmq, redis-streams, redpanda, s7comm, secs-gem, serial, sftp, smb, smtp, snmp, sqlite, ssdp, syslog, tcp, thread, udp, uds, unix-socket, webdav, websocket, wireless-hart, wireless-m-bus and zigbee; bluetooth, can-bus, canopen, ethercat, ethernet, iso-tp, j1939, obd-ii, profinet, thread, uds, wireless-hart and zigbee on Linux alone, as they reach a link of the kernel's: a CAN interface through can-bus's `socketcan` and an Ethernet interface's raw socket through ethernet's `packet`, bound through `nix`'s safe calls, a Bluetooth controller through the kernel's L2CAP sockets on a dynamic PSM, rustix's calls and the one address rustix does not write, `sockaddr_l2`, bluetooth's file of unsafe code, and an IEEE 802.15.4 interface through net's `ieee802154`, an `AF_IEEE802154` datagram socket a user opens, under the transport capability's `ieee802154::Radio`. One node of the root's service test (`linked.rs`) sends one file dropped into it over every one of them at once, each to the far end its own crate stands (ADR-0051), and every far end takes it whole, a Unix domain socket's on Linux and macOS alone, and the far end of a technology that names what it writes — ftp, smb, nfs, webdav, aws-s3, azure-blob and google-cloud-storage — under the name the file was dropped as (`transport::file_name`; ADR-0024, amendment 2026-12-02); a Send Location that announces or answers in one datagram, mDNS a service, SSDP a device and DHCP a lease, is sent a document its protocol carries whole, and its far end is what hears it, a browser, a control point and a client; serial, hart, io-link and m-bus write to a device on a pseudo-terminal, which a node opens by its path as it opens a port, answering as the protocol's own crate answers on the SDK's bus in process, and wireless-m-bus to a receiver stick there, IMST's Wireless M-Bus Gateway host controller interface in SLIP frames, answering as its own crate's stick in process answers with a meter on its air, on Linux and macOS alone; the kernel's links are proven by the same node, in a user and network namespace the service test (`namespaced.rs`) runs itself again in, where it makes a virtual CAN interface for each CAN technology and a veth pair for each Ethernet one with no administrator, each far end its own crate's end on the kernel's link; thread, wireless-hart and zigbee are proven by a node each, one after the other (`aired.rs`), the node's Send Location on one IEEE 802.15.4 interface of the machine's and its far end on the other, the pair Linux's `mac802154_hwsim` makes, a Thread node taking the datagram, a WirelessHART device answering every request until it holds the Stream and a Zigbee node taking the transmission and acknowledging it, each its own crate's; pop3 only collects, and a node collects a maildrop's mail through it; the vendors' ten — aws-kinesis, aws-s3, aws-sns and aws-sqs signing with Signature Version 4, azure-blob with Shared Key, azure-event-grid with its topic key, azure-event-hubs and azure-service-bus with a Shared Access Signature, google-cloud-storage and google-pub-sub with a bearer token — present the identity their Location or its Party holds through its mechanism's presenter, the `identity::authenticate::present::Presenter` of aws-sigv4, azure-shared-key, azure-sas or bearer (ADR-0068), the secret read as each request is signed, beside the Location's `access_key_id`, `account` or `key_name` where the protocol names who signs, and their far ends check a value the test draws and sets through the node as an operator does; so does ftp's, which admits the user its address names with the password the Location's secret holds; lorawan's far end is a device behind a gateway pointed at the node, its network server, over Semtech's UDP packet forwarder protocol, both the technology's own, the node listening where its Send Port's address says and the session's keys the secret it names, drawn and set as the vendors' are; bluetooth's far end listens on the second of two virtual controllers its crate makes over the kernel's `/dev/vhci`, answering the kernel's HCI commands itself, and the node's Send Location connects from the first, on Linux alone, where `/dev/vhci` is the user's and `bluetoothd` powers the controllers; file is carried by every other test of the service, and sftp by the System Tests' far ends. The HTTP technologies, and the vendors' riding on HTTP, are linked with TLS, Xmip's own, each through its own `tls` feature, so a Send Location reaches https://, as2s, as4s, msmqs and webdavs, and a vendor's https:// endpoint, as its address chooses, which the service test `encrypted.rs` proves over https:// to a far end in Xmip's TLS; a Receive Location riding on HTTP terminates no TLS yet. Not linked: aws and azure, what their vendors' transports speak and no transports."
 record = ["ADR-0015 (amendments 2026-11-24, 2026-11-25, 2026-11-27 and 2026-12-02)", "ADR-0019 (amendment 2026-10-29)", "ADR-0024 (amendment 2026-12-02)", "ADR-0051 (amendment 2026-11-27)", "ADR-0064 (amendment 2026-10-28)"]
 
 [implementation.arrival-validation]
@@ -283,7 +283,7 @@ record = ["ADR-0028 (amendment 2026-12-08)", "ADR-0072 (amendments 2026-12-08, 2
 [implementation.cluster-quests]
 name = "The Resilience, Security and Dependency Quests: a cluster's file read whole"
 state = "built"
-note = "Three Reports of a cluster's `cluster.xmip` read whole, each a module of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of baking things into a module where they do not belong) and each through configure's one reading of the file and `report::whole`: `xmip-core-report-resilience` a row per part, each role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (`configure::redundancy`); `xmip-core-report-security` a row per node, each identity context with its class and work and ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency` (`configure::residence`); `xmip-core-report-application-dependency` a row per Xmip Application, each connection and every gap with the action closing it (`configure::dependency`); where each piece of work runs is `configure::placed::running`'s. `xmip-core-operate`, the library every surface loads, lists the three among Xmip's own after the Firewall & Proxy Report and carries the list into the runtime's (`operate::reports`), since a platform service depends on no technology, and the runtime opens them as every Report, through `xmip_operate.h` section 25, handing in the cluster's file and `authenticate::mechanism::declared()`; a row per integration waits on open problem 64, and what only a running cluster answers on the probe of a running node."
+note = "Three Reports of a cluster's `cluster.xmip` read whole, each a module of its own under `xmip-core-report` (the owner, 2026-12-09: modules instead of baking things into a module where they do not belong) and each through configure's one reading of the file and `report::whole`: `xmip-core-report-resilience` a row per part, each role, Xmip Storage, its standbys' lag and each piece of work, a part only one node stands for a gap (`configure::redundancy`); `xmip-core-report-security` a row per node, each identity context with its class and work and ADR-0022's clauses 3 and 4 evaluated on them by `xcore::Residency` (`configure::residence`); `xmip-core-report-application-dependency` a row per Xmip Application, each connection and every gap with the action closing it (`configure::dependency`); where each piece of work runs is `configure::placed::running`'s. `xmip-core-operate`, the library every surface loads, lists the three among Xmip's own after the Firewall & Proxy Report and carries the list into the runtime's (`operate::reports`), since a platform service depends on no technology, and the runtime opens them as every Report, through `xmip_operate.h` section 25, handing in the cluster's file and `identity::authenticate::mechanism::declared()`; a row per integration waits on open problem 64, and what only a running cluster answers on the probe of a running node."
 record = ["ADR-0072 (amendment 2026-12-09)", "ADR-0022 (amendment 2026-12-09)", "ADR-0056 (amendment 2026-11-08)"]
 
 [implementation.embedded-storage]
@@ -490,7 +490,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-tls", "xmip-core-library-net", "xmip-core-library-sql", "xmip-core-library-mariadb", "xmip-core-context", "xmip-core-authenticate", "xmip-core"]
+    dependency = ["xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-tls", "xmip-core-library-net", "xmip-core-library-sql", "xmip-core-library-mariadb", "xmip-core-context", "xmip-core-identity", "xmip-core"]
         [xmip.core.transport.amqp]
         maturity = "scaffolded"
         dependency = ["xmip-core-library-codec", "xmip-core-event", "xmip-core-library-net", "xmip-core-context", "xmip-core"]
@@ -1190,201 +1190,154 @@ dependency = ["xmip-core-library-codec"]
     maturity = "scaffolded"
     dependency = ["xmip-core-node", "xmip-core-context", "xmip-core-contract", "xmip-core-path", "xmip-core"]
 
-    [xmip.core.identify]
-    description = "Common transport-level and message-level identification functionality."
+    [xmip.core.identity]
+    description = "Xmip's identity: identify who is claimed, authenticate that the claim is true, authorize what it may do. The base every identity technology builds on."
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context", "xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-jose", "xmip-core-library-net", "xmip-core-library-ntlm"]
-        [xmip.core.identify.api-key]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-context"]
-        [xmip.core.identify.certificate]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.identify.contract]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-stream"]
-        [xmip.core.identify.cookie]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
-        [xmip.core.identify.dns]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
-        [xmip.core.identify.endpoint]
-        maturity = "scaffolded"
-        dependency = ["xmip-core"]
-        [xmip.core.identify.header]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.identify.ip]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
-        [xmip.core.identify.jwt]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context", "xmip-core-library-jose"]
-        [xmip.core.identify.kerberos]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.identify.mac]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
-        [xmip.core.identify.message]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-stream"]
-        [xmip.core.identify.ntlm]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-library-ntlm", "xmip-core-context"]
-        [xmip.core.identify.oidc]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-jose"]
-        [xmip.core.identify.party]
-        maturity = "scaffolded"
-        dependency = ["xmip-core"]
-        [xmip.core.identify.saml]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-library-codec", "xmip-core-context"]
-        [xmip.core.identify.ssh-key]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-ssh"]
-        [xmip.core.identify.transport]
-        maturity = "scaffolded"
-        dependency = ["xmip-core"]
-        [xmip.core.identify.username]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-
-    [xmip.core.authenticate]
-    description = "Common transport-level and message-level authentication functionality."
-    architecturalDomain = "Capability"
-    repositoryRole = "common-capability"
-    maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-jose", "xmip-core-library-ntlm", "xmip-core-library-tls"]
-        [xmip.core.authenticate.api-key]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec"]
-        [xmip.core.authenticate.aws-sigv4]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-net"]
-        [xmip.core.authenticate.azure-sas]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-net"]
-        [xmip.core.authenticate.azure-shared-key]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-net"]
-        [xmip.core.authenticate.basic]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec"]
-        [xmip.core.authenticate.bearer]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec"]
-        [xmip.core.authenticate.caching-sha2-password]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec"]
-        [xmip.core.authenticate.certificate]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
-        [xmip.core.authenticate.digest]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec"]
-        [xmip.core.authenticate.jwt]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-jose"]
-        [xmip.core.authenticate.kerberos]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-asn1", "xmip-core-library-codec"]
-        [xmip.core.authenticate.ldap]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-asn1", "xmip-core-library-net", "xmip-core-library-tls"]
-        [xmip.core.authenticate.mutual-tls]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
-        [xmip.core.authenticate.mysql-native-password]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec"]
-        [xmip.core.authenticate.ntlm]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-ntlm"]
-        [xmip.core.authenticate.oauth2]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-net", "xmip-core-library-tls"]
-        [xmip.core.authenticate.oidc]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-jose"]
-        [xmip.core.authenticate.pam]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
-        [xmip.core.authenticate.password]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
-        [xmip.core.authenticate.saml]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-tls"]
-        [xmip.core.authenticate.scram]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec", "xmip-core-identify"]
-        [xmip.core.authenticate.ssh-key]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify", "xmip-core-library-codec", "xmip-core-library-ssh"]
-        [xmip.core.authenticate.windows]
-        maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
-
-    [xmip.core.authorize]
-    description = "Common transport-level and message-level authorization functionality."
-    architecturalDomain = "Capability"
-    repositoryRole = "common-capability"
-    maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.abac]
+    dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context", "xmip-core-library-asn1", "xmip-core-library-codec", "xmip-core-library-jose", "xmip-core-library-net", "xmip-core-library-ntlm", "xmip-core-library-tls"]
+        [xmip.core.identity.abac]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-expression"]
-        [xmip.core.authorize.acl]
+        [xmip.core.identity.acl]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.artifact]
+        [xmip.core.identity.api-key]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-library-codec", "xmip-core-context"]
+        [xmip.core.identity.artifact]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.cedar]
+        [xmip.core.identity.aws-sigv4]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.claim]
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec", "xmip-core-library-net"]
+        [xmip.core.identity.azure-sas]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.contract]
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec", "xmip-core-library-net"]
+        [xmip.core.identity.azure-shared-key]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.location]
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec", "xmip-core-library-net"]
+        [xmip.core.identity.basic]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
-        [xmip.core.authorize.opa]
+        [xmip.core.identity.bearer]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.caching-sha2-password]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.cedar]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.certificate]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.claim]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.contract]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context"]
+        [xmip.core.identity.cookie]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
+        [xmip.core.identity.digest]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.dns]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
+        [xmip.core.identity.endpoint]
+        maturity = "scaffolded"
+        dependency = ["xmip-core"]
+        [xmip.core.identity.header]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.ip]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
+        [xmip.core.identity.jwt]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-context", "xmip-core-library-jose"]
+        [xmip.core.identity.kerberos]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-asn1", "xmip-core-library-codec"]
+        [xmip.core.identity.ldap]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-asn1", "xmip-core-library-net", "xmip-core-library-tls"]
+        [xmip.core.identity.location]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.mac]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-library-net", "xmip-core-context"]
+        [xmip.core.identity.mutual-tls]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.mysql-native-password]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.ntlm]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-library-ntlm", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.oauth2]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec", "xmip-core-library-net", "xmip-core-library-tls"]
+        [xmip.core.identity.oidc]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-jose"]
+        [xmip.core.identity.opa]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-net", "xmip-core-library-codec"]
-        [xmip.core.authorize.party]
+        [xmip.core.identity.pam]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.policy]
+        [xmip.core.identity.party]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.rbac]
+        [xmip.core.identity.password]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.role]
+        [xmip.core.identity.policy]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context"]
-        [xmip.core.authorize.scope]
+        [xmip.core.identity.rbac]
         maturity = "scaffolded"
-        dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
-        [xmip.core.authorize.transport]
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.role]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.saml]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-library-codec", "xmip-core-context", "xmip-core-library-tls"]
+        [xmip.core.identity.scope]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.scram]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
+        [xmip.core.identity.ssh-key]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-ssh", "xmip-core-library-codec"]
+        [xmip.core.identity.stream]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context", "xmip-core-stream"]
+        [xmip.core.identity.transport]
         maturity = "scaffolded"
         dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-net"]
+        [xmip.core.identity.username]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
+        [xmip.core.identity.windows]
+        maturity = "scaffolded"
+        dependency = ["xmip-core", "xmip-core-context"]
 
     [xmip.core.receive]
     description = "Common Receive Port and Receive Location functionality."
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-context", "xmip-core-identify"]
+    dependency = ["xmip-core", "xmip-core-context", "xmip-core-identity"]
 
     [xmip.core.route]
     description = "Common publication, subscription and routing functionality."
@@ -2023,8 +1976,7 @@ dependency = ["xmip-core-library-codec"]
         # A Work Process task's Assignments (ADR-0066, amendment 2026-10-22).
         "xmip-core-assign",
         "xmip-core-audit",
-        "xmip-core-authenticate",
-        "xmip-core-authorize",
+        "xmip-core-identity",
         # Who a cluster's members are, which the operate plane's gatherer is
         # handed (`plane::gather`; ADR-0052, amendment 2026-11-13).
         "xmip-core-cluster",
@@ -2043,7 +1995,6 @@ dependency = ["xmip-core-library-codec"]
         # crossings the Firewall & Proxy Report sets the counts beside (ADR-0072,
         # amendments 2026-12-08, 2026-12-09 and 2026-12-10).
         "xmip-core-firewall",
-        "xmip-core-identify",
         "xmip-core-journey",
         "xmip-core-library-codec",
         # A test's own temporary folder for the test authority, under
@@ -2105,7 +2056,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-library-sql",
         "xmip-core-library-tls",
         "xmip-core-secret",
-        "xmip-core-authorize",
+        "xmip-core-identity",
         # The one Rotation its Storage client turns on, from the cluster's
         # pure part (ADR-0056, amendment 2026-11-13).
         "xmip-core-cluster",
@@ -2152,7 +2103,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Platform"
     repositoryRole = "platform-service"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-action", "xmip-core-audit", "xmip-core-authorize", "xmip-core-context", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core-node", "xmip-core-observe", "xmip-core-party", "xmip-core-resilience"]
+    dependency = ["xmip-core", "xmip-core-action", "xmip-core-audit", "xmip-core-identity", "xmip-core-context", "xmip-core-event", "xmip-core-library-net", "xmip-core-library-tls", "xmip-core-node", "xmip-core-observe", "xmip-core-party", "xmip-core-resilience"]
 
     # Surfaces, ADR-0014. abi is above. These three were named in surface and had
     # no module, so they were invisible to repository creation.
@@ -2188,7 +2139,7 @@ dependency = ["xmip-core-library-codec"]
         "xmip-core-audit-file",
         "xmip-core-audit-syslog",
         "xmip-core-audit-windows-event-log",
-        "xmip-core-authorize",
+        "xmip-core-identity",
         "xmip-core-cluster",
         "xmip-core-configure",
         "xmip-core-context",
@@ -2591,16 +2542,15 @@ dependency = ["xmip-core-library-codec"]
             "xmip-core-audit-file",
             "xmip-core-audit-syslog",
             "xmip-core-audit-windows-event-log",
-            "xmip-core-authenticate",
+            "xmip-core-identity",
             # The object cabinets sign and check by the mechanism's own module
             # (`remote.rs`; ADR-0068, amendment 2026-12-04).
-            "xmip-core-authenticate-aws-sigv4",
-            "xmip-core-authenticate-azure-shared-key",
-            "xmip-core-authenticate-mysql-native-password",
-            "xmip-core-authenticate-password",
-            "xmip-core-authenticate-ssh-key",
-            "xmip-core-authorize",
-            "xmip-core-authorize-party",
+            "xmip-core-identity-aws-sigv4",
+            "xmip-core-identity-azure-shared-key",
+            "xmip-core-identity-mysql-native-password",
+            "xmip-core-identity-password",
+            "xmip-core-identity-ssh-key",
+            "xmip-core-identity-party",
             # The run's roster as the cluster's membership (`real.rs`; ADR-0028,
             # amendment 2026-11-13).
             "xmip-core-cluster",
@@ -2628,7 +2578,6 @@ dependency = ["xmip-core-library-codec"]
             # The reference environment's firewall, enforced on the processes it
             # spawns (`external/firewall.rs`; ADR-0072, amendment 2026-12-09).
             "xmip-core-firewall",
-            "xmip-core-identify",
             "xmip-core-journey",
             "xmip-core-library-codec",
             "xmip-core-library-file",

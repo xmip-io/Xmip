@@ -48,7 +48,7 @@ above — because both are about names and have nothing else to read.
 | --- | --- | --- |
 | **Foundation** | things Xmip *is* | `xmip-core`, `xmip-core-abi`, `xmip-core-stream`, `xmip-core-message`, `xmip-core-context`, `xmip-core-journey`, `xmip-core-node`, `xmip-core-party`, `xmip-core-event` |
 | **Library** | what capabilities are built out of: the estate's own third-party code, holding no noun of Xmip's (ADR-0058, amendment 2026-11-13) | `xmip-core-library-tls`, `xmip-core-library-net`, `xmip-core-library-codec` |
-| **Capability** | things Xmip *does* | `xmip-core-receive`, `xmip-core-send`, `xmip-core-transport`, `xmip-core-logic`, `xmip-core-prepare`, `xmip-core-identify`, `xmip-core-authenticate`, `xmip-core-authorize`, `xmip-core-contract`, `xmip-core-path`, `xmip-core-expression`, `xmip-core-assign`, `xmip-core-transform`, `xmip-core-route`, `xmip-core-process`, `xmip-core-resilience`, `xmip-core-sdk` |
+| **Capability** | things Xmip *does* | `xmip-core-receive`, `xmip-core-send`, `xmip-core-transport`, `xmip-core-logic`, `xmip-core-prepare`, `xmip-core-identity`, `xmip-core-contract`, `xmip-core-path`, `xmip-core-expression`, `xmip-core-assign`, `xmip-core-transform`, `xmip-core-route`, `xmip-core-process`, `xmip-core-resilience`, `xmip-core-sdk` |
 | **Technology** | how a capability is implemented | `xmip-core-transport-ftp`, `xmip-core-path-xpath` |
 | **Operation** | running and governing Xmip | audit, observe, report, archive, CLI, PowerShell, GUI |
 | **Platform** | what a running node needs to keep the rest alive | `xmip-core-runtime`, `xmip-core-configure`, `xmip-core-persist`, `xmip-core-cluster` |
@@ -135,7 +135,7 @@ supervised and stopped, and whose subject is the node (the owner,
 `sync`. Event delivery is its feature `delivery`, which `sync` includes:
 the hub, its subscribers and their gate, an operator's acts, the forwarder
 and the Event link's conversation are started, held and stopped for a node,
-and they take the audit, authorize, observe and resilience crates that
+and they take the audit, identity, observe and resilience crates that
 Foundation may not (ADR-0058 clause 3; ADR-0065, amendment 2026-11-13).
 `event` keeps what an Event is — the Event, its taxonomy, its filter and
 its wire form — and depends on Foundation and Library alone. The
@@ -300,7 +300,7 @@ JSON  instances may travel over HTTP, FILE, FTP, MQ or any other transport
 ```
 
 Presenting a secret or an identity is security functionality, not a transport
-technology. That distinction is why `xmip-core-authenticate-kerberos` is not
+technology. That distinction is why `xmip-core-identity-kerberos` is not
 `xmip-core-transport-kerberos`.
 
 ## 5. Boundaries between the capabilities that overlap
@@ -514,8 +514,8 @@ Xmip/
 │       │   ├── asn1   codec   file   jose   mariadb   net
 │       │   └── ntlm   postgresql   sql   ssh   tls
 │       ├── capability/
-│       │   ├── receive   send   transport   logic   prepare   identify
-│       │   ├── authenticate   authorize   contract   path   expression   assign
+│       │   ├── receive   send   transport   logic   prepare   identity
+│       │   ├── contract   path   expression   assign
 │       │   ├── promote   demote   transform   route   process   retain   resilience
 │       │   └── secret   schedule   migrate   provision   unit
 │       └── operation/

@@ -387,7 +387,7 @@ canonical `Name`, `Get-XmipNamedTestSuite`, `Get-XmipTestSuiteRefusal`,
 
 The placeholder: ADR-0011 and ADR-0012, each with an amendment of its own
 pointing here; ADR-0014's `xmip-<provider>-gui`; ADR-0057's
-`xmip-<provider>-authenticate-scim`; `doc/architecture/repository-model.md`'s
+`xmip-<provider>-identity-scim`; `doc/architecture/repository-model.md`'s
 tree; `module/foundation/core/src/mechanism.rs`; and the module and test files
 above.
 
@@ -591,7 +591,7 @@ provider*, and *ACME is for the certificate provider*.
   where a sentence needs a noun.
 - **Where a literal is needed**, a provider is `example` and a Party or
   tenant is `party-x`: the mount test's declared repositories, the tenant a
-  claim carries (`authorize/claim`), the cloud project a Pub/Sub topic sits in
+  claim carries (`identity/claim`), the cloud project a Pub/Sub topic sits in
   (`transport/google-pub-sub`, five places), and a dynamic module's entry-point
   symbol in `platform/runtime`, which read `acme_create_v1` and now reads
   `party_create_v1`.

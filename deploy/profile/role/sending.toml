@@ -7,11 +7,9 @@ description = "Serves the send stage: a Send Port starts here."
 
 features = [
     "archive",
-    "authenticate",
-    "authorize",
     "contract",
     "demote",
-    "identify",
+    "identity",
     "party",
     "path",
     "persist",

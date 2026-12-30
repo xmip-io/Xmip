@@ -276,9 +276,8 @@ whether a repository does what its README says and whether its own tests
 prove it — neither is mechanical, and guessing would put the manifest back
 where this amendment found it. The candidates are visible in the sizes above
 and are the owner's to rule on, repository by repository: `xmip-core-abi`,
-`xmip-core-runtime`, `xmip-core-transport`, `xmip-core-authenticate`,
-`xmip-core-contract`, `xmip-core-identify`, `xmip-core-authorize`,
-`xmip-core-message`, `xmip-core-path` and `xmip-core-archive` each hold
+`xmip-core-runtime`, `xmip-core-transport`, `xmip-core-identity`,
+`xmip-core-contract`, `xmip-core-message`, `xmip-core-path` and `xmip-core-archive` each hold
 thousands of lines of their own.
 
 **Seven composed repositories sit nearest the line and were still moved**:

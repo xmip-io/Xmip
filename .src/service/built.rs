@@ -54,8 +54,8 @@
 mod authenticate;
 
 use audit::program_audit::ProgramAudit;
-#[cfg(feature = "identify")]
-use identify::TransportIdentifier;
+#[cfg(feature = "identity")]
+use identity::identify::TransportIdentifier;
 use runtime::linked::{
     Linked, LinkedArchive, LinkedEngine, LinkedKeyStore, LinkedTransport, LocationPolicy,
 };
@@ -80,7 +80,7 @@ pub(crate) fn linked(audit: &ProgramAudit) -> Linked {
         administration: administration(),
         key_stores: key_stores(),
         archives: archives(),
-        #[cfg(feature = "identify")]
+        #[cfg(feature = "identity")]
         transport_identifiers: transport_identifiers(),
         location_policies: location_policies(),
         #[cfg(feature = "resilience")]
@@ -101,7 +101,7 @@ fn retry(tries: u32, backoff: std::time::Duration) -> Box<dyn resilience::Guard>
 /// The policies this build sets up from the Locations a node starts.
 pub(crate) fn location_policies() -> Vec<LocationPolicy> {
     vec![
-        #[cfg(feature = "authorize-location")]
+        #[cfg(feature = "identity-location")]
         location,
     ]
 }
@@ -114,9 +114,9 @@ pub(crate) fn location_policies() -> Vec<LocationPolicy> {
 /// Location the node starts, as it admits Receive Locations*). A Location's
 /// hours and the identities it admits by value have no key in a node's
 /// configuration yet.
-#[cfg(feature = "authorize-location")]
-fn location(started: runtime::linked::Started<'_>) -> Box<dyn authorize::Authorizer> {
-    use authorize_location::{Admission, LocationPolicy};
+#[cfg(feature = "identity-location")]
+fn location(started: runtime::linked::Started<'_>) -> Box<dyn identity::authorize::Authorizer> {
+    use identity_location::{Admission, LocationPolicy};
     let receive = started
         .receive
         .iter()
@@ -223,20 +223,20 @@ pub(crate) fn archives() -> Vec<LinkedArchive> {
 /// before the peer it connected from, and the certificate a TLS handshake
 /// verified before a credential sent inside the connection, and the sender
 /// a broker delivered a message as before the peer address.
-#[cfg(feature = "identify")]
+#[cfg(feature = "identity")]
 pub(crate) fn transport_identifiers() -> Vec<Box<dyn TransportIdentifier>> {
     vec![
-        #[cfg(feature = "identify-certificate")]
-        Box::new(identify_certificate::Certificate),
-        #[cfg(feature = "identify-jwt")]
-        Box::new(identify_jwt::Jwt::bearer()),
-        #[cfg(feature = "identify-api-key")]
-        Box::new(identify_api_key::ApiKey::default()),
-        #[cfg(feature = "identify-username")]
-        Box::new(identify_username::Username::default()),
-        Box::new(identify::broker::Broker),
-        #[cfg(feature = "identify-ip")]
-        Box::new(identify_ip::IpIdentifier::new()),
+        #[cfg(feature = "identity-certificate")]
+        Box::new(identity_certificate::identify::Certificate),
+        #[cfg(feature = "identity-jwt")]
+        Box::new(identity_jwt::identify::Jwt::bearer()),
+        #[cfg(feature = "identity-api-key")]
+        Box::new(identity_api_key::identify::ApiKey::default()),
+        #[cfg(feature = "identity-username")]
+        Box::new(identity_username::Username::default()),
+        Box::new(identity::identify::broker::Broker),
+        #[cfg(feature = "identity-ip")]
+        Box::new(identity_ip::IpIdentifier::new()),
     ]
 }
 
@@ -407,7 +407,7 @@ mod tests {
         assert_eq!(linked.clashes(), Vec::<String>::new());
     }
 
-    #[cfg(feature = "identify-ip")]
+    #[cfg(feature = "identity-ip")]
     #[test]
     fn the_first_gate_reads_the_peer_after_every_credential() {
         let mechanisms: Vec<String> = transport_identifiers()
@@ -418,13 +418,13 @@ mod tests {
         assert_eq!(mechanisms.last().map(String::as_str), Some("ip"));
     }
 
-    #[cfg(all(feature = "authorize-location", feature = "authenticate"))]
+    #[cfg(feature = "identity-location")]
     #[test]
     fn each_location_the_node_starts_admits_what_its_gates_authenticated() {
         // The crate, not this file's `authenticate` module.
-        use ::authenticate::{Acceptance, mechanism};
-        use authorize::{Action, Attempt};
         use context::{Alignment, AuthenticatedIdentity, IdentityFacts, Verified};
+        use identity::authenticate::{Acceptance, mechanism};
+        use identity::authorize::{Action, Attempt};
         use runtime::linked::Started;
         use runtime::receiving::ReceiveGate;
 

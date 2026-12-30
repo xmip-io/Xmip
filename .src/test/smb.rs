@@ -17,7 +17,7 @@
 
 use std::sync::Arc;
 
-use authenticate_ntlm::NtlmPresenter;
+use identity_ntlm::authenticate::NtlmPresenter;
 use transport::secured::Secured;
 use transport::{Configured as _, Login, Presenting, Transport as _};
 use transport_smb::SmbTransport;

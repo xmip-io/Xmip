@@ -1482,7 +1482,7 @@ A document whose subject is one module lives with that module
 ([ADR-0020](doc/decision/ADR-0020-documentation-structure.md), clause 3), in
 its `doc/` folder: the ABI specification and writing a Module in .NET
 (`module/foundation/abi`), identity
-per technology (`module/core/capability/authenticate`), adding a transport
+per technology (`module/core/capability/identity`), adding a transport
 (`module/core/capability/transport`), adding a contract
 (`module/core/capability/contract`), the cluster and node configuration
 documents and the Xmip Application (`module/platform/configure`), Work

@@ -48,7 +48,7 @@ What that produced, measured on 2026-09-19:
 - `xmip-core-resilience`, 1763 lines, sitting in Platform with the exact shape
   of a Capability: a `.src/` host crate (ADR-0049) with six technologies
   mounted beside it — retry, timeout, circuit-breaker, rate-limit, bulkhead,
-  fallback — which is the shape of `xmip-core-authenticate` and of no platform
+  fallback — which is the shape of `xmip-core-identity` and of no platform
   service. ADR-0048 calls each of the six a technology in as many words.
 - `xmip-core-runtime`, 4332 lines over fourteen files, with `generation.rs`
   among them — a file whose own first line reads *"What a Message generation
@@ -180,8 +180,8 @@ A file is tested the same way a repository is.
   move it whole. Until then it stays where it is, and this record says so
   rather than leaving a reader to wonder why the rule did not bite.
 - `outcome.rs` **stays, deliberately.** `Arrived` is a definition and clause 1
-  would send it to Foundation, but it quotes `authenticate::Refusal`,
-  `authorize::Decision` and `route::Routing` at once. `xmip-core-context`
+  would send it to Foundation, but it quotes `identity::authenticate::Refusal`,
+  `identity::authorize::Decision` and `route::Routing` at once. `xmip-core-context`
   cannot hold it without a cycle — all three already depend on context — and
   `xmip-core-journey` could hold it only by inverting the estate's direction.
   Clause 3 decides it: it stays with the crate that composes the three. This

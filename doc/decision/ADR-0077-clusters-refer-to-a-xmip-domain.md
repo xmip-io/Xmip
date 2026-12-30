@@ -235,7 +235,7 @@ such as
 or [OpenText eDirectory](https://www.netiq.com/documentation/edirectory/):
 the persons it declares roles for are the directory's. Xmip reaches the
 directory through its own authentication modules
-(`module/core/capability/authenticate`: `kerberos`, `ldap`, `ntlm`,
+(`module/core/capability/identity`: `kerberos`, `ldap`, `ntlm`,
 `windows`), and [LDAP (RFC 4511)](https://www.rfc-editor.org/rfc/rfc4511),
 which both directories speak, is the standard it reads them by.
 

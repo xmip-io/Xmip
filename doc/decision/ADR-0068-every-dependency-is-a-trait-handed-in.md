@@ -319,10 +319,10 @@ mechanism Xmip implements in one list, `xcore::mechanism::named` looking a
 word up there, so the foundation knew every technology by name.
 
 - **A transport reaches an identity's mechanism through a trait alone.**
-  Outward it holds `authenticate::present::Presenter`, handed in by the
+  Outward it holds `identity::authenticate::present::Presenter`, handed in by the
   runtime as it resolves what a Location presents (ADR-0019 clause 3,
   amendments 2026-12-03 and 2026-12-04). Inward, a far end steps a client
-  through `authenticate::admit`. The transport capability re-exports both
+  through `identity::authenticate::admit`. The transport capability re-exports both
   (`transport::Frame`, `Form`, `Said`, `Step`, `Exchange`, `Channel`,
   `transport::admit`), so a technology has no Cargo edge to the
   authenticate capability and none to a mechanism's module. A test that
@@ -330,7 +330,7 @@ word up there, so the foundation knew every technology by name.
   secret as it is in any frame.
 - **Inward, a far end asks and never answers.** A far end that logs a
   client in, or takes a signed request, is handed an
-  `authenticate::admit::Admit`, built where the mechanisms are linked:
+  `identity::authenticate::admit::Admit`, built where the mechanisms are linked:
   `Gated` puts each mechanism's inward side (`Inward`, in its module)
   before the gates (`Gates`). The far end opens each exchange with what
   it knows as it opens (`Opening`: the channel, the user its protocol
@@ -347,7 +347,7 @@ word up there, so the foundation knew every technology by name.
   has a stand-in's (`http::fixture::admitting`, Kafka's
   `tests/security/stand_in.rs`).
 - **`xmip-service` is the composition root.** It links each presenter
-  behind its feature (`authenticate-<mechanism>`), hands the runtime the
+  behind its feature (`identity-<mechanism>`), hands the runtime the
   presenters (`runtime::linked::Linked::presenters`) and the mechanisms
   its authenticators and presenters declare (`Linked::mechanisms`), which
   the runtime joins with its identifiers' (`Linked::declared`), and a
@@ -363,7 +363,7 @@ word up there, so the foundation knew every technology by name.
   node refuses to start on that (`Linked::clashes`), as it does on a
   scheme two transports declare.
 
-Edges added: `xmip-core-transport` to `xmip-core-authenticate`, the
+Edges added: `xmip-core-transport` to `xmip-core-identity`, the
 capability's trait crate; `xmip-core-transport` to
 `xmip-core-library-mariadb`, optional behind its `mariadb` feature, for the
 login plugins' framing. No technology gained an edge to a mechanism's

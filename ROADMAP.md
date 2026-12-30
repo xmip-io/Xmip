@@ -176,6 +176,9 @@ every module pluggable, and no Message lost or held when a node stops.
 - **739.** A word with one meaning is written out where it is used
 - **740.** A node that validates carries every format there is
 - **741.** A Xmip Stream loses its context properties as it becomes a Xmip Message
+- **742.** What comes in is delivered minutes late while nodes stop and start again
+- **743.** The prerequisites name packages that AlmaLinux 10 does not have
+- **745.** The bytes that came in are let go, and read back from the Ledger
 
 ### D. What a buyer checks
 

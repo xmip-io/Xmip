@@ -377,7 +377,9 @@ function Get-XmipStagedGitlink {
         [string[]] $Path
     )
 
-    [string[]] $asked = @('diff', '--cached', '--raw', '--no-abbrev', '--') + $Path
+    # A mount that moved is one gone and one added: as a rename, git names both
+    # paths on one line.
+    [string[]] $asked = @('diff', '--cached', '--raw', '--no-abbrev', '--no-renames', '--') + $Path
 
     foreach ($line in @(Invoke-XmipGit -At $At -Arguments $asked)) {
         if ($line -match $script:XmipStagedGitlink) {

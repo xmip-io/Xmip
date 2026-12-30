@@ -331,7 +331,7 @@ found the repetition and the shape of the seam is the assistant's drafting.
 
 The owner, 2026-11-13: *Do we have all code in the modules, repos that we
 should. This is a refactoring statement*. The capability crate is where two
-technologies share, and `xmip-core-authenticate`'s credential store had
+technologies share, and `xmip-core-identity`'s credential store had
 grown into the estate's SHA-256, HMAC-SHA256 and PBKDF2, exported for its
 technologies while twelve crates elsewhere took `sha2` and seven `hmac`
 for the same three functions, provisioning and the TLS library hashed
@@ -342,7 +342,7 @@ through aws-lc-rs, and Kerberos took `sha1`, `hmac` and `pbkdf2` again:
   HMAC-SHA256 (`hmac_sha256`, `HmacSha256`, its check in constant time) and
   PBKDF2, from `sha2` and `hmac`, pure Rust; HMAC-SHA1 and PBKDF2-HMAC-SHA1
   are RFC 2104's construction over codec's own SHA-1 (`hmac_by`), which
-  NTLM's HMAC-MD5 takes over its `md-5`. `authenticate::store` keeps
+  NTLM's HMAC-MD5 takes over its `md-5`. `identity::authenticate::store` keeps
   `salted_password`, RFC 5802's term, and nothing else of it.
 - **Every caller calls it.** `api-key` and `bearer` (both gates),
   `digest`, `scram`, `jwt`, `kerberos`, `ntlm`, the X.509 mint, the JOSE

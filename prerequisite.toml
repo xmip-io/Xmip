@@ -6,7 +6,7 @@
 # release rather than pinning a version, which is why these declare a channel
 # and a floor rather than a target. The floor states what would break; it does
 # not freeze anything. Xmip integrates with ancient systems — see
-# module/core/capability/authenticate/doc/identity-by-technology.md, where the
+# module/core/capability/identity/doc/identity-by-technology.md, where the
 # protocols go back to the 1970s — but it does not run on them.
 #
 # PowerShell runs on Windows, Linux and macOS, so a prerequisite is declared
