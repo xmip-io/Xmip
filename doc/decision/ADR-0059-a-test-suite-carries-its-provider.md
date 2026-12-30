@@ -742,3 +742,21 @@ adds overlapping failures and full blackouts. A healthy dedicated pair
 switches at minute intervals in Chaos and Panic. Panic schedules its
 first blackout after 150 seconds and repeats every two minutes, halfway
 between switches. A pending storage election takes precedence.
+
+## Amendment, 2026-12-30: each suite is named by what it tests
+
+Agreed with the owner, and not built yet; open problem 753 is the work. The
+names of 2026-12-08 misled: Core is also the provider, and both of the suites
+it named are internal.
+
+| Today | Agreed | What it tests |
+| --- | --- | --- |
+| `Xmip.Core` | `Xmip.Test.Estate` | the rules between modules: style, records, scripts, deployment |
+| `Xmip.Internal` | `Xmip.Test.Module` | each module by itself |
+| `Xmip.ReferenceEnvironment` | `Xmip.Test.System` | real nodes, with real streams arriving and leaving |
+
+The Reference Environment itself keeps its name, and so does the Common
+Recommended Environment. `Test` stands in the name because it stands alone in
+lists and logs, and `Xmip.Module` may come to be a package. A provider's own
+form, `<Provider>.Xmip.<Purpose>`, is asked about before it changes. ADR-0028
+is amended in the same landing.

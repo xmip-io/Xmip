@@ -14,7 +14,7 @@
 
 Xmip tracks the newest release of every platform it depends on, a release
 candidate or a preview included until the first Linear release, and carries
-no compatibility with superseded ones. PowerShell 7.7.0 Core, .NET 11, latest
+no compatibility with superseded ones. PowerShell 7.7.1 Core, .NET 11, latest
 stable Rust, Pester 6 (the amendments below have every version).
 
 **The version numbers are not the decision** — they will be history soon enough.
@@ -76,7 +76,7 @@ Concretely, at the time of writing:
 
 | | Xmip requires | Explicitly not supported |
 | --- | --- | --- |
-| PowerShell | 7.7.0 or later, Core edition | Windows PowerShell (5.1, .NET Framework) |
+| PowerShell | 7.7.1 or later, Core edition | Windows PowerShell (5.1, .NET Framework) |
 | .NET | 11 | 8, 9, 10 |
 | Rust | latest stable, via `rust-toolchain.toml` | any pinned older toolchain |
 | Pester | 6 or later | 3, 5 |
@@ -99,7 +99,7 @@ does not freeze anything.
 ### Corollaries
 
 **A version floor is a real refusal.** `#requires -PSEdition Core` and
-`#requires -Version 7.7.0` are not advisory. A machine below the floor is told so
+`#requires -Version 7.7.1` are not advisory. A machine below the floor is told so
 by PowerShell, by name and version, and nothing runs. That error message *is*
 the compatibility documentation.
 
@@ -777,6 +777,20 @@ floor a second time. A script run on its own, a test file, a DSC script or
 **Provenance.** The rule is the owner's (amendment 2026-11-02); the versions
 read from the gallery and the extension's package, and the checks, are the
 assistant's, at the coordinator's order, 2026-12-09.
+
+## Amendment, 2026-12-30: PowerShell 7.7.1 and Rust 1.101
+
+The owner: *Change the requirements, we only work with the latest.* The rule
+of 2026-11-02 applied that day:
+
+| | Xmip requires | Source |
+| --- | --- | --- |
+| PowerShell | 7.7.1 or later, Core edition: every `#requires -Version`, both manifests and `prerequisite.toml` | GitHub releases, 2026-12-08 |
+| Rust | 1.101.0, the latest stable, by `rust-toolchain.toml`'s channel | Rust releases, 2026-12-22 |
+| .NET | the SDK 11.0.101, the latest already | .NET release metadata, 2026-12-08 |
+
+Xmip is run with `pwsh`, never with `powershell`, which on Windows is Windows
+PowerShell 5.1.
 
 ## Alternatives considered
 

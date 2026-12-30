@@ -190,3 +190,19 @@ metadata --format-version 1` exits 0 in 60 s and `cargo check --workspace
 -j 12` in 8 minutes, RocksDB resolved at the version kept, 11.8.1
 (open problem 246 has what else floats). `cargo publish --dry-run -p
 xmip-core-abi` exits 0.
+
+## Amendment, 2026-12-30: the same code stands in one place
+
+The owner: *We only need the same code in one place.* A rule written twice
+comes to say two things: which ports a node listens on was worked out in two
+places, which disagreed about the witness, and a firewall kept a cluster's
+Storage nodes out.
+
+1. A rule has one home, in the lowest layer that everyone who needs it can
+   reach, and everyone calls it. Two copies compared by a test are still two.
+2. `test/Duplication.Test.ps1` fails on a function of 60 tokens or more that
+   ships twice, whatever its names are (`test/Find-XmipRepeatedFunction.ps1`).
+3. Two short functions stay two where each answers a trait for its own type
+   and the shared one would be longer than either.
+
+Open problem 746 says what is left.

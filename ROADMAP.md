@@ -181,6 +181,12 @@ every module pluggable, and no Message lost or held when a node stops.
 - **745.** The bytes that came in are let go, and read back from the Ledger
 - **746.** The same code stands in more than one place
 - **747.** The Firewall & Proxy Report leaves out what the machines themselves need
+- **748.** A machine made on Proxmox has a host key the deployment does not know
+- **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
+- **751.** The text says Xmip Work Process, and the owner's word is Work Process
+- **752.** The types are named `Stream`, `Message` and `Journey`, without Xmip
+- **753.** The test suites are not named by what they test
+- **754.** An expression is not written as Rust writes it
 
 ### D. What a buyer checks
 

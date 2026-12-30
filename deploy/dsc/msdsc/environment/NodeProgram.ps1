@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     A program placed on a machine and registered as its service by its own

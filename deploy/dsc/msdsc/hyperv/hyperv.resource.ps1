@@ -1,4 +1,4 @@
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The Xmip resources of the Hyper-V template (README.md): an environment's

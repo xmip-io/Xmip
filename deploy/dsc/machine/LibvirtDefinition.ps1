@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # What a machine is on a libvirt host, as libvirt reads it: the network, the
 # pool and the domain definitions, the pool volumes a machine is made of, the
 # DVD drives its media are in and the record that says it is installed. One
@@ -333,35 +333,6 @@ function Get-LibvirtGuestDevice {
     "    <tpm model='tpm-crb'><backend type='emulator' version='2.0'/></tpm>"
 }
 
-function New-LibvirtAnswerMedium {
-    <#
-    .SYNOPSIS
-    Writes one machine's answer medium at $Path, as KVM's machines read it:
-    its static MAC by KVM's prefix, the guest agent in its packages and
-    KVM's clock as chrony's source.
-    #>
-    [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable] $Instance,
-
-        [Parameter(Mandatory)]
-        [string] $Path
-    )
-
-    [hashtable] $asked = @{
-        Machine      = [pscustomobject] $Instance
-        MacAddress   = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
-            $script:LibvirtMacPrefix)
-        GuestPackage = $script:LibvirtGuestPackage
-        Clock        = $script:LibvirtClock
-    }
-    if ($PSCmdlet.ShouldProcess($Path, 'Write the answer medium')) {
-        [hashtable] $medium = Get-MachineAnswerMedium @asked
-        New-MachineAnswerMedium -Path $Path -Medium $medium -Confirm:$false
-    }
-}
 
 function Get-LibvirtMachinePlan {
     <#

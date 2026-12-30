@@ -725,7 +725,7 @@ backend for .NET MAUI, a preview, are its other targets
 
 | | Windows | Linux | macOS |
 | --- | --- | --- | --- |
-| PowerShell 7.7.0 or later, Core edition | `winget` | `snap`, `apt`, `dnf`, `zypper`, `pacman` | `brew` |
+| PowerShell 7.7.1 or later, Core edition | `winget` | `snap`, `apt`, `dnf`, `zypper`, `pacman` | `brew` |
 | Prerequisites | `Install-XmipPrerequisite` reads [`prerequisite.toml`](prerequisite.toml), one package per operating system and package manager | | |
 | Desired state | The cluster file's `[environment]` table and `Deploy-XmipEnvironment` (`deploy/dsc`): Microsoft Desired State Configuration (DSC) v3 (`msdsc`, where `-Technology` is left out) makes the machines on Hyper-V (`hyperv`, the host's kind) and what runs inside them (`environment`), or `-Technology ansible` names Ansible, whose controller is a Linux machine | the machines on the Kernel-based Virtual Machine (KVM) through libvirt (`libvirt`, the host's kind) and the nodes, by the same command in either technology | refused in words: a macOS host is not written yet |
 | Remote operation | PowerShell Remoting over Windows Remote Management (WinRM) or SSH | SSH | SSH |

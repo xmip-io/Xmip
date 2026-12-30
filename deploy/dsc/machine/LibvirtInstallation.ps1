@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # What installing one machine on a libvirt host does, for both technologies:
 # virsh on the system connection; the machine's media put in the pool whole,
 # its domain defined and started, Enter pressed for a Windows ISO; and its
@@ -225,7 +225,7 @@ function Start-LibvirtMachineInstallation {
         [IO.DirectoryInfo] $private = New-LibvirtPrivateFolder
         try {
             [string] $answer = Join-Path -Path $private.FullName -ChildPath $plan.volume.Answer
-            New-LibvirtAnswerMedium -Instance $Instance -Path $answer -Confirm:$false
+            New-MachineAnswer -Instance $Instance -Path $answer -Hypervisor libvirt -Confirm:$false
             Add-LibvirtVolume -Pool $pool -Name $plan.volume.Answer -Path $answer
         }
         finally {

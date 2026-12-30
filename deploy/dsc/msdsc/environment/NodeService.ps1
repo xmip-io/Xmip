@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The node's service on its machine (node.resource.ps1): whether it runs

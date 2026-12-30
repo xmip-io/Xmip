@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # What an unattended installation reads, written for one machine: Windows
 # Setup's autounattend.xml and Anaconda's kickstart, and the small ISO image
 # that carries them. Each answer is text and nothing else. One home for every

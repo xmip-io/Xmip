@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # The Xmip.Libvirt/Network and Xmip.Libvirt/Pool kinds (libvirt.resource.ps1).
 #
 # Network: a libvirt network, with NAT through the host where the

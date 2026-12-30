@@ -905,7 +905,13 @@ place until it is told, and its bytes while it carries, let go of before
 its turn to tell, so an arrival waiting to tell never holds back one
 carrying. A holder with no room waits for one: nothing is dropped or taken
 from a far end. Every budget is a default only, set per cluster and node as
-every `[tuning]` value is.
+every `[tuning]` value is. **A place is an arrival's, never a wait's**
+(corrected 2026-12-30): a receive that waits for its far end asks how many
+places are free and holds none, and its arrivals hold theirs once they have
+come; one that looks and returns holds its places while it looks, and lets go
+of them before it rests. Until then every receive held its places while it
+waited: on a machine of two processors, whose node has eight, a few quiet
+Receive Locations held them all, and a stream at another waited behind them.
 
 **Nothing above the ceiling is held whole** (built 2026-12-02, open
 problems 38 and 50; the owner, 2026-12-02: *Yes, go ahead*, after *I

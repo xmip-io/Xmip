@@ -983,3 +983,16 @@ because it keeps every one of the Xmip Stream's.
 
 What is kept at a refusal is unchanged: nothing where the connection is refused,
 and the Xmip Stream where its content is.
+
+## Amendment, 2026-12-30: the incoming stream is reused, and knows no Port
+
+The owner, on what a node does with what arrives:
+
+1. *A stream comes to Xmip, it becomes a Xmip Stream. Reuse the incoming
+   stream if possible.* Its bytes are taken over, not copied, wherever the
+   transport can hand them over. Not built yet: open problem 745.
+2. *Everything around the incoming stream becomes Xmip Stream context
+   properties.* None is dropped, whatever the transport (open problem 741).
+3. A stream becoming a Xmip Stream *does not know of the concept Port. Keep
+   the context where it belongs.* A Port and a Location are never among a
+   Xmip Stream's context properties: they are what received it.

@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # What a machine is on a Hyper-V host: its folder, <root>\<name>, holding its
 # disk, os.vhdx, its answer medium while it installs and the file that says
 # it is installed; its static MAC by Hyper-V's prefix; where its drives sit
@@ -95,35 +95,6 @@ function Get-HyperVMachineFile {
     return Join-HyperVPath -Parent $directory -Child $Name
 }
 
-function New-HyperVAnswerMedium {
-    <#
-    .SYNOPSIS
-    Writes one machine's answer medium at $Path, as Hyper-V's machines read
-    it: its static MAC by Hyper-V's prefix and the guest services in its
-    packages.
-    #>
-    [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [hashtable] $Instance,
-
-        [Parameter(Mandatory)]
-        [string] $Path
-    )
-
-    [hashtable] $asked = @{
-        Machine      = [pscustomobject] $Instance
-        MacAddress   = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
-            $script:HyperVMacPrefix)
-        GuestPackage = $script:HyperVGuestPackage
-        Clock        = $script:HyperVClock
-    }
-    if ($PSCmdlet.ShouldProcess($Path, 'Write the answer medium')) {
-        [hashtable] $medium = Get-MachineAnswerMedium @asked
-        New-MachineAnswerMedium -Path $Path -Medium $medium -Confirm:$false
-    }
-}
 
 function Get-HyperVMachinePlan {
     <#

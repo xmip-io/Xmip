@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The Gateway kind of environment.resource.ps1, on the machine DSC runs on:

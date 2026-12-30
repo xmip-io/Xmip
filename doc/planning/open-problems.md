@@ -9287,6 +9287,10 @@ It is older than the module identity: the version before it gave the same, a
 median between 100 and 164 seconds beside 118 and 159. What holds the streams back
 is not known.
 
+A lead, 2026-12-30: until that day a Receive Location that only waited held a
+node's carrying places (ADR-0018, amendment 2026-12-30). It is fixed; whether
+it is what made these streams late has not been measured.
+
 Needed: the time of each step of one such Xmip Journey, from the Ledger, while a
 node is stopped, which says where it waits; that wait removed; and the
 Reference Environment holding the time an arrival may take when a node stops.
@@ -9340,13 +9344,27 @@ after.
 
 **At GA:** required. Two copies come to disagree, and a cluster stops on it.
 
+**Narrowed 2026-12-30.** Each rule below has one home, and
+`test/Duplication.Test.ps1` fails on a function of 60 tokens or more that
+ships twice, whatever its names are (`test/Find-XmipRepeatedFunction.ps1`).
+What is left:
+
+- The tests' copies: 28 functions, some 410 lines.
+- SAML and Peppol each hold a writer of canonical XML; only its escapes are
+  shared, `codec::xml::canonical`.
+- `said`, what a panic said, stands in `abi` and in `xcore`, 59 tokens:
+  neither crate depends on the other, and a module's author takes `abi`
+  alone.
+- Shorter pairs, where each type answers a trait for itself and a shared
+  function would be longer than what it replaced.
+
 The owner, 2026-12-30: *We only need the same code in one place.* Two pieces
 of code each worked out which ports a node listens on, and disagreed about
 the witness; they are one now, `configure::listening`. A scan of every
 function the same day, comments left out and names compared by their place,
 found 32 more in the runtime, the surfaces and the deployment written twice
-or more, some 320 lines too many. `test/Duplication.Test.ps1` sees neither a
-copy with other names nor a rule written another way, and it fails nothing.
+or more, some 320 lines too many. `test/Duplication.Test.ps1` saw neither a
+copy with other names nor a rule written another way, and it failed nothing.
 
 - An address's host and port, which `net::authority` reads, are cut by hand
   in thirteen places more: of the runtime, persist, configure, cluster,
@@ -9382,6 +9400,95 @@ cluster's file names all three in `[environment]`, and the Report says none.
 
 Done when each node's crossings to them are in the Report, open or closed as
 the others are.
+
+## 748. A machine made on Proxmox has a host key the deployment does not know
+
+**At GA:** required. Whoever logs in to a node as the guide says is told that
+its host key has changed, as if somebody stood between.
+
+Found 2026-12-30 on the virtual machines of the Common Recommended
+Environment. `Deploy-XmipEnvironment` makes each AlmaLinux machine's SSH host
+key before the machine, and its state's `known_hosts` holds exactly those. A
+machine installed by a kickstart is given its key; one made on Proxmox from a
+template makes a key of its own, so every login checked against that
+`known_hosts` is refused. The deployment went through because each machine's
+key had been read by hand and held against its network card.
+
+Done when a machine made on Proxmox answers with the key the deployment made,
+and `deploy/dsc/README.md`'s login works on it.
+
+## 749. The Linux node program is 516 MB, and 470 of them are for a debugger
+
+**At GA:** required. Whoever compares Xmip with what they run today sees the
+size of what they install, and the owner wants the smallest footprint.
+
+Measured 2026-12-30 on the package for AlmaLinux 10: `xmip-service` is 516 MB,
+of which the program itself is some 40; the rest is debugging information,
+and the package 216 MB. On Windows the program is 27 MB, its debugging
+information in a file of its own that is not shipped. The release profile asks
+for line tables alone, which name the file and line in a failure's report;
+what fills the program is most likely the C and C++ libraries built beside it,
+RocksDB the largest, compiled with all of theirs.
+
+Done when the Linux and macOS programs ship with line tables of Xmip's own
+code at most, a test holds the size, and before and after are recorded here.
+
+## 750. The Web check cannot reach a node on another machine
+
+**At GA:** after GA. Only whoever tests Xmip on virtual machines meets it.
+
+Found 2026-12-30 with `Start-XmipTest -Suite Xmip.ReferenceEnvironment
+-VirtualMachine`. The check starts the web operations tool over the monitoring
+node's local endpoint, a socket on the same computer, and the node is on a
+virtual machine: *xmip-CRE-OP1 unreachable: No such file or directory*. The
+surfaces read a node at its address already, with an operator's certificate,
+and the deployment has made one.
+
+Done when the Web and Desktop checks reach the monitoring node at the address
+and with the certificate `deployed.toml` names, and pass on virtual machines.
+
+## 751. The text says Xmip Work Process, and the owner's word is Work Process
+
+**At GA:** required. A reader meets two names for one thing.
+
+Agreed 2026-12-30 (ADR-0035, amendment that day): *never Xmip Work Process*.
+It stands in some 45 places in 23 files. The owner's own quoted words stay as
+they were said.
+
+Done when none is left and `test/Terminology.Test.ps1` refuses a new one.
+
+## 752. The types are named `Stream`, `Message` and `Journey`, without Xmip
+
+**At GA:** required. Whoever writes a module cannot tell a program's stream
+from a Xmip Stream by its name.
+
+Agreed 2026-12-30 (ADR-0035, amendment that day): `XmipStream`, `XmipMessage`
+and `XmipJourney`; `WorkProcess` stays.
+
+Done when the types and the names built on them are renamed, after the owner
+has seen the count of files and the list of related names.
+
+## 753. The test suites are not named by what they test
+
+**At GA:** required. Core and Internal say nothing to whoever runs them, and
+the owner does not use the words.
+
+Agreed 2026-12-30 (ADR-0059, amendment that day): `Xmip.Test.Estate`,
+`Xmip.Test.Module` and `Xmip.Test.System`. In the same landing the System
+Tests' code and results say stream where they say document (ADR-0035,
+amendment that day), and ADR-0028, `README.md` and `CONTRIBUTING.md` follow.
+
+Done when the three old names are gone and the terminology test holds the word.
+
+## 754. An expression is not written as Rust writes it
+
+**At GA:** required. An operator learns a language that is Xmip's alone.
+
+Agreed 2026-12-30 (ADR-0046, amendment that day, which has the list).
+
+Done when filters, assignments and the expressions of a Work Process take
+Rust's forms and no other, every example, template and designer writes them,
+and the owner has seen the page of old beside new first.
 
 # Resolved
 

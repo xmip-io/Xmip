@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # The installation of a Xmip.HyperV/Machine (HyperVMachine.ps1) from its
 # ISO: the answer medium written into the machine's folder, the ISO and it
 # loaded into the VM's two DVD drives, the VM started, and once the guest
@@ -92,7 +92,7 @@ function Start-HyperVInstallation {
         return
     }
     [string] $answer = Get-HyperVMachineFile -Instance $Instance -Name 'answer.iso'
-    New-HyperVAnswerMedium -Instance $Instance -Path $answer -Confirm:$false
+    New-MachineAnswer -Instance $Instance -Path $answer -Hypervisor hyperv -Confirm:$false
     [string] $name = $Instance['name']
     [hashtable] $drive = @{ VMName = $name; ControllerNumber = 0 }
     Set-VMDvdDrive @drive -ControllerLocation $script:HyperVInstallLocation -Path $iso

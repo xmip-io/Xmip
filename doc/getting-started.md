@@ -25,7 +25,7 @@ delivers it, on your premises and offline. Its words are defined in
 
 ## What you need
 
-PowerShell 7.7.0 or later, not Windows PowerShell 5.1, and Git. On Linux,
+PowerShell 7.7.1 or later, not Windows PowerShell 5.1, and Git. On Linux,
 register Microsoft's package repository first:
 
 ```sh

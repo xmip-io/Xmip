@@ -4019,3 +4019,21 @@ Linux and on Windows. This supersedes the looks of 50 ms in ADR-0031 (amendment
 Provenance: the owner's rule, 2026-12-27, that events and not timers are the
 solution, and the owner's word to fix problems 342 and 721, 2026-12-28; the
 design and the drafting are the assistant's.
+
+## Amendment, 2026-12-30: a place is an arrival's, never a wait's
+
+A node carries so many arrivals at once, four for each hardware thread
+(`[tuning] node_receive_threads_per_hardware_thread`). A Receive Location took
+its places before it asked its far end, and held them while it waited and
+while it rested. On a machine of two processors a node has eight, so a few
+quiet Receive Locations held them all, and a stream at another waited: found on
+the virtual machines of the Common Recommended Environment, where one Receive
+Location had waited fourteen minutes.
+
+A receive that waits for its far end now asks how many places are free and
+holds none; its arrivals hold theirs once they have come. One that looks and
+returns holds its places while it looks and lets go of them before it rests.
+The bound on what is carried at once is the same
+(`doc/architecture/runtime-model.md`, section 3). Held by
+`tests/ledger/roomed.rs` of the runtime, which never ends on the code before
+it.

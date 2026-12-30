@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The Xmip resources an environment runs beyond one node (README.md):

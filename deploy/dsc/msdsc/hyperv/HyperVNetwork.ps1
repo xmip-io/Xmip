@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # The Xmip.HyperV/Network kind (HyperVResource.ps1): the network an
 # environment's machines share on one Hyper-V host. An internal virtual
 # switch; the host's address on the switch's adapter, "vEthernet (<switch>)",

@@ -123,7 +123,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = 'v7.7.0'
+          $tag = 'v7.7.1'
           $archive = "PowerShell-$($tag.TrimStart('v'))-win-x64.zip"
           $to = Join-Path $env:RUNNER_TEMP 'pwsh'
           gh release download $tag --repo PowerShell/PowerShell --pattern $archive --dir $env:RUNNER_TEMP

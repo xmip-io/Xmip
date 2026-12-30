@@ -233,7 +233,7 @@ Describe 'The answer' {
             param($Path, $Medium)
         }
         [hashtable] $asked = @{ Instance = New-Machine -Family 'Linux'; Path = 'answer.iso' }
-        New-LibvirtAnswerMedium @asked -Confirm:$false
+        New-MachineAnswer @asked -Hypervisor libvirt -Confirm:$false
         [string] $refclock = "echo 'refclock PHC /dev/ptp_kvm poll 3 dpoll -2 offset 0 " +
         "stratum 2' >> /etc/chrony.conf"
         $script:Clock |
@@ -397,9 +397,9 @@ Describe 'The machine, virsh a stub' {
             return $null
         }
         function Get-FileHash { throw 'the ISO was read' }
-        function New-LibvirtAnswerMedium {
+        function New-MachineAnswer {
             [CmdletBinding(SupportsShouldProcess)]
-            param($Instance, $Path)
+            param($Instance, $Path, $Hypervisor)
         }
         function Invoke-VirshDefinition { param($Command, $Definition) }
         function Start-LibvirtMachine { param($Instance) }

@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 618852 lines of production
+Where each repository mounts and what it holds: 618808 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -825,21 +825,21 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      16235
+│   │   │   ├── transport                      16293
 │   │   │   │   ├── kafka                       6932
-│   │   │   │   ├── http                        3764
+│   │   │   │   ├── http                        3800
 │   │   │   │   ├── smb                         3592
-│   │   │   │   ├── amqp                        3371
+│   │   │   │   ├── amqp                        3374
 │   │   │   │   ├── ibm-mq                      3369
 │   │   │   │   ├── nfs                         3343
 │   │   │   │   ├── bluetooth                   3100
 │   │   │   │   ├── oracle                      2993
-│   │   │   │   ├── azure-event-hubs            2715
+│   │   │   │   ├── azure-event-hubs            2713
 │   │   │   │   ├── opc-ua                      2695
 │   │   │   │   ├── db2                         2687
 │   │   │   │   ├── sftp                        2662
 │   │   │   │   ├── lorawan                     2636
-│   │   │   │   ├── peppol                      2456
+│   │   │   │   ├── peppol                      2432
 │   │   │   │   ├── ftp                         2215
 │   │   │   │   ├── serial                      2050
 │   │   │   │   ├── mssql                       1787
@@ -849,11 +849,11 @@ hold no source to count.
 │   │   │   │   ├── as4                         1562
 │   │   │   │   ├── snmp                        1557
 │   │   │   │   ├── dns                         1541
+│   │   │   │   ├── activemq                    1464
 │   │   │   │   ├── mqtt                        1462
-│   │   │   │   ├── activemq                    1457
 │   │   │   │   ├── dicom                       1437
-│   │   │   │   ├── aws-sns                     1404
 │   │   │   │   ├── nats                        1388
+│   │   │   │   ├── aws-sns                     1384
 │   │   │   │   ├── s7comm                      1376
 │   │   │   │   ├── imap                        1337
 │   │   │   │   ├── webdav                      1320
@@ -862,21 +862,21 @@ hold no source to count.
 │   │   │   │   ├── pop3                        1211
 │   │   │   │   ├── iec-61850                   1209
 │   │   │   │   ├── redis-streams               1191
-│   │   │   │   ├── azure-blob                  1173
+│   │   │   │   ├── azure-blob                  1144
 │   │   │   │   ├── smtp                        1142
 │   │   │   │   ├── as2                         1133
-│   │   │   │   ├── aws-s3                      1125
-│   │   │   │   ├── google-cloud-storage        1121
-│   │   │   │   ├── aws-kinesis                 1117
+│   │   │   │   ├── aws-kinesis                 1105
 │   │   │   │   ├── m-bus                       1100
 │   │   │   │   ├── ethercat                    1096
-│   │   │   │   ├── aws-sqs                     1045
-│   │   │   │   ├── google-pub-sub              1045
+│   │   │   │   ├── aws-s3                      1092
+│   │   │   │   ├── google-cloud-storage        1085
+│   │   │   │   ├── aws-sqs                     1037
 │   │   │   │   ├── hart                        1033
 │   │   │   │   ├── j1939                       1030
-│   │   │   │   ├── azure-event-grid            1023
-│   │   │   │   ├── azure-service-bus           1015
+│   │   │   │   ├── google-pub-sub              1029
+│   │   │   │   ├── azure-event-grid            1019
 │   │   │   │   ├── ethernet-ip                 1015
+│   │   │   │   ├── azure-service-bus           1013
 │   │   │   │   ├── profinet                    1002
 │   │   │   │   ├── dds                          991
 │   │   │   │   ├── uds                          983
@@ -894,12 +894,12 @@ hold no source to count.
 │   │   │   │   ├── redpanda                     790
 │   │   │   │   ├── ethernet                     789
 │   │   │   │   ├── knx                          789
-│   │   │   │   ├── mdns                         757
+│   │   │   │   ├── mdns                         751
 │   │   │   │   ├── dnp3                         725
 │   │   │   │   ├── aws                          715
 │   │   │   │   ├── modbus                       704
 │   │   │   │   ├── obd-ii                       686
-│   │   │   │   ├── ssdp                         686
+│   │   │   │   ├── ssdp                         674
 │   │   │   │   ├── coap                         668
 │   │   │   │   ├── sqlite                       610
 │   │   │   │   ├── can-bus                      563
@@ -907,36 +907,36 @@ hold no source to count.
 │   │   │   │   ├── mllp                         494
 │   │   │   │   ├── unix-socket                  433
 │   │   │   │   ├── rabbitmq                     403
-│   │   │   │   ├── azure                        367
+│   │   │   │   ├── azure                        356
 │   │   │   │   ├── named-pipe                   356
 │   │   │   │   ├── tcp                          331
 │   │   │   │   ├── udp                          250
 │   │   │   │   ├── postgresql                   222
 │   │   │   │   ├── mariadb                      217
 │   │   │   │   └── mysql                        114
-│   │   │   ├── identity                        7320
-│   │   │   │   ├── saml                        1460
+│   │   │   ├── identity                        7354
+│   │   │   │   ├── saml                        1434
 │   │   │   │   ├── scram                       1323
 │   │   │   │   ├── ntlm                        1232
 │   │   │   │   ├── kerberos                     987
-│   │   │   │   ├── aws-sigv4                    894
+│   │   │   │   ├── aws-sigv4                    884
 │   │   │   │   ├── ldap                         847
 │   │   │   │   ├── caching-sha2-password        805
 │   │   │   │   ├── pam                          728
 │   │   │   │   ├── ssh-key                      717
-│   │   │   │   ├── azure-sas                    622
 │   │   │   │   ├── oauth2                       620
-│   │   │   │   ├── azure-shared-key             616
+│   │   │   │   ├── azure-sas                    612
+│   │   │   │   ├── azure-shared-key             604
 │   │   │   │   ├── windows                      545
 │   │   │   │   ├── digest                       523
 │   │   │   │   ├── location                     432
 │   │   │   │   ├── api-key                      410
-│   │   │   │   ├── jwt                          385
-│   │   │   │   ├── oidc                         384
+│   │   │   │   ├── jwt                          380
 │   │   │   │   ├── abac                         379
+│   │   │   │   ├── oidc                         379
 │   │   │   │   ├── transport                    369
 │   │   │   │   ├── mysql-native-password        334
-│   │   │   │   ├── password                     317
+│   │   │   │   ├── password                     307
 │   │   │   │   ├── certificate                  292
 │   │   │   │   ├── contract                     270
 │   │   │   │   ├── opa                          270
@@ -990,22 +990,22 @@ hold no source to count.
 │   │   │   │   ├── keychain                      96
 │   │   │   │       declared, not built 5
 │   │   │   │       aws-kms  azure-key-vault  keyring  pkcs11  vault
-│   │   │   ├── contract                        1161
+│   │   │   ├── contract                        1169
 │   │   │   │   ├── json-schema                 3401
 │   │   │   │   ├── avro                         958
 │   │   │   │   ├── graphql-schema               935
 │   │   │   │   ├── sql                          898
 │   │   │   │   ├── toon                         865
 │   │   │   │   ├── protobuf                     845
-│   │   │   │   ├── edi-edifact                  712
-│   │   │   │   ├── edi-x12                      699
+│   │   │   │   ├── edi-edifact                  707
+│   │   │   │   ├── edi-x12                      694
 │   │   │   │   ├── fixed-width                  612
 │   │   │   │   ├── hl7-v2                       600
 │   │   │   │   ├── yaml                         569
 │   │   │   │   ├── wsdl                         463
 │   │   │   │   ├── openapi                      439
-│   │   │   │   ├── schematron                   431
-│   │   │   │   ├── xml-schema                   392
+│   │   │   │   ├── schematron                   428
+│   │   │   │   ├── xml-schema                   389
 │   │   │   │   ├── toml                         358
 │   │   │   │   ├── fhir                         322
 │   │   │   │   ├── csv                          290
@@ -1027,23 +1027,23 @@ hold no source to count.
 │   │   │   │       aws-s3  azure-blob  file  google-cloud-storage  sql
 │   │   │   └── migrate                            8
 │   │   ├── library/
-│   │   │   ├── net                            12418
-│   │   │   ├── codec                           8843
+│   │   │   ├── net                            12411
+│   │   │   ├── codec                           8906
 │   │   │   ├── tls                             5292
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
-│   │   │   ├── mariadb                         2106
-│   │   │   ├── sql                             1379
-│   │   │   ├── postgresql                      1202
+│   │   │   ├── mariadb                         2102
+│   │   │   ├── sql                             1393
+│   │   │   ├── postgresql                      1198
 │   │   │   ├── ntlm                            1115
 │   │   │   ├── jose                            1037
 │   │   │   ├── file                             833
 │   │   │   └── asn1                             724
 │   │   └── operation/
-│   │       ├── operate                        66483  C# 40808 · Rust 25675
+│   │       ├── operate                        66486  C# 40808 · Rust 25678
 │   │       ├── gui                            22015
 │   │       │   └── vscode                      9629
-│   │       ├── cli                            17117
+│   │       ├── cli                            17115
 │   │       ├── observe                        12484
 │   │       │   ├── otlp                         643
 │   │       │   └── prometheus                   334
@@ -1091,14 +1091,14 @@ hold no source to count.
 │   │       │   ├── cloud-act                     87
 │   │       │       declared, not built 6
 │   │       │       csv  html  json  pdf  prometheus  sql
-│   │       ├── archive                         1701
-│   │       │   ├── sql                          561
-│   │       │   ├── parquet                      250
+│   │       ├── archive                         1709
+│   │       │   ├── sql                          554
+│   │       │   ├── parquet                      243
 │   │       │   ├── aws-s3                       174
 │   │       │   ├── google-cloud-storage         166
-│   │       │   ├── azure-blob                   152
+│   │       │   ├── azure-blob                   149
 │   │       │   ├── sqlite                       141
-│   │       │   ├── file                         107
+│   │       │   ├── file                         101
 │   │       │   ├── mariadb                      100
 │   │       │   ├── postgresql                    73
 │   │       │   └── mssql                         66
@@ -1110,7 +1110,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
-│   │   ├── core                                5799
+│   │   ├── core                                5804
 │   │   ├── message                             2302
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1129,22 +1129,22 @@ hold no source to count.
 │   │   │   └── binary                            38
 │   │   ├── node                                2044
 │   │   ├── context                             1498
-│   │   ├── event                               1423
+│   │   ├── event                               1402
 │   │   ├── journey                              769
 │   │   ├── stream                               703
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87023
-│       ├── persist                            40718
+│       ├── runtime                            87156
+│       ├── persist                            40700
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          13039
-│       └── cluster                             5928
+│       ├── configure                          13013
+│       └── cluster                             5925
 └── test/
     └── core/
-        ├── system-test                        26674
+        ├── system-test                        26675
         └── module                                83
 ```
 

@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # What hyperv.resource.ps1 runs for DSC, and the parts it is made of: the
 # answers every template shares, the network, the machine, its hardware and
 # its installation. Dot-sourcing this file brings them all, for the

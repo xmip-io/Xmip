@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The estate's package on a node machine (node.resource.ps1, kind
@@ -244,46 +244,18 @@ function Install-NodeModuleLibrary {
         return
     }
     $null = New-Item -ItemType Directory -Path $Instance['configuration'] -Force
-    Expand-NodeZip -Path $modules -Destination $Instance['configuration']
-    if (-not $IsWindows) {
-        return
-    }
-    # Each library inherits its folder's access, to which xmip-service
-    # --install --account adds the node's account: one unpacked inheriting
-    # nothing was read by the administrators alone, and the node could not
-    # open its unit (2026-11-21, the Hyper-V environment's first
-    # work-processing node).
+    # By .NET's own ZipFile: the PowerShell 7 brought to an AlmaLinux machine
+    # could not load Microsoft.PowerShell.Archive, so Expand-Archive was not
+    # there (2026-11-21, the Hyper-V environment's first Storage node).
     $zip = [System.IO.Compression.ZipFile]::OpenRead($modules)
     try {
         foreach ($entry in $zip.Entries) {
-            [string] $placed = Join-Path -Path $Instance['configuration'] -ChildPath $entry.Name
-            $null = Invoke-DscProgram -Program 'icacls.exe' -Argument @($placed, '/reset')
+            Expand-NodeEntry -Entry $entry -Destination $Instance['configuration']
         }
     }
     finally {
         $zip.Dispose()
     }
-}
-
-function Expand-NodeZip {
-    <#
-    .SYNOPSIS
-    A zip unpacked into a folder, each file there replaced, by .NET's own
-    ZipFile: the PowerShell 7 brought to an AlmaLinux machine could not load
-    Microsoft.PowerShell.Archive, so Expand-Archive was not there
-    (2026-11-21, the Hyper-V environment's first Storage node).
-    #>
-    [CmdletBinding()]
-    [OutputType([void])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $Path,
-
-        [Parameter(Mandatory)]
-        [string] $Destination
-    )
-
-    [System.IO.Compression.ZipFile]::ExtractToDirectory($Path, $Destination, $true)
 }
 
 function Install-NodePackage {

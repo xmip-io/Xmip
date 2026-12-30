@@ -119,13 +119,13 @@ Describe 'The answer medium' {
             }
             return $null
         }
-        function New-LibvirtAnswerMedium {
+        function New-MachineAnswer {
             [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
                 'PSUseShouldProcessForStateChangingFunctions', '',
                 Justification = 'A stub with the real signature; it writes under the test folder')]
             [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseSupportsShouldProcess', '',
                 Justification = 'A stub with the real signature, -Confirm included')]
-            param($Instance, $Path, [switch] $Confirm)
+            param($Instance, $Path, $Hypervisor, [switch] $Confirm)
             [string] $folder = Split-Path -Path $Path -Parent
             $script:Written = $Path
             $script:Folder = @($folder, (Test-Path -LiteralPath $folder))

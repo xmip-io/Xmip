@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # The Xmip.HyperV/Machine kind (HyperVResource.ps1): one machine as a
 # Hyper-V VM, the counterpart of the libvirt template's machine. Its folder,
 # <root>\<name>, holds its new dynamic disk, os.vhdx, made once and never

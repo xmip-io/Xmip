@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # The Xmip.Libvirt/Machine kind (libvirt.resource.ps1): one machine as a
 # libvirt domain, installed unattended from its operating system's ISO, the
 # counterpart of the Hyper-V template's machine.

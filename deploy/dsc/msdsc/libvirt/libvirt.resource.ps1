@@ -1,4 +1,4 @@
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The Xmip resources of the libvirt template (README.md): an environment's

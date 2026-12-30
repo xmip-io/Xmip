@@ -12,6 +12,7 @@ Describe 'The one rule for an installed build' {
     BeforeAll {
         # The node's own Package step and a rollout to a running node load this one file.
         $resources = Join-Path $script:Root 'deploy/dsc/msdsc/environment'
+        . (Join-Path $resources 'Program.ps1')
         . (Join-Path $resources 'NodeBuild.ps1')
         . (Join-Path $resources 'NodePackage.ps1')
         . (Join-Path $resources 'NodeMembership.ps1')
@@ -69,6 +70,22 @@ Describe 'The one rule for an installed build' {
             Test-NodeBuildInstalled -Instance $build | Should-BeFalse -Because $name
             Test-NodePackage -Instance $build | Should-BeFalse -Because $name
             Expand-NodeArchive -Instance $build
+        }
+    }
+
+    It 'leaves each program the access its folder gives, installed again too' {
+        if (-not $IsWindows) {
+            Set-ItResult -Skipped -Because 'a file on Linux takes no access from its folder'
+            return
+        }
+        foreach ($time in 1, 2) {
+            Expand-NodeArchive -Instance $build
+            foreach ($name in $script:programs) {
+                $file = Join-Path (Split-Path $build.program) $name
+                $access = (Get-Acl -LiteralPath $file).Access
+                @($access | Where-Object { -not $_.IsInherited }).Count |
+                    Should-Be 0 -Because "$name, installed $time"
+            }
         }
     }
 

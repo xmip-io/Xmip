@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # What a machine's hypervisor gives its guest, the same rule on every
 # hypervisor (hyperv, libvirt) and in both technologies: its memory, as its
 # instance says it, and its clock, as chrony takes it. HyperVDefinition.ps1
@@ -56,4 +56,39 @@ function Get-MachineClockLine {
         "echo $Module > /etc/modules-load.d/$Module.conf"
     }
     "echo 'refclock PHC /dev/$Device poll 3 dpoll -2 offset 0 stratum 2' >> /etc/chrony.conf"
+}
+
+function New-MachineAnswer {
+    <#
+    .SYNOPSIS
+    Writes one machine's answer medium at $Path, as its hypervisor's
+    machines read it: its static MAC by the hypervisor's prefix, the guest
+    services in its packages and the hypervisor's clock as chrony's source.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [hashtable] $Instance,
+
+        [Parameter(Mandatory)]
+        [string] $Path,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('hyperv', 'libvirt')]
+        [string] $Hypervisor
+    )
+
+    [bool] $libvirt = $Hypervisor -eq 'libvirt'
+    [hashtable] $asked = @{
+        Machine      = [pscustomobject] $Instance
+        MacAddress   = Get-MachineMacAddress -Address $Instance['address'] -Prefix (
+            $libvirt ? $script:LibvirtMacPrefix : $script:HyperVMacPrefix)
+        GuestPackage = $libvirt ? $script:LibvirtGuestPackage : $script:HyperVGuestPackage
+        Clock        = $libvirt ? $script:LibvirtClock : $script:HyperVClock
+    }
+    if ($PSCmdlet.ShouldProcess($Path, 'Write the answer medium')) {
+        [hashtable] $medium = Get-MachineAnswerMedium @asked
+        New-MachineAnswerMedium -Path $Path -Medium $medium -Confirm:$false
+    }
 }

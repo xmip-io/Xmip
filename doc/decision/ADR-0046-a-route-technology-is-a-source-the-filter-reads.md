@@ -484,3 +484,27 @@ less than it costs to keep right.
 
 Provenance: the owner's instruction to fix problem 714, 2026-12-26; the
 drafting is the assistant's.
+
+## Amendment, 2026-12-30: an expression is written as Rust writes it
+
+Agreed with the owner, and not built yet; open problem 754 is the work. The
+owner: *Lets just stop here. Get valid syntax from other languages. Rust, .NET
+and what not*, and then *Do it the Rust way*. Xmip invents no syntax: what an
+operator writes is found in Rust's own books.
+
+- **What it reads:** `stream`, `message`, `port`, `location`, `journey` and
+  `workprocess`, each with its context properties by name, by index or by
+  number: `message.section[0].size`, `message.section["Invoice"].size`,
+  `stream.http.header["x-channel"]`.
+- **Comparing:** `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!`.
+- **Text:** `.starts_with()`, `.ends_with()`, `.contains()`,
+  `format!("{}-{}", a, b)`.
+- **One of several:** `matches!(message.country, "SE" | "NO")`.
+- **What may be missing:** `.is_some()`, `.is_none()`, `.unwrap_or("EU")`.
+- **Numbers:** arithmetic, `as f64`, `.parse::<f64>()`, `1_000_000`.
+
+**One relaxation:** a value that is missing makes the comparison unknown, and
+what is unknown does not match; nobody unwraps a value first. One page, the old
+form beside the new, is shown to the owner before it is built. The language's
+home stays `xmip-core-expression`, for filters, assignments and the
+expressions of a Work Process (ADR-0066) alike.

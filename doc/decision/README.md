@@ -836,7 +836,7 @@ names (amendments 2026-11-11, 2026-11-25 and 2026-11-28).
 
 Xmip tracks the newest release of every platform it depends on, a release
 candidate or a preview included until the first Linear release, and carries
-no compatibility with superseded ones. PowerShell 7.7.0 Core, .NET 11, latest
+no compatibility with superseded ones. PowerShell 7.7.1 Core, .NET 11, latest
 stable Rust, Pester 6 (the amendments below have every version).
 
 **The version numbers are not the decision** — they will be history soon enough.

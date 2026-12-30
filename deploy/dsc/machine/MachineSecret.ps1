@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 # The Windows machines' Administrator secret, as every template reads it: a
 # file Export-Clixml wrote on Windows, its password encrypted for the account
 # that wrote it by Windows' Data Protection API. Off Windows Export-Clixml

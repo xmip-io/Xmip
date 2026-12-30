@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     A proxy's machine (node.resource.ps1, kind Proxy; ADR-0079, clause 7):

@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     Who may write the node's node.xmip (node.resource.ps1, kind Slice): the

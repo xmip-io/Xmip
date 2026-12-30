@@ -45,8 +45,13 @@
       package-lock.json) and the database scripts xmip-core-persist writes
       (deploy/database), none of which has an extension the finder reads.
 
-    It fails nothing yet: it says what it found, the groups and places of each
-    kind and every place, and passes. A kind is gated once its list is
+    A function that ships is held to more: its body stands once, whatever the
+    copies are called and whatever they call their arguments
+    (test/Find-XmipRepeatedFunction.ps1; open problem 746). One of sixty words
+    and signs or more that stands twice fails the test.
+
+    The three kinds fail nothing yet: it says what it found, the groups and
+    places of each kind and every place, and passes. A kind is gated once its list is
     cleared: add 'Prose', 'Code' or 'Configuration' to $script:Gated in
     BeforeAll, and from then on any group of that kind fails the test.
 #>
@@ -54,6 +59,7 @@
 BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Find-XmipDuplication.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Find-XmipRepeatedFunction.ps1')
 
     # The kinds whose list is cleared, which fail on any group from then on.
     # None yet: the owner asked for the list first (2026-11-27).
@@ -156,5 +162,45 @@ Describe 'Duplication: one subject, one place' {
         if ($Kind -in $script:Gated) {
             $group.Count | Should-Be 0 -Because "$Kind is gated: each group has one home"
         }
+    }
+}
+
+Describe 'Duplication: a function that ships stands once' {
+    It 'finds a copy with other names, and no function that calls something else' {
+        [string] $estate = Join-Path -Path $TestDrive -ChildPath 'functions'
+        $null = New-Item -ItemType Directory -Path $estate
+        [string] $tested = 'mod t { fn t(a: &str) -> u16 { let b = a.cut(1); b.read() } }'
+        [hashtable] $written = @{
+            'one.rs'      = 'fn port_of(a: &str) -> u16 { let b = a.cut(1); b.read() }'
+            'two.rs'      = "// again`nfn at(s: &str) -> u16 { let p = s.cut(1); /* */ p.read() }"
+            'other.rs'    = 'fn size(a: &str) -> u16 { let b = a.cut(1); b.write() }'
+            'three.rs'    = "#[cfg(test)]`n$tested"
+            'a.ps1'       = 'function Get-One { param($Name) Get-Thing -Name $Name | Sort-Object }'
+            'b.ps1'       = 'function Get-Two { param($Of) Get-Thing -Name $Of | Sort-Object } # b'
+            'c.ps1'       = 'function Get-Six { param($Of) Get-Other -Name $Of | Sort-Object }'
+            'd.Test.ps1'  = 'function Get-Ten { param($Of) Get-Thing -Name $Of | Sort-Object }'
+        }
+        foreach ($name in $written.Keys) {
+            [string] $path = Join-Path -Path $estate -ChildPath $name
+            Set-Content -LiteralPath $path -Value $written[$name]
+        }
+        $null = git -C $estate init --quiet
+        $null = git -C $estate -c core.autocrlf=false -c core.safecrlf=false add .
+
+        [string[]] $places = @(
+            Find-XmipRepeatedFunction -Root $estate -Token 5 |
+                ForEach-Object { $_.Places -join ', ' }
+        )
+        $places | Sort-Object | Should-BeCollection @(
+            'Get-One a.ps1:1, Get-Two b.ps1:1', 'port_of one.rs:1, at two.rs:2')
+    }
+
+    It 'finds none of sixty words and signs or more written twice' {
+        [string[]] $twice = @(
+            Find-XmipRepeatedFunction -Root $script:Root -Token 60 | ForEach-Object {
+                '{0}: {1}' -f $_.Tokens, ($_.Places -join ', ') }
+        )
+        $twice | Should-BeCollection -Count 0 -Because (
+            "the same code stands in one place:`n" + ($twice -join "`n"))
     }
 }

@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     What a machine is, and on libvirt each step of its installation, for a
@@ -76,12 +76,8 @@ switch ($Kind) {
         $plan | ConvertTo-Json -Compress -Depth 5
     }
     'Answer' {
-        if ($libvirt) {
-            New-LibvirtAnswerMedium -Instance $instance -Path $Path -Confirm:$false
-        }
-        else {
-            New-HyperVAnswerMedium -Instance $instance -Path $Path -Confirm:$false
-        }
+        [hashtable] $answer = @{ Path = $Path; Hypervisor = $libvirt ? 'libvirt' : 'hyperv' }
+        New-MachineAnswer -Instance $instance @answer -Confirm:$false
     }
     'State' {
         Get-LibvirtMachineRecord -Instance $instance | ConvertTo-Json -Compress

@@ -1,5 +1,5 @@
 #requires -PSEdition Core
-#requires -Version 7.7.0
+#requires -Version 7.7.1
 
 <#
     The build a node machine runs: whether the one a package ships is the one
@@ -259,6 +259,33 @@ function Get-NodeProgramFolder {
     return $IsWindows ? (Join-Path -Path $env:ProgramFiles -ChildPath 'Xmip\bin') : '/opt/xmip/bin'
 }
 
+function Expand-NodeEntry {
+    <#
+    .SYNOPSIS
+    The file the zip entry -Entry holds written into the folder
+    -Destination, replaced where it is there, with the access its folder
+    gives. .NET writes a file it replaces in the temporary folder first and
+    moves it, so on Windows the file kept that folder's access, the
+    administrators' alone: the node's account could not open its unit
+    (2026-11-21) nor, installed a second time, its own program (2026-12-30).
+    #>
+    [CmdletBinding()]
+    [OutputType([void])]
+    param(
+        [Parameter(Mandatory)]
+        [System.IO.Compression.ZipArchiveEntry] $Entry,
+
+        [Parameter(Mandatory)]
+        [string] $Destination
+    )
+
+    [string] $placed = Join-Path -Path $Destination -ChildPath $Entry.Name
+    [IO.Compression.ZipFileExtensions]::ExtractToFile($Entry, $placed, $true)
+    if ($IsWindows) {
+        $null = Invoke-DscProgram -Program 'icacls.exe' -Argument @($placed, '/reset')
+    }
+}
+
 function Expand-NodeArchive {
     <#
     .SYNOPSIS
@@ -280,8 +307,7 @@ function Expand-NodeArchive {
     $zip = [IO.Compression.ZipFile]::OpenRead($Instance.path)
     try {
         foreach ($entry in @(Get-NodeArchiveProgram -Archive $zip)) {
-            [string] $placed = Join-Path -Path $into -ChildPath $entry.Name
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $placed, $true)
+            Expand-NodeEntry -Entry $entry -Destination $into
         }
     }
     finally {

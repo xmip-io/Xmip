@@ -112,3 +112,24 @@ the Host Process. Clause 1's qualified forms are now "Work Process",
 `WorkProcess`: the qualified term is still the type name.
 `test/Terminology.Test.ps1` counts "Work Process" as qualified, and its
 ceiling is unchanged in kind: it falls, never rises.
+
+## Amendment, 2026-12-30: Work Process stands alone, and the types carry Xmip
+
+Agreed with the owner, and not built yet; open problems 751 and 752 are the
+work.
+
+1. **Work Process is never written Xmip Work Process.** The owner: we
+   agreed on Work Process, *never Xmip Work Process.* No other
+   system has one, so the word says whose it is by itself. Xmip Stream,
+   Xmip Message, Xmip Journey and Xmip Subscription keep the prefix (amendment
+   2026-12-29), since a program, a protocol or a broker has its own.
+2. **The types say it too:** `Stream` becomes `XmipStream`, `Message` becomes
+   `XmipMessage` and `Journey` becomes `XmipJourney`. `WorkProcess` stays.
+   The count of files and the related names are shown to the owner first.
+3. **Xmip deals with streams, never documents.** The owner: *Change that, Xmip
+   does not deal with documents, it deals with streams.* What a stream holds,
+   XML, a picture or a Word file, is its content. The word goes from the
+   System Tests' code and results, and from Xmip's text wherever it means what
+   Xmip carries.
+
+`test/Terminology.Test.ps1` holds each once it is built.
