@@ -82,8 +82,8 @@ Describe 'The one rule for an installed build' {
             Expand-NodeArchive -Instance $build
             foreach ($name in $script:programs) {
                 $file = Join-Path (Split-Path $build.program) $name
-                $access = (Get-Acl -LiteralPath $file).Access
-                @($access | Where-Object { -not $_.IsInherited }).Count |
+                $own = [IO.FileSystemAclExtensions]::GetAccessControl([IO.FileInfo] $file)
+                $own.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]).Count |
                     Should-Be 0 -Because "$name, installed $time"
             }
         }

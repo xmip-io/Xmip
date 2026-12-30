@@ -598,16 +598,17 @@ a process:
 - **Xmip Host Subprocess** — for things we do not want to execute within a
   Xmip Host Service. It spawns with a name of its parent's name, a dash and
   something readable but short (ADR-0053, amendment 2026-10-06).
-- **Xmip Work Process** — a process that does work the designer, developer
+- **Work Process** — a process that does work the designer, developer
   or end user has defined; it may run in-process of a Xmip Host Service or
   a Xmip Host Subprocess. The owner: *In this case it means a Process that
   does work that the designer, developer or end user has defined.* The
   name is his, correcting a draft that wrote Worker the same day: *I
-  requested Xmip Work Process*.
+  requested Xmip Work Process*. It stands alone since
+  2026-12-30 (ADR-0035, amendment that day).
 
 What follows from it:
 
-- The Xmip Work Process is what this record and the estate called a
+- The Work Process is what this record and the estate called a
   Xmip Process: the integration process defined by configuration and artifacts.
   "Xmip Process" names nothing any more; a node's `[[xmip_processes]]` is
   `[[work_processes]]`, and every type, symbol, command word and label

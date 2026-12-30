@@ -102,6 +102,8 @@ function Set-EnvironmentGateway {
     #>
     [CmdletBinding(SupportsShouldProcess)]
     [OutputType([void])]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseCompatibleCmdlets', '',
+        Justification = 'Windows only by design: it runs on the Windows machine over its session')]
     param(
         [Parameter(Mandatory)]
         [hashtable] $Instance

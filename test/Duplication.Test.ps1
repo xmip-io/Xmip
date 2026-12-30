@@ -171,14 +171,14 @@ Describe 'Duplication: a function that ships stands once' {
         $null = New-Item -ItemType Directory -Path $estate
         [string] $tested = 'mod t { fn t(a: &str) -> u16 { let b = a.cut(1); b.read() } }'
         [hashtable] $written = @{
-            'one.rs'      = 'fn port_of(a: &str) -> u16 { let b = a.cut(1); b.read() }'
-            'two.rs'      = "// again`nfn at(s: &str) -> u16 { let p = s.cut(1); /* */ p.read() }"
-            'other.rs'    = 'fn size(a: &str) -> u16 { let b = a.cut(1); b.write() }'
-            'three.rs'    = "#[cfg(test)]`n$tested"
-            'a.ps1'       = 'function Get-One { param($Name) Get-Thing -Name $Name | Sort-Object }'
-            'b.ps1'       = 'function Get-Two { param($Of) Get-Thing -Name $Of | Sort-Object } # b'
-            'c.ps1'       = 'function Get-Six { param($Of) Get-Other -Name $Of | Sort-Object }'
-            'd.Test.ps1'  = 'function Get-Ten { param($Of) Get-Thing -Name $Of | Sort-Object }'
+            'one.rs'     = 'fn port_of(a: &str) -> u16 { let b = a.cut(1); b.read() }'
+            'two.rs'     = "// again`nfn at(s: &str) -> u16 { let p = s.cut(1); /* */ p.read() }"
+            'other.rs'   = 'fn size(a: &str) -> u16 { let b = a.cut(1); b.write() }'
+            'three.rs'   = "#[cfg(test)]`n$tested"
+            'a.ps1'      = 'function Get-One { param($Name) Get-Thing -Name $Name | Sort-Object }'
+            'b.ps1'      = 'function Get-Two { param($Of) Get-Thing -Name $Of | Sort-Object } # b'
+            'c.ps1'      = 'function Get-Six { param($Of) Get-Other -Name $Of | Sort-Object }'
+            'd.Test.ps1' = 'function Get-Ten { param($Of) Get-Thing -Name $Of | Sort-Object }'
         }
         foreach ($name in $written.Keys) {
             [string] $path = Join-Path -Path $estate -ChildPath $name

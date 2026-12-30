@@ -94,7 +94,7 @@ cluster's file (the amendment of 2026-10-03).
 ### 3. Its name is Xmip Application
 
 The owner, from three (Xmip Application, Integration, Xmip Solution):
-**Xmip Application**, BizTalk's word with the prefix Xmip Work Process carries.
+**Xmip Application**, BizTalk's word with Xmip's own prefix.
 `doc/terminology.md` gains the entry.
 
 ### 4. A design is text; the designer is a view of it
@@ -366,7 +366,7 @@ a Work Process to be designed in VS Code, but at the end of the day it is a
 compiled piece executed when called upon*; the design format, BPMN 2.0
 by default, and what it compiles to are ADR-0066's amendment of this date.
 
-Built 2026-10-22. A `.bpmn` file opens in the **Xmip Work Process
+Built 2026-10-22. A `.bpmn` file opens in the **Work Process
 designer**, the extension's default editor for it: Xmip's own TypeScript
 and SVG, never bpmn-js (JavaScript, and its license demands a visible
 watermark). The design is a standard BPMN 2.0 document with its BPMN DI, so

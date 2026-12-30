@@ -267,8 +267,9 @@ function Get-WindowsGatewayCategory {
         [int] $InterfaceIndex
     )
 
-    [string] $category = @(Get-NetConnectionProfile -InterfaceIndex (
-            $InterfaceIndex) -ErrorAction Ignore | ForEach-Object { "$($_.NetworkCategory)" })
+    [string] $category = (
+        Get-NetConnectionProfile -InterfaceIndex $InterfaceIndex -ErrorAction Ignore |
+            ForEach-Object { "$($_.NetworkCategory)" })
     if ($category -notin @('', 'Public', 'DomainAuthenticated')) {
         return $category
     }

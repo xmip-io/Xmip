@@ -23,7 +23,7 @@ use std::path::Path;
 
 use audit::program_audit::ProgramAudit;
 use configure::LocationSettings;
-use configure::listening::{AUTHORITY, NODE};
+use configure::listening::NODE;
 use xcore::ExecutionPhase;
 
 use crate::self_audit;
@@ -122,6 +122,8 @@ cfg_select! {
         }
     }
     _ => {
+        use configure::listening::AUTHORITY;
+
         fn served(_: &Provision, _: &[String], _: &Path) -> Result<Served, String> {
             Err(format!(
                 "[provision.{NODE}] serves the cluster's authority ({AUTHORITY}), which this \

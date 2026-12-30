@@ -156,7 +156,7 @@ Describe 'Terminology: the glossary carries the disambiguation' {
         [string] $terminology = [System.IO.File]::ReadAllText($file)
         [string[]] $senses = @(
             'System Process', 'Xmip Service', 'Xmip Host Service',
-            'Xmip Host Subprocess', 'Xmip Work Process'
+            'Xmip Host Subprocess', 'Work Process'
         )
 
         $terminology | Should-MatchString 'Process terminology'
@@ -285,6 +285,31 @@ Describe 'Terminology: Forgiving Floating Predictive Design' {
         $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
         $found.Uses | Should-BeCollection -Count 0 -Because (
             'the estate says Forgiving Floating Predictive Design, FFPD')
+    }
+}
+
+Describe 'Terminology: Work Process stands alone' {
+    It 'keeps Xmip off Work Process in every file but the rulings and the words the owner said' {
+        # The owner, 2026-12-30: *never Xmip Work Process*, since it is a
+        # foreign codebase, BPMN, that Xmip forks (ADR-0035, amendment that
+        # day). A line may end between the two words. The C header's types all
+        # carry the prefix, so XmipWorkProcessVtable is no use of it.
+        [string[]] $kept = @(
+            '(?s)## Amendment, 2026-12-30: Work Process stands alone.*?(?=\n## |\z)'
+            '(?s)## 751\. The text says Xmip Work Process.*?(?=\n## |\z)'
+            '\*never Xmip Work Process\*'
+            '\*I\s+requested Xmip Work Process\*'
+            'want Debatching and Batching without a Xmip Work Process\. It is not stream'
+        )
+        [hashtable] $retired = @{
+            Pattern = 'work process'
+            Kept    = $kept
+            Use     = '\bXmip[\s/!#>]+Work\s+Process'
+        }
+        [pscustomobject] $found = Find-RetiredName @retired
+
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because 'the estate says Work Process'
     }
 }
 

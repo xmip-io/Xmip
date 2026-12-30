@@ -9252,8 +9252,10 @@ Promotion.* Found that day reading the code against it:
   2026-12-29). Its media type is said on every arrival that says one.
 - Two things around an incoming stream are not among them: the time it arrived
   and the time a file was last written (the owner, 2026-12-30: *Everything around
-  the incoming stream becomes Xmip Stream context properties*). A Port and a
-  Location are not the stream's: *keep the context where it belongs*.
+  the incoming stream becomes Xmip Stream context properties*). Proposed,
+  for the owner to change: `xmip.arrival-time`, which Xmip itself observes, and
+  `file.modified`, beside `file.name`, both in UTC. A Port and a Location are
+  not the stream's: *keep the context where it belongs*.
 - A Xmip Journey has no context properties, so what a Xmip Subscription would
   add has no place.
 - A batch, several Xmip Messages made one, keeps the context of the first alone
@@ -9447,19 +9449,6 @@ and the deployment has made one.
 Done when the Web and Desktop checks reach the monitoring node at the address
 and with the certificate `deployed.toml` names, and pass on virtual machines.
 
-## 751. The text says Xmip Work Process, and the owner's word is Work Process
-
-**At GA:** required. A reader meets two names for one thing.
-
-Agreed 2026-12-30 (ADR-0035, amendment that day): *never Xmip Work Process*.
-It stands in some 45 places in 23 files. The owner's own quoted words stay as
-they were said.
-
-Approved, and the next to be built. The owner, 2026-12-30: *Go ahead with the
-Work Process wording.*
-
-Done when none is left and `test/Terminology.Test.ps1` refuses a new one.
-
 ## 752. The types are named `Stream`, `Message` and `Journey`, without Xmip
 
 **At GA:** required. Whoever writes a module cannot tell a program's stream
@@ -9497,6 +9486,16 @@ and the owner has seen the page of old beside new first.
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 751. The text says Xmip Work Process, and the owner's word is Work Process — **Resolved**
+
+Agreed 2026-12-30 (ADR-0035, amendment that day): *never Xmip Work Process*. A
+reader met two names for one thing.
+
+**Resolved 2026-12-30.** Work Process stands alone in the documents, the code's
+comments and the VS Code designer's title. The words the owner said are left as
+said, and so is the C header's `XmipWorkProcessVtable`, whose types all carry the
+prefix. `test/Terminology.Test.ps1` refuses a new one.
 
 ## 719. Audit records pile up in the runtime database, since no node runs the audit keeper — **Resolved**
 

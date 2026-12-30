@@ -200,6 +200,6 @@ function Find-XmipRepeatedFunction {
             Places = [string[]] @($_.Group |
                     Sort-Object -Property File, Line |
                     ForEach-Object { '{0} {1}:{2}' -f $_.Name, $_.File, $_.Line })
-        }
-    } | Sort-Object -Property Tokens -Descending
+            }
+        } | Sort-Object -Property Tokens -Descending
 }

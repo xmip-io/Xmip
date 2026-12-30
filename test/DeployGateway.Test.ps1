@@ -306,7 +306,7 @@ BeforeAll {
     function Get-WindowsFeature {
         param([string] $Name)
         return [pscustomobject] @{ Installed = $script:Gw.Routing -eq 'Installed'
-            InstallState = $script:Gw.Routing
+            InstallState                     = $script:Gw.Routing
         }
     }
 

@@ -553,13 +553,13 @@ Location attaches entries by name — `prepare = [...]`, `transform`,
 `validate` stay as drafted; reading them is still decided, not built.
 
 **Debatching, on both sides.** Asked whether debatching belongs in the
-receive or in a Xmip Work Process, the owner, 2026-10-22: *I'm not sure,
+receive or in a Work Process, the owner, 2026-10-22: *I'm not sure,
 can we go with both?* So both: in the receive, streamed — each record
 published as a Message of its own as soon as it is complete, a failure
-reported for each record — and in a Xmip Work Process. One splitting
+reported for each record — and in a Work Process. One splitting
 implementation, placed once, is called from both.
 
-**Batching only in a Xmip Work Process.** The owner: *I'm not sure that I
+**Batching only in a Work Process.** The owner: *I'm not sure that I
 want Debatching and Batching without a Xmip Work Process. It is not stream
 friendly.* Batching gathers Messages over time, which a stream does not
 wait for; it is a Work Process's.

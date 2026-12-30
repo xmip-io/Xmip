@@ -51,7 +51,7 @@ dependencies. It requires no JVM, .NET runtime or JavaScript engine. .NET serves
 the operator tooling; optional extension bindings do not make those runtimes a
 requirement for Xmip's core.
 
-**Readability is Checker.** A developer should be able to follow one Message
+**Readability is Jacks.** A developer should be able to follow one Message
 through the code, see when it becomes durable and find what happens on failure.
 Keep related decisions together and give each step a name that explains its job.
 

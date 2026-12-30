@@ -39,6 +39,11 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
+- **Next, in this order** (the owner, 2026-12-30: *Do the
+  suite rename before 742*). The suites named by what they test (753); why what
+  comes in is delivered minutes late while nodes stop and start again (742);
+  the types named with Xmip (752); expressions as Rust writes them (754).
+  Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
   Identify duplicated implementations and changes that routinely touch
@@ -76,16 +81,10 @@ of December. So let's say the 10th of December. So hold me back.*
   ADR-0025, amendment 2026-12-06); then the canvas of `cluster.xmip` the
   developer draws and drills into, its form asked of the owner first.
 - **What a buyer checks first**, the head of phase D below, recommended
-  2026-12-03: message search (19), XSLT maps (53), signed
+  2026-12-03: message search (19), signed
   setup packages with an SBOM (42, 280), and BizTalk migration (238). A
   release set of about 20 transports, each complete with its security,
   was recommended the same day and waits for the owner.
-- **An Instance's path** (445; the owner, 2026-12-08). Every surface shows
-  the hops an Instance's Messages took, node to node, in place of its count
-  of turns, and a Receive Location's and a Send Location's Instances; built
-  2026-12-09 (ADR-0066, amendment 2026-12-09), each Instance named by its
-  complete Xmip URI, every step drillable (the owner, 2026-12-09; ADR-0066,
-  amendment of the same day).
 - **Whom to ask** (446; the owner, 2026-12-08). Every Receive Location,
   Send Port and Party may name a Contact, a person or a group, from the
   directory or by name and address; about a day.
@@ -183,7 +182,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **747.** The Firewall & Proxy Report leaves out what the machines themselves need
 - **748.** A machine made on Proxmox has a host key the deployment does not know
 - **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
-- **751.** The text says Xmip Work Process, and the owner's word is Work Process
 - **752.** The types are named `Stream`, `Message` and `Journey`, without Xmip
 - **753.** The test suites are not named by what they test
 - **754.** An expression is not written as Rust writes it
@@ -264,16 +262,14 @@ D. What a buyer checks  transformation (XSLT first: BizTalk maps are XSLT);
                         2026-09-11); BizTalk artifact import
 ```
 
-Phase D's transformation and prepare: a node runs none of their standard
-units (ADR-0066, amendment 2026-10-22), and CMS, JOSE and XSLT have no
-engine (problems 50 to 53).
+Phase D's sign and encrypt: CMS and JOSE have no engine (problem 52).
 
 Phase D's BizTalk import has its home, `xmip-core-migrate`, mounted on
 2026-11-28 with no code (problem 238), and a visual mapper none in the
 surfaces; the owner decides each.
 
 Carried from the order of 2026-09-05, by its numbers, where cited: item
-1's question is problem 20; item 2 is problems 278 (its SSH cipher), 434
+1's question is problem 20; item 2 is problems 278 (its SSH cipher)
 and 435; item 3 is problem 433; items 4 and 5 are problem 19:
 
 ```text
@@ -283,10 +279,9 @@ and 435; item 3 is problem 433; items 4 and 5 are problem 19:
                                        may run one at all is problem 20
 2. Protocol implementations            a second SSH cipher suite
                                        (`xmip-core-library-ssh` speaks
-                                       `aes256-ctr` alone), `tls-unique`
+                                       `aes256-ctr` alone), and `tls-unique`
                                        (ADR-0054: `tls-server-end-point` is
-                                       the only channel type built), and
-                                       peppol's SMP lookup
+                                       the only channel type built)
 3. The three views and the exact scope a role from a real directory: which
                                        directory group means which role, the
                                        callers Kerberos and Active Directory

@@ -106,7 +106,7 @@ to write the decision down.
 
 The process vocabulary agreed with the owner on 2026-10-06 (ADR-0018,
 amendment of the same date) renames the integration process the
-Xmip Work Process, adds the Xmip Host Subprocess, and deletes the Xmip Subprocess and
+Work Process, adds the Xmip Host Subprocess, and deletes the Xmip Subprocess and
 the Host Process. Clause 1's qualified forms are now "Work Process",
 "Host Subprocess" and "System Process", and clause 4's trait is
 `WorkProcess`: the qualified term is still the type name.
@@ -115,12 +115,13 @@ ceiling is unchanged in kind: it falls, never rises.
 
 ## Amendment, 2026-12-30: Work Process stands alone, and the types carry Xmip
 
-Agreed with the owner, and not built yet; open problems 751 and 752 are the
-work.
+Agreed with the owner. Clause 1 is built, 2026-12-30; open problems 752 and
+753 are the rest of the work.
 
 1. **Work Process is never written Xmip Work Process.** The owner: we
-   agreed on Work Process, *never Xmip Work Process.* No other
-   system has one, so the word says whose it is by itself. Xmip Stream,
+   agreed on Work Process, *never Xmip Work Process.* Why, the owner the
+   same day: *Work Process is a foreign codebase, BPMN; Xmip is forking it. So
+   it is just Work Process.* The prefix marks what is Xmip's own. Xmip Stream,
    Xmip Message, Xmip Journey and Xmip Subscription keep the prefix (amendment
    2026-12-29), since a program, a protocol or a broker has its own.
 2. **The types say it too:** `Stream` becomes `XmipStream`, `Message` becomes

@@ -35,7 +35,7 @@ long legitimate chain. Cycle detection over artifact identities is the better
 answer and it needs the chain persisted and cheap to walk, which is a
 `xmip-core-persist` question nobody has answered.
 
-*Since 2026-10-06 a Xmip Process is a Xmip Work Process, and the refusal
+*Since 2026-10-06 a Xmip Process is a Work Process, and the refusal
 names the Subscription and the Work Process (ADR-0018, amendment of that
 date).*
 
@@ -83,7 +83,7 @@ clause 5 — and they are siblings at one depth rather than a chain of three.
 
 ### 2. A Journey names why it exists
 
-`cause: Option<ChainCause>`, holding the Subscription that matched and the Xmip
+`cause: Option<ChainCause>`, holding the Subscription that matched and the Work
 Process it started where it started one.
 
 `previous_journey_id` says *which Journey*; this says *which event*. ADR-0013

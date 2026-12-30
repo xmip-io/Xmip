@@ -1375,7 +1375,7 @@ dependency = ["xmip-core-library-codec"]
         dependency = ["xmip-core-message", "xmip-core-path", "xmip-core-path-regex"]
 
     [xmip.core.process]
-    description = "Xmip Work Processes: the design format trait, the compiled program, the unit and the engine."
+    description = "Work Processes: the design format trait, the compiled program, the unit and the engine."
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
