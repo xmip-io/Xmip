@@ -89,8 +89,10 @@ took and the one it made. The owner, 2026-10-30: *Once a message is altered by P
 Transform or Assign it should be recorded in its Journey.* Built 2026-12-31: on
 receive the new Xmip Stream names the one it was made from; on send the entry of
 the send names the Xmip Stream taken, the one made and the Xmip Message that
-left, which is another one only where a Send Port transformed it. What leaves is
-named there and not kept: [open problem 756](../planning/open-problems.md).
+left, which is another one only where a Send Port transformed it. Its bytes
+are not kept, since a Preparation may encrypt them so that nobody reads them:
+the entry has their length and their SHA-256 digest, which prove what left (the
+owner, 2026-12-31: *Keep the digest and length*).
 
 ## 3. Immutability
 
@@ -330,7 +332,7 @@ node shows each standby by: a node is told through the waits it asks each
 time who follows the primary changes, so a standby stopped is said *not
 following the primary* as soon as the primary knows (ADR-0056, amendment
 2026-11-22). A Storage node stopped ends at once, a standby mid-copy and a
-primary handing on a whole copy alike (open problem 94). A Storage node whose sync
+primary handing on a whole copy alike (problem 94). A Storage node whose sync
 fails stops: it reads and writes nothing more until it is opened again over
 its log.
 
@@ -1073,7 +1075,7 @@ standby not promoted, and started again (since 2026-11-08); and a call over the 
 copying, costs less than a millisecond beyond the same call in process — a
 read about 80 µs against 6 µs, a write and its sync about 1.2 ms against
 1.1 ms. And for the receive
-path through the Ledger (`xmip-core-runtime`'s `tests/ledger.rs`): a receive
+path through the Ledger (`xmip-core-runtime`'s `tests/ledger/`): a receive
 killed after its Stream's chunks were written and before its Publication
 leaves the chunks and no Message, and every Message whose receive cycle
 completed before a kill is in the Ledger after it, with its Journeys, and
@@ -1453,7 +1455,7 @@ inside each read's wait — is turned away and audited as any failure of
 its own is, so no caller holds the others longer than one turn. The
 Location's own `timeout` still bounds each read. Until 2026-11-14 such a
 caller held the turn as long as a read waits, for good where the Location
-sets no `timeout` (open problem 69).
+sets no `timeout` (problem 69).
 
 Refusals before Publication are audited receive failures. From Message
 creation on the Stream is kept; a Message failing Validation, or above the
@@ -1813,9 +1815,8 @@ every selector declares how far into the Stream it must reach, so a
 promotion extracts what it needs as far and as fast as needed, then stops.
 The language, its four segment kinds and three evaluation modes are
 `module/core/capability/context-operation/promote/doc/content-selector.md`.
-An Application may attach Promote and Demote at either receive level.
-The remaining steps, send attachments among them, are
-[decided, not built](estate-map.md#artifact-steps).
+A Port and a Location attach Promote on receive alone and Demote on either
+side ([built, in the assembled service](estate-map.md#artifact-steps)).
 
 ## 10. Send model
 
@@ -2149,9 +2150,9 @@ waits for its due time.
   failed Message of the Port, and what a scan passed over was never
   forgotten. The node still keeps each failed Message of the queues it
   sends in memory; keeping the count in Xmip Storage is open
-  (`open-problems.md` problem 34).
+  (`closed-problems.md` problem 34).
 
-**Corrected 2026-10-16** (`open-problems.md` problem 34):
+**Corrected 2026-10-16** (`closed-problems.md` problem 34):
 
 - **Xmip Storage keeps the failure backlog, the node a window of it.** The
   hand-on that writes a Message Failed names its queue and why, and Xmip
@@ -2170,7 +2171,7 @@ waits for its due time.
   failures, and every node read each failed Message once after a restart
   to find it again.
 - **A Message waiting for a retry holds no place** (the owner, 2026-10-16;
-  `open-problems.md` problem 43). The hand-on that writes it Recovering
+  `closed-problems.md` problem 43). The hand-on that writes it Recovering
   keeps its due time at its place in its queue — Xmip Storage's now and the
   backoff, on Xmip Storage's clock — and releases its claim, so it holds no
   claim, no place in the Send pool and no memory. A read of a queue answers
@@ -2289,7 +2290,7 @@ waits for its due time.
   Message above the whole budget was gathered whole, counted as the
   budget.
 
-**Decided 2026-10-19** (the owner; `open-problems.md` problem 39, ADR-0024,
+**Decided 2026-10-19** (the owner; `closed-problems.md` problem 39, ADR-0024,
 amendment 2026-10-19): **a sent file not yet in place is its node's.** A
 send that writes its file beside the target and renames it into place — the
 file transport's, so a reader finds the old file or the whole new one —
@@ -2306,7 +2307,7 @@ of the same process is still writing; a Location's recovery lets go of
 nothing its own start holds through another Location. Until 2026-10-19 the
 name carried the process, and such a file stayed for good.
 
-**Corrected 2026-10-19** (the owner agreed the proposal; `open-problems.md`
+**Corrected 2026-10-19** (the owner agreed the proposal; `closed-problems.md`
 problem 40, ADR-0013, amendment 2026-10-19): **a queue is read in its order
 by an index.** Every queue in the Ledger — a Send Port's, a paused
 Subscription's, a node's Dead Message Queue, and a Send Port queue's index
@@ -2329,7 +2330,7 @@ read the million places.
 An embedded store made before the index lacks it, and before the first
 release nothing migrates it.
 
-**Corrected 2026-10-21** (the owner, 2026-10-19; `open-problems.md`
+**Corrected 2026-10-21** (the owner, 2026-10-19; `closed-problems.md`
 problems 40 and 43, ADR-0013, amendment 2026-10-21): **a send scan reads
 only what is due.** A Send Port's queue is indexed, too, on whether each
 entry failed, when it is due — a retry's due time, or the epoch for one due
@@ -2702,7 +2703,8 @@ transport result supplies no receipt. An operator Resume changes the execution.
 
 When that hand-on fails, the sender also saves the confirmation under
 `pending-sends` in its private node data. The marker contains the identifiers
-above, Location index and attempt count. Creation is atomic. No payload or
+above, Location index and attempt count, and of what a step made for the far
+end its length and digest. Creation is atomic. No payload or
 credentials are stored. On restart the sender loads outstanding confirmations
 before taking work. It removes each marker after completion or when the
 Ledger shows that version has retired. Protect this directory with the same

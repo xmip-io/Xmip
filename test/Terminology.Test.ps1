@@ -50,12 +50,12 @@ BeforeAll {
         [pscustomobject]@{
             Word    = 'Message'
             Pattern = [regex]($mtn + $own + '\bMessages?\b' + $mtnAfter + $named)
-            Ceiling = 1709
+            Ceiling = 1708
         }
         [pscustomobject]@{
             Word    = 'Journey'
             Pattern = [regex]($mtn + $own + '\bJourneys?\b' + $mtnAfter)
-            Ceiling = 855
+            Ceiling = 854
         }
         [pscustomobject]@{
             Word    = 'Subscription'

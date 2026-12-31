@@ -443,7 +443,7 @@ more than its room and leaves the rest as dropped.
 
 ## Amendment, 2026-10-19: a sent file not yet in place is its node's
 
-**Provenance.** `open-problems.md` problem 39, found 2026-10-12 making the
+**Provenance.** `closed-problems.md` problem 39, found 2026-10-12 making the
 file transport's send atomic: a send writes its file beside its target and
 renames it into place, so a reader sees the old file or the whole new one,
 and a process that dies between the two leaves that file in the directory

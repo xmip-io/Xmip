@@ -99,8 +99,8 @@ in the TOML configuration.*).
 | **Promote unit** | A compiled unit of the capability `promote` in a Module's own library: values read out of a Message's content into its context, at receive alone, through the table `xmip_module.h` section 14 declares. A library holds one, its descriptor's module `promote` and its standard the unit's name; opened once for each step entry with its settings, then called per Message. Written in Rust, or in C# over `Xmip.Module` and published with NativeAOT (ADR-0075). The standard unit Promote is the built-in module `xmip`'s. |
 | **Step entry** | A call to a compiled unit with its arguments: an entry of `[[preparation_steps]]`, `[[promotions]]`, `[[demotions]]` or `[[transformations]]`, naming its module, its unit and its settings. A Receive or Send Port or Location attaches entries by name. |
 | **Receive Preparation**, **Process Preparation**, **Send Preparation** | A prepare unit called at the receive, process or send stage. One unit may serve several, *just an enum away what it does in what situation* (the owner, 2026-10-22): decompress on receive, compress on send. Only a prepare unit is a Preparation; *A transformation is not a prepare, just so we are clear.* |
-| **Debatching** | Splitting one Message into a Message per record. On receive — a `debatch` unit attached by `debatch = "<entry>"`, after Prepare and Message creation, before the Contract — and in a Work Process. All or nothing (the owner, 2026-10-27: *If one fails, they all fail*): each record written as soon as it is complete, routed only once every record is split and validated, in its inbound order, then a Journey of its own carrying the values that keep the records together (ADR-0031, amendment 2026-10-27). One splitting implementation, called from both (the owner, 2026-10-22: *can we go with both?*), `xmip-core-runtime`'s `split`. The standard unit splits by literal delimiter on receive and in Work Processes. Interrupted staging remains open (problem 47). |
-| **Batching** | Gathering Messages into one, in a Work Process alone (the owner, 2026-10-22: *It is not stream friendly.*). Built (open problem 47). |
+| **Debatching** | Splitting one Message into a Message per record. On receive — a `debatch` unit attached by `debatch = "<entry>"`, after Prepare and Message creation, before the Contract — and in a Work Process. All or nothing (the owner, 2026-10-27: *If one fails, they all fail*): each record written as soon as it is complete, routed only once every record is split and validated, in its inbound order, then a Journey of its own carrying the values that keep the records together (ADR-0031, amendment 2026-10-27). One splitting implementation, called from both (the owner, 2026-10-22: *can we go with both?*), `xmip-core-runtime`'s `split`. The standard unit splits by literal delimiter on receive and in Work Processes. What an interrupted staging left is swept, and what it had sealed is published. |
+| **Batching** | Gathering Messages into one, in a Work Process alone (the owner, 2026-10-22: *It is not stream friendly.*). Built (problem 47). |
 | **Standard unit** | A compiled unit of the module built in, `xmip`, there out of the box at receive, at process and at send: Compression, CharacterEncoding, TransferEncoding, TextNormalization, Encryption and Signature (prepare); Validate; Promote; Demote; Convert, Stylesheet and Script (transform); Debatch (debatch, literal delimiter). Named as any module's unit is, `module = "xmip"`, and no `[[modules]]` entry declares the module (ADR-0066, amendment 2026-10-22). |
 | **Engine** | A technology a standard unit chooses among by its `engine` setting, the end user's choice (the owner, 2026-10-22: *let the end user choose*): an XSLT engine for Stylesheet, none linked yet; an OpenPGP engine for Encryption and Signature, `rpgp` the first. Each declares what it implements, so a step asking for more is refused when it is opened. |
 | **Works offline** | What a dependency, a standard, a technology or a compiled unit must be to be used at all: holding no code that can reach a network, whatever its settings. A manifest says it, `offline = true`, of its module and of each unit; a module is updated only on the end user's request, after a review (ADR-0045, amendment 2026-10-22). |
@@ -485,7 +485,9 @@ Every generation is kept. **Routing alone does not create a new Message**, and
 promotion for routing is held beside the Message rather than in it. Arrival is
 [built, in the assembled service](architecture/estate-map.md#arrival); Assignment
 belongs to a Work Process and Transformation to the steps of a Port or
-Location, both [decided, not built](architecture/estate-map.md#artifact-steps).
+Location, both [built, in the assembled service](architecture/estate-map.md#artifact-steps).
+What a Send Port or a Send Location makes as it sends is the one exception: its
+length and digest are kept, never its bytes.
 
 ## Audit and Failure Persistence
 
@@ -601,7 +603,7 @@ each database, `04-<domain>-upgrade-<from>-<to>.sql`; nothing is dropped or
 renamed. An embedded Storage node brings its databases to its build's version
 as it starts; a database server's are brought there by IT, who runs the
 scripts. A Storage node refuses a database newer than its build, and
-publishes the version each holds at `<node>/storage/<domain>` (open problem
+publishes the version each holds at `<node>/storage/<domain>` (problem
 41; ADR-0015, amendment 2026-10-20).
 
 ## Dead Message Queue

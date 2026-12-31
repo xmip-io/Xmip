@@ -54,7 +54,9 @@ The estate is governed by its own records, and they are current:
   once, with its options and a recommendation. [`ROADMAP.md`](ROADMAP.md) —
   the one order: dated rounds, each citing the register's problems, and the
   queue: work is chosen from it, and a change that resolves a problem moves
-  it to the register's Resolved section and takes its line out of the order.
+  it to `doc/planning/closed-problems.md` and takes its line out of the order.
+- `doc/planning/closed-problems.md` — what has been done: every closed
+  problem, under its own number, with what resolved it and when.
 - `doc/planning/allocation.toml` — the ledger of what moved where. Tested by
   `test/Allocation.Test.ps1`; keep it true when files move.
 
@@ -66,7 +68,8 @@ classification and dependency rules in that manifest.
 
 Before engaging with any idea the owner raises, check whether the estate has
 already answered it: the concept index in `doc/decision/README.md`, then
-`doc/planning/open-problems.md`. If a record answers it, SAY SO FIRST —
+`doc/planning/open-problems.md` and `doc/planning/closed-problems.md`. If a
+record answers it, SAY SO FIRST —
 "ADR-0024 settled this; the claim lives at the endpoint" — before any other
 work.
 

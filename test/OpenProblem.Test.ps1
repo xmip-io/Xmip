@@ -9,9 +9,10 @@ using namespace System.Collections.Generic
     2026-12-03: *For the rest do as you recommend*). A mark nobody keeps is
     believed after it stops being true. These tests fail when an unresolved
     problem has no mark, two, or a value other than the three, when a
-    resolved problem keeps one, and when a heading says Resolved somewhere
-    other than under '# Resolved', which is where the register keeps its
-    answers and so what these tests read as resolved.
+    closed problem keeps one, when a closed problem is in the register of
+    open ones or an open problem in doc/planning/closed-problems.md, and when
+    a problem is in both (the owner, 2026-12-31: *open-problems.md should only
+    contain open problems*).
 
     Style: doc/governance/powershell-style.md
 #>
@@ -20,24 +21,27 @@ BeforeAll {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Initialize-XmipTest.ps1')
 
     [string] $planning = Join-Path -Path $script:Root -ChildPath 'doc/planning'
-    [string] $script:RegisterPath = Join-Path -Path $planning -ChildPath 'open-problems.md'
+    [string] $openPath = Join-Path -Path $planning -ChildPath 'open-problems.md'
+    [string] $closedPath = Join-Path -Path $planning -ChildPath 'closed-problems.md'
+
+    # What the heading of a closed problem ends with.
+    [string] $script:Closed = '— \*\*Resolved\*\*$'
 
     # The mark: one of three values, then the sentence that says why.
     [string] $script:Marked = '^\*\*At GA:\*\* (required|after GA|not needed)\. \S'
 
     <#
         .SYNOPSIS
-        Every numbered problem the register holds, with its At GA lines.
+        Every numbered problem a document holds, with its At GA lines.
 
         .DESCRIPTION
         A problem is a '## <number>. <title>' heading and the lines after it
-        up to the next heading of level one or two. It is resolved when it
-        sits under '# Resolved'. First is the first line after the heading
-        that is not blank, where the mark belongs; Mark holds every line
-        that starts with the mark's words. A fenced block is passed over, so
-        a heading quoted in one is not a problem.
+        up to the next heading of level one or two. First is the first line
+        after the heading that is not blank, where the mark belongs; Mark
+        holds every line that starts with the mark's words. A fenced block is
+        passed over, so a heading quoted in one is not a problem.
     #>
-    function Get-XmipOpenProblem {
+    function Get-XmipProblem {
         [CmdletBinding()]
         [OutputType([pscustomobject])]
         param(
@@ -45,7 +49,6 @@ BeforeAll {
             [string] $Path
         )
 
-        [bool] $resolved = $false
         [bool] $fenced = $false
         [object] $current = $null
 
@@ -62,18 +65,16 @@ BeforeAll {
             }
 
             if ($line -match '^# ') {
-                $resolved = $line -eq '# Resolved'
                 $current = $null
                 continue
             }
 
             if ($line -match '^## (\d+)\. (.+)$') {
                 $current = [pscustomobject]@{
-                    Number   = [int] $Matches[1]
-                    Title    = [string] $Matches[2]
-                    Resolved = $resolved
-                    First    = ''
-                    Mark     = [List[string]]::new()
+                    Number = [int] $Matches[1]
+                    Title  = [string] $Matches[2]
+                    First  = ''
+                    Mark   = [List[string]]::new()
                 }
                 $current
                 continue
@@ -100,15 +101,14 @@ BeforeAll {
         }
     }
 
-    [pscustomobject[]] $script:Problems = @(Get-XmipOpenProblem -Path $script:RegisterPath)
-    [pscustomobject[]] $script:Unresolved = @($script:Problems | Where-Object { -not $_.Resolved })
-    [pscustomobject[]] $script:Resolved = @($script:Problems | Where-Object { $_.Resolved })
+    [pscustomobject[]] $script:Unresolved = @(Get-XmipProblem -Path $openPath)
+    [pscustomobject[]] $script:Resolved = @(Get-XmipProblem -Path $closedPath)
 }
 
 Describe 'OpenProblem: what GA needs of each problem' {
-    It 'reads problems on both sides of Resolved' {
+    It 'reads problems in both documents' {
         $script:Unresolved.Count | Should-BeGreaterThan 0 -Because 'some problems are open'
-        $script:Resolved.Count | Should-BeGreaterThan 0 -Because 'the register keeps its answers'
+        $script:Resolved.Count | Should-BeGreaterThan 0 -Because 'what has been done is told'
     }
 
     It 'gives every unresolved problem exactly one At GA line' {
@@ -137,7 +137,7 @@ Describe 'OpenProblem: what GA needs of each problem' {
             'the mark is the first line under the heading')
     }
 
-    It 'leaves every resolved problem unmarked' {
+    It 'leaves every closed problem unmarked' {
         [string[]] $wrong = @(
             foreach ($problem in $script:Resolved) {
                 if ($problem.Mark.Count -gt 0) {
@@ -146,22 +146,39 @@ Describe 'OpenProblem: what GA needs of each problem' {
             }
         )
 
-        $wrong | Should-BeCollection -Count 0 -Because 'a resolved problem needs nothing of GA'
+        $wrong | Should-BeCollection -Count 0 -Because 'a closed problem needs nothing of GA'
     }
 
-    It 'says Resolved in a heading exactly where the problem sits under Resolved' {
+    It 'has only open problems in open-problems.md' {
         [string[]] $wrong = @(
-            foreach ($problem in $script:Problems) {
-                [bool] $says = $problem.Title -match '— \*\*Resolved\*\*$'
-
-                if ($says -ne $problem.Resolved) {
-                    "$($problem.Number). $($problem.Title)"
-                }
-            }
+            $script:Unresolved |
+                Where-Object -Property Title -Match -Value $script:Closed |
+                ForEach-Object -Process { "$($_.Number). $($_.Title)" }
         )
 
         $wrong | Should-BeCollection -Count 0 -Because (
-            'resolved problems stay at the end, under Resolved')
+            'a problem moves to closed-problems.md in the change that resolves it')
+    }
+
+    It 'has only closed problems in closed-problems.md' {
+        [string[]] $wrong = @(
+            $script:Resolved |
+                Where-Object -Property Title -NotMatch -Value $script:Closed |
+                ForEach-Object -Process { "$($_.Number). $($_.Title)" }
+        )
+
+        $wrong | Should-BeCollection -Count 0 -Because 'its heading says that it is resolved'
+    }
+
+    It 'has each problem once, in one of the two' {
+        [string[]] $twice = @(
+            $script:Unresolved + $script:Resolved |
+                Group-Object -Property Number |
+                Where-Object -Property Count -GT -Value 1 |
+                ForEach-Object -MemberName Name
+        )
+
+        $twice | Should-BeCollection -Count 0 -Because 'a problem is open or it is closed'
     }
 }
 

@@ -4,7 +4,7 @@
 - Date: 2026-09-08
 - Related: ADR-0010 (contract and transport repository boundaries, decision 9),
   ADR-0014 (operator surfaces, amendment 2026-08-26 retiring `xmip-core-webapi`),
-  ADR-0042 (contracts), doc/planning/open-problems.md problem 6
+  ADR-0042 (contracts), doc/planning/closed-problems.md problem 6
 - Resolves: open problem 6
 
 ## In brief

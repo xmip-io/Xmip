@@ -6,7 +6,7 @@
   their order), ADR-0022 (identity classes and runtime isolation), ADR-0033
   and ADR-0034 (certificates), ADR-0044 (a technology shares through its
   capability), ADR-0045 (offline is the default),
-  doc/planning/open-problems.md problem 10
+  doc/planning/closed-problems.md problem 10
 
 ## In brief
 

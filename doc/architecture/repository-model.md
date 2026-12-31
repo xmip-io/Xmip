@@ -176,9 +176,11 @@ observation capabilities where a fifth would contradict it.
 
 ## 2. Naming
 
-ADR-0011 governs. Shortest singular form, a verb where the module does
-something, the recognized standard name for a technology, normalized to
-lowercase and hyphenated. No file extensions, no informal abbreviations where a
+ADR-0011 governs. A module is a noun, in the shortest singular form, and what it
+does is a feature of it, named by the verb (amendment 2026-12-30; those still
+named by a verb, such as `prepare` and `route`, keep it until the owner has ruled
+on each). A technology has its recognized standard name, normalized to lowercase
+and hyphenated. No file extensions, no informal abbreviations where a
 standard name exists.
 
 The path in `architecture.toml` **is** the name. Dots become hyphens and

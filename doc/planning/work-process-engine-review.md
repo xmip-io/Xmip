@@ -1,7 +1,9 @@
 # Work Process engine review, 2026-12-18
 
 Keep the current engine as the reference. Neither reviewed Rust release can
-replace it safely today. Defer new Xmip transaction and compensation semantics
+replace it safely today. The owner has since ruled, 2026-12-30, that Xmip is
+forking the engine (ADR-0035, amendment that day); what the review found stands,
+and is what the fork has to mend. Defer new Xmip transaction and compensation semantics
 while evaluating upstream improvements. This review changes no architecture,
 dependencies, stored Instances or deployed units.
 
@@ -168,7 +170,7 @@ warnings displayed. The upstream workspace as a whole was not tested.
 
 ## Storage integration review
 
-The [evaluation fork](https://github.com/xmip-io/bpm-engine) starts at
+The [fork](https://github.com/xmip-io/bpm-engine) starts at
 e9e2a493a3fb. It is separate from the Xmip workspace and product.
 
 The upstream ProcessInstanceStore saves an Instance by upsert. TokenStore
@@ -196,6 +198,6 @@ Instance. Keep payloads, concurrency, storage and durability identical.
 Exclude compilation from turn timing and report it separately.
 
 Revisit when a release exposes failure-aware execution and the required
-wait and gateway behavior. Prefer an upstream fix over maintaining a fork.
+wait and gateway behavior, upstream or in Xmip's fork.
 If an adapter must implement routing decisions, recovery and compensation
 itself, adopting that engine would leave Xmip maintaining those semantics.

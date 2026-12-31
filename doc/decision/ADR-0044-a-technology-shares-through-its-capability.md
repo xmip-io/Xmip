@@ -5,7 +5,7 @@
 - Related: ADR-0010 (contract and transport repository boundaries), ADR-0016
   (submodule composition, amendment 2026-09-07), ADR-0033 (one TLS stack),
   doc/architecture/repository-model.md section 4 (dependency rules),
-  doc/planning/open-problems.md problem 7
+  doc/planning/closed-problems.md problem 7
 
 ## In brief
 

@@ -311,10 +311,10 @@ note = "Each data domain's table — `[runtime]`, `[administration]`, `[audit]` 
 record = ["ADR-0015 (amendments 2026-10-01 and 2026-10-20)", "ADR-0070 (amendments 2026-10-10 and 2026-10-12)", "deployment-model.md section 7"]
 
 [implementation.artifact-steps]
-name = "Prepare, Contract, Promote, Transform, Demote and Assignment on Ports, Locations and Work Processes"
-state = "decided"
-note = "An Application's Receive Location and Receive Port can run the standard encoding, compression, normalization, Promote, Convert and Demote units on bounded content. Assignment runs in Work Processes. Batch and Debatch choose memory or Ledger support from node tuning and size. Persisted Receive debatching seals validated groups and releases them in pages. Storage reclaims abandoned stages and pages replica writes. Send Locations replay all ordered Batch Sections on failover. Work Process metadata growth, outgoing envelopes, custom receive units and full Journey history for intermediate generations remain open."
-record = ["ADR-0031 (amendment 2026-10-05)", "runtime-model.md section 20"]
+name = "Prepare, Promote, Transform, Demote and Debatch on Ports and Locations"
+state = "assembled"
+note = "A node opens every Preparation Step, Promotion, Demotion, Transformation and Debatch its Ports and Locations attach as it starts, a standard unit or a module's, and refuses to start where one does not open. A step holds a Xmip Message whole, so a Port or Location taking large ones takes none but a Debatch by a delimiter and what follows it. What a send makes is named in the entry of the Xmip Journey with its length and SHA-256 digest, and its bytes are not kept. Assignment runs in Work Processes. Batch and Debatch choose memory or Ledger support from node tuning and size. Persisted Receive debatching seals validated groups and releases them in pages. Storage reclaims abandoned stages and pages replica writes. Send Locations replay all ordered Batch Sections on failover. A contract on a Send Location is refused. Outgoing envelopes, and how the metadata of a Work Process grows, remain open."
+record = ["ADR-0066 (amendment 2026-12-28)", "ADR-0031 (amendment 2026-10-05)", "runtime-model.md section 20"]
 
 [implementation.configuration-saving]
 name = "Saving and slicing the cluster's configuration"

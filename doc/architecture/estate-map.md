@@ -164,6 +164,24 @@ and the Topology draws each stage where it begins. Not built: a scope that
 leaves the node out, and a reading showing the Party involved. Records:
 ADR-0027 (amendments 2026-10-06, 2026-12-09).
 
+#### `artifact-steps`
+
+**Prepare, Promote, Transform, Demote and Debatch on Ports and Locations.** A
+node opens every Preparation Step, Promotion, Demotion, Transformation and
+Debatch its Ports and Locations attach as it starts, a standard unit or a
+module's, and refuses to start where one does not open. A step holds a Xmip
+Message whole, so a Port or Location taking large ones takes none but a
+Debatch by a delimiter and what follows it. What a send makes is named in the
+entry of the Xmip Journey with its length and SHA-256 digest, and its bytes
+are not kept. Assignment runs in Work Processes. Batch and Debatch choose
+memory or Ledger support from node tuning and size. Persisted Receive
+debatching seals validated groups and releases them in pages. Storage reclaims
+abandoned stages and pages replica writes. Send Locations replay all ordered
+Batch Sections on failover. A contract on a Send Location is refused. Outgoing
+envelopes, and how the metadata of a Work Process grows, remain open. Records:
+ADR-0066 (amendment 2026-12-28), ADR-0031 (amendment 2026-10-05),
+runtime-model.md section 20.
+
 #### `audit-keeper`
 
 **The Ledger's audit records kept in the audit database a page at a time.**
@@ -659,20 +677,6 @@ ADR-0048.
 
 ### Decided, not built
 
-#### `artifact-steps`
-
-**Prepare, Contract, Promote, Transform, Demote and Assignment on Ports,
-Locations and Work Processes.** An Application's Receive Location and Receive
-Port can run the standard encoding, compression, normalization, Promote,
-Convert and Demote units on bounded content. Assignment runs in Work
-Processes. Batch and Debatch choose memory or Ledger support from node tuning
-and size. Persisted Receive debatching seals validated groups and releases
-them in pages. Storage reclaims abandoned stages and pages replica writes.
-Send Locations replay all ordered Batch Sections on failover. Work Process
-metadata growth, outgoing envelopes, custom receive units and full Journey
-history for intermediate generations remain open. Records: ADR-0031 (amendment
-2026-10-05), runtime-model.md section 20.
-
 #### `audit-through-storage`
 
 **Every program's audit written through Xmip Storage.** The Ledger's own
@@ -795,7 +799,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 620756 lines of production
+Where each repository mounts and what it holds: 620824 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1130,11 +1134,11 @@ hold no source to count.
 │   │   ├── node                                2044
 │   │   ├── context                             1498
 │   │   ├── event                               1402
-│   │   ├── journey                             1041
+│   │   ├── journey                             1060
 │   │   ├── stream                               771
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87747
+│       ├── runtime                            87796
 │       ├── persist                            41477
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448

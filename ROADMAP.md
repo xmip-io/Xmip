@@ -8,8 +8,8 @@ ADR; the work running now is each run's own, never a plan. The owner,
 activities*; and, offered the register for what and this order for when,
 *Agreed*.
 
-A round names its problems by number. A problem done moves to the
-register's Resolved section and leaves this order in the same change: an
+A round names its problems by number. A problem done moves to
+`doc/planning/closed-problems.md` and leaves this order in the same change: an
 order nobody retires entries from stops being an order.
 
 ## 1. The demo, 2026-12-18
@@ -150,7 +150,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **278.** Which transports protect their wire and present who they are: 57
   of 86 lack some of their standard's
 - **308.** The oracle transport reaches no real Oracle Database
-- **317.** The pam and windows authenticate modules ask no host, so every
+- **317.** The pam and windows technologies of identity ask no host, so every
   logon is refused
 - **319.** No Location calls a Logic technology
 - **330.** No profile of a Message's processor time; its payload copied
@@ -178,7 +178,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **748.** A machine made on Proxmox has a host key the deployment does not know
 - **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
 - **754.** An expression is not written as Rust writes it
-- **756.** What a Send Port transforms or prepares is named and not kept
 
 ### D. What a buyer checks
 

@@ -109,7 +109,7 @@ service installed, so a real queue exchange remains unverified.
 
 Independent clients and wire fixtures initially passed 10 of 11 cases
 on each host. SMTP lost the last line ending from Python’s smtplib.
-After [the framing fix](open-problems.md#697-smtp-drops-the-final-line-ending-from-an-external-message--resolved),
+After [the framing fix](closed-problems.md#697-smtp-drops-the-final-line-ending-from-an-external-message--resolved),
 all 11 passed on both hosts. Four additional tests in the SMTP and POP3
 repositories exercise standard peers in both directions. The table above
 records the original suite counts before those tests were added.

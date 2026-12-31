@@ -13,6 +13,7 @@
   claim is quoted in it, never pointed to in a folder only one machine has
 - Amended: 2026-12-08 — a record dismissed as a whole is deleted, git history
   its archive; one dismissed in part is rewritten to read as what holds (clause 6)
+- Amended: 2026-12-31 — open problems and closed problems are two documents
 - Related: ADR-0011 (naming), ADR-0016 (composition), ADR-0060 (the estate map)
 
 ## In brief
@@ -248,3 +249,14 @@ delete or archive bad ADR that has been dismissed. I'm not perfect.*
 
 Clause 6 and the tree of clause 4 say so. The ruling is the owner's; its
 wording is the assistant's, the same day.
+
+## Amendment, 2026-12-31: closed problems are a document of their own
+
+The owner, 2026-12-31: *open-problems.md should only contain open problems*, and
+of the closed ones, that it is then easier to see what has been done.
+
+What is still to be done and what has been done are two subjects.
+`doc/planning/open-problems.md` has the open problems and nothing else, and
+`doc/planning/closed-problems.md` every closed one, whole, under its own number,
+with what resolved it and when. A problem is in one of them, never both, and
+moves in the change that resolves it. `test/OpenProblem.Test.ps1` holds it.

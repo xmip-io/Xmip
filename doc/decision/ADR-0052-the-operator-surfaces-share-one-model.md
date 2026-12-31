@@ -604,7 +604,7 @@ nothing of use.*
   (ruling 8). There is no traffic from a receiving node to a processing
   node to a sending node, and no endpoint outside the cluster, so there is
   nothing of that kind to publish, and a surface that invents it is not a
-  surface (clause 1). Beneath that sits `open-problems.md` problem 17, *how
+  surface (clause 1). Beneath that sits `closed-problems.md` problem 17, *how
   does work reach another node*, lean A and undecided: the product itself
   does not yet hand work between nodes. What the owner asked for is
   therefore a System Tests that rehearses a staged path — endpoints outside,
@@ -640,7 +640,7 @@ wrong and is corrected.
   and every delivered handoff is a hop on a link (`send-receive`, protocol
   `handoff`, volume the hops, mood the worst leaf at either end); the hop
   carries the stage at either end, so the link is drawn without reading a
-  name. `open-problems.md` problem 17 records that this rehearses option A
+  name. `closed-problems.md` problem 17 records that this rehearses option A
   in the rig and rules nothing for the runtime.
 - **The run says what it was started with.** The snapshot carries `[run]` —
   tests, nodes, what each was started with, which are online, the level —

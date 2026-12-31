@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-09-10
 - Related: ADR-0043 (Logic is the method), ADR-0044 (a technology shares
-  through its capability), doc/planning/open-problems.md problem 9
+  through its capability), doc/planning/closed-problems.md problem 9
   (`resilience` has no plugin surface) and problem 10
 
 ## In brief

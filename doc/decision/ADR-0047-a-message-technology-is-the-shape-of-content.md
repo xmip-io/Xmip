@@ -6,7 +6,7 @@
   is TOML, JSON is transport), ADR-0042 (a contract holds well-formedness
   always and conformance when named), ADR-0043 (Logic is the method),
   ADR-0044 (a technology shares through its capability),
-  doc/planning/open-problems.md problem 10
+  doc/planning/closed-problems.md problem 10
 
 ## In brief
 

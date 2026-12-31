@@ -209,9 +209,9 @@ survey behind it), each with where Xmip stands:
    and a Work Process unit through the C ABI.
 2. Transformation. BizTalk estates are thousands of XSLT 1.0 maps; CData sells
    reusing them and Microsoft ships a map converter. One of the nine
-   `transform` technologies, `xrust`, is written, the other eight are
-   reserved, and a Transform on a Port or Location is
-   [decided, not built](../architecture/estate-map.md#artifact-steps).
+   `transform` technologies, `xrust`, is written, which applies XSLT 1.0 maps;
+   the other eight are reserved. A Transform on a Port or Location is
+   [built, in the assembled service](../architecture/estate-map.md#artifact-steps).
 3. Durable state across restart, deduplication, and Journey replay. Every
    Message and Journey is kept in Xmip Storage and replayed by an operator's
    act; a duplicate is a Work Process's business decision, not the platform's

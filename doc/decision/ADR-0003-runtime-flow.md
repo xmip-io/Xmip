@@ -72,6 +72,12 @@ no open field and no way to set one afterwards, which
 XmipMessage or XmipJourney can and shall have a relation to its predecessor. Not
 the other way around.*
 
+**What a send makes is proven, and not kept**, the same day: *Keep the digest and
+length*. A Send Port and its Send Location make what leaves in memory, and a
+Preparation may encrypt it so that nobody reads it. The entry of the send has the
+length and the SHA-256 digest of the bytes made, beside the Xmip Stream taken, the
+one made and the Xmip Message that left (problem 756).
+
 `runtime-model.md` section 3 holds the full statement.
 
 ## Interchange lifecycle

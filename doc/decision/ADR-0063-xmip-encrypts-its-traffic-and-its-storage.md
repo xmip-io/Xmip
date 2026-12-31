@@ -9,7 +9,7 @@
   record's TLS), ADR-0033 (certificates on Receive and Send; TLS is
   `xmip-core-library-tls` and its key exchange hybrid), ADR-0034 (provisioning
   versus usage), ADR-0052 (the surfaces, local and remote), ADR-0062 (every
-  tool audits), `doc/planning/open-problems.md` problems 17, 18 and 29
+  tool audits), `doc/planning/closed-problems.md` problems 17, 18 and 29
 
 ## In brief
 

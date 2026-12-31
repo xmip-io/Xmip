@@ -328,7 +328,7 @@ pipe on Windows, a Unix domain socket elsewhere (ADR-0052, amendment
 2026-10-05: *gRPC over net pipe*), without TLS — the one exception inside
 one machine ADR-0063 clause 1 allows, recorded in the node's audit where it
 is made (`operate.local`). **Local callers are proven by the operating
-system** — decided by the owner, 2026-10-19 (open problem 35) — and every
+system** — decided by the owner, 2026-10-19 (problem 35) — and every
 surface on the machine reaches the node here: xmip, the PowerShell module
 and both GUIs. The operating system is the gate: on Windows the pipe's
 security descriptor admits the account that made it — the node's — `SYSTEM`
@@ -1493,7 +1493,7 @@ own batch, the records themselves still sealed. `XmipStorage::query` asks
 one typed question of one index (`module/platform/persist/README.md`,
 *Laid-out columns*; the amendment drafted for ADR-0063 waits on the owner).
 
-**Every database records its schema version** (open problem 41; ADR-0015,
+**Every database records its schema version** (problem 41; ADR-0015,
 amendment 2026-10-20) in a table of its own, `schema_version`, a row for
 each version it has held. A release's schema only adds to the one before —
 a table, a column, an index — and its upgrade is generated as the

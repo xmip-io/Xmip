@@ -629,7 +629,7 @@ so a queue has gaps. On an embedded Storage node an entry is found by a
 keyed hash (ADR-0063 clause 2), which sorts nowhere, and a gap with an
 entry held on each side of it was read one place at a time, by a page and
 by the one writer moving the queue's first place past it
-(`open-problems.md` problem 40).
+(`closed-problems.md` problem 40).
 
 The owner agreed on 2026-10-19 the proposal as problem 40 wrote it: an
 index on (queue, sequence) in the held and dead-message tables, written
@@ -673,7 +673,7 @@ A Send Port's queue holds what is due, what waits for a retry and what
 failed and waits for an operator. A scan read all of it at every `[tuning]
 send_scan` to find what was due, so its cost followed what the queue held:
 a far end that failed for an hour made every scan read every Journey
-waiting on it (`open-problems.md` problem 43's remainder, problem 40's
+waiting on it (`closed-problems.md` problem 43's remainder, problem 40's
 last item). The owner decided on 2026-10-19: *a send scan reads only what
 is due*, through an ordered index on when each entry is due, written and
 removed with the entry, as problem 40's index on queue and place is.

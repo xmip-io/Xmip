@@ -108,6 +108,74 @@ repositories are mounted under `module/` as git submodules.
 | Running Xmip | [Operator](#operator) |
 | Building Xmip or a Module | [Developer](#developer) |
 
+## What Xmip offers
+
+The tables follow a Xmip Stream through Xmip and list every technology. A
+technology in a table is not a promise that its Module is finished: [What is
+built](doc/architecture/estate-map.md#what-is-built) says it capability by
+capability. Two rows are ahead of the service: no Location calls an operation
+yet, and of the six resilience guards a Send Port runs retry alone
+([built, not in the assembled service](doc/architecture/estate-map.md#resilience-guards)).
+
+### In: who sent it, and may they
+
+| Step | The question | Technologies |
+| --- | --- | --- |
+| 1. Transport | How does the stream come? | [Every transport](#every-transport), below |
+| 2. Identification | Who does the sender claim to be? | API key, certificate, contract, cookie, DNS name, endpoint, header, IP address, JWT, Kerberos, MAC address, NTLM, OpenID Connect, Party, SAML, SSH key, stream, transport, user name |
+| 3. Authentication | Is the claim true? | API key, AWS Signature Version 4, Azure shared access signature, Azure Shared Key, Basic, bearer token, caching SHA-2 password, certificate, Digest, JWT, Kerberos, LDAP, mutual TLS, MySQL native password, NTLM, OAuth 2.0, OpenID Connect, PAM, password, SAML, SCRAM, SSH key, Windows logon |
+| 4. Authorization | What may the sender do? | ABAC, ACL, artifact, Cedar, claim, contract, location, OPA, Party, policy, RBAC, role, scope, transport |
+
+### Through: what it says, and where it goes
+
+| Step | What Xmip offers |
+| --- | --- |
+| 5. Preparation | **Compression**: gzip, zlib, deflate, zstd and zip, with compression bombs refused. **Encryption** and **signatures**: OpenPGP. **Character encoding**: any encoding of the web, UTF-16 and UTF-32, never replacing a character it cannot read. **Transfer encoding**: Base64 and Base64url. **Text normalization**: byte order mark and line endings. Undone on receive, done on send. |
+| 6. Message formats | Avro, binary, CSV, EDIFACT, fixed width, form URL-encoded, HL7 ER7, JSON, multipart, Protobuf, text, TRADACOMS, UBL, X12, XML |
+| 7. Contracts | What was agreed is checked before Xmip accepts responsibility: AsyncAPI, Avro, CSV, EDIFACT, FHIR, fixed width, GraphQL schema, HL7 v2, JSON Schema, OpenAPI, Protobuf, regular expression, Schematron, SQL, TOML, TOON, WSDL, X12, XML Schema, YAML |
+| 8. Promotion | A value in the content or a header becomes a context property that filters and later steps read. The content is addressed by XPath, JSONPath, JSON Pointer, FHIRPath, EDI path, HL7 v2 path, dot path, index or regular expression. |
+| 9. Xmip Subscriptions | A Xmip Message is published once, and each Xmip Subscription that matches opens a Xmip Journey of its own. The filter reads content, context, contract, header, metadata, Party or a regular expression. What nobody wanted waits in the Dead Message Queue and can be replayed. |
+| 10. Transformation | **Convert**: XML to and from JSON, and CSV to and from JSON, streamed. **Stylesheet**: XSLT 3.0, 2.0 and 1.0 in Xmip's own engine, writing XML, HTML, XHTML, text or JSON, with a choice of engine. **Script**: PowerShell, kept warm. **Debatch**: one batch split into its records, in a Work Process too. The rest at receive and at send. |
+| 11. Work Process | Designed as BPMN 2.0 in VS Code and compiled, never interpreted. It assigns values, decides, splits a Xmip Message, forks and joins, waits for the next Xmip Message by Correlation, collects a batch, sets timers, catches errors and keeps values of its own. It holds no thread while it waits, and survives a restart. |
+| 12. Operations called | gRPC, HTTP API, Matter, and SOAP 1.1 and 1.2 |
+| 13. Demotion | A context property is written back into the content, a header or a transport property before the Xmip Message is sent. |
+| 14. Resilience | Bulkhead, circuit breaker, fallback, rate limit, retry and timeout |
+
+Where the standard steps are not enough, write your own against the C ABI, in
+Rust or in C# compiled to a native library, and a node opens it as it opens
+Xmip's.
+
+### Around it: keeping, protecting and showing
+
+| Area | What Xmip offers |
+| --- | --- |
+| Storage | What Xmip has accepted, encrypted at rest, in RocksDB and SQLite, with a standby that copies the primary |
+| Archive | What has passed its retention window, moved and never deleted: AWS S3, Azure Blob, file, Google Cloud Storage, MariaDB, Microsoft SQL Server, Parquet, PostgreSQL, SQL, SQLite |
+| Audit | What was done, by whom and how it came out, on every program: file, syslog, Windows Event Log |
+| Events | A subscriber is told what Xmip has done, over AMQP, HTTP or Kafka |
+| Secrets | Keys and passwords in the platform's own keeping: DPAPI on Windows, a private file on Linux, the macOS keychain |
+| Certificates | Obtained and renewed: ACME, the cluster's own authority, self-signed |
+| Monitoring | Health, rates and history on every surface, and handed on by OpenTelemetry (OTLP) and Prometheus |
+| Debugger | A breakpoint on a Xmip Subscription pauses one Xmip Journey, on any node, and the rest pass |
+| Reports | Audit; Capacity; Dead Message Queue; Dependency; Expiring certificates and secrets; Parties; Permission, Firewall & Proxy; Regulation; Resilience; Security; Throughput and latency |
+| Regulations | What the Regulation Report shows: evidence and gaps, never a verdict, for 23 laws and frameworks, among them GDPR, NIS2, DORA, the AI Act, the Data Act, e-Evidence, eIDAS, EHDS and the CLOUD Act |
+
+### Every transport
+
+| Kind | Technologies |
+| --- | --- |
+| Files | file, FTP and FTPS, NFS, SFTP, SMB, WebDAV |
+| Network | CoAP, DHCP, DNS, HTTP, mDNS, SNMP, SSDP, syslog, TCP, UDP, WebSocket |
+| Same computer | named pipe, Unix socket |
+| Mail | IMAP, POP3, SMTP |
+| Business and healthcare | AS2, AS4, DICOM, MLLP, Peppol |
+| Queues and brokers | ActiveMQ, AMQP, DDS, IBM MQ, Kafka, MQTT, MSMQ, NATS, NATS JetStream, RabbitMQ, Redis Streams, Redpanda |
+| Databases | IBM Db2, MariaDB, Microsoft SQL Server, MySQL, Oracle Database, PostgreSQL, SQLite |
+| Hosted services | AWS Kinesis, AWS S3, AWS SNS, AWS SQS, Azure Blob, Azure Event Grid, Azure Event Hubs, Azure Service Bus, Google Cloud Storage, Google Pub/Sub |
+| Industry | BACnet, COTP, DNP3, EtherCAT, Ethernet, EtherNet/IP, HART, IEC 60870-5-104, IEC 61850, IO-Link, KNX, M-Bus, Modbus, OPC UA, PROFINET, S7comm, SECS/GEM, serial |
+| Vehicles | CAN bus, CANopen, ISO-TP, J1939, OBD-II, UDS |
+| Wireless | Bluetooth, LoRaWAN, Thread, WirelessHART, wireless M-Bus, Zigbee |
+
 ---
 
 ## Beginner
@@ -152,6 +220,11 @@ or a Send Port Group.
   `ftp://` or `ftps://`, `sftp://party-x@host/in`, `http://` or `https://`
   — and an SFTP server's host key is pinned on first contact (ADR-0064 and
   ADR-0019, amendments 2026-10-28).
+- **Identification, authentication and authorization.** Three questions, always
+  in that order, asked of every Stream before anything else: who does the
+  sender claim to be, is the claim true, and what may that sender do. A claim
+  that is not proven is only a name anyone can write.
+  *Audited: every refusal, with the claim.*
 - **Auditing.** The first thing that happens to an arrival, and the last
   to every outcome: the durable record of what Xmip did and how it came
   out. Every step below carries a note of what it audits. Entry, refusal,
@@ -181,8 +254,8 @@ or a Send Port Group.
   recorded in the Ledger before delivery.
   What Xmip learns about it at arrival is added to its context under the
   same identifier. Assignment and transformation do not change it; each
-  writes a new generation of it, and every generation is kept
-  ([decided, not built](doc/architecture/estate-map.md#artifact-steps)).
+  makes a new Xmip Message that names the one before it
+  ([built, in the assembled service](doc/architecture/estate-map.md#artifact-steps)).
   *Audited: entry into Xmip, once per Message.*
 - **Subscription.** What picks a published Message up: a Work Process, a
   Send Port or a Send Port Group declares the Messages it wants. A Message
@@ -436,7 +509,7 @@ is built is said capability by capability in the estate map's
 `architecture.toml`, and belongs in every technical evaluation. In short:
 the runtime, the operator surfaces and the System Tests run, and
 `xmip-service` links nearly every declared transport
-([Security and assurance](#security-and-assurance) names them). A node opens the
+([Every transport](#every-transport) names them). A node opens the
 Module libraries its configuration names as it starts, holding each to the
 trait version its capability asks for, the same code for a C Module and a
 Rust one
@@ -452,7 +525,8 @@ screen.
 [`doc/planning/open-problems.md`](doc/planning/open-problems.md) is the
 register of what is open, each problem once, with its options and a
 recommendation, and [`ROADMAP.md`](ROADMAP.md) the one order they are taken
-in, in dated rounds.
+in, in dated rounds. What has been done is
+[`doc/planning/closed-problems.md`](doc/planning/closed-problems.md).
 
 *Note.* The designs Xmip departs from are named in the decision records where
 the departure was decided.
@@ -526,18 +600,10 @@ are protocol software for the operator of a certified access point, which is
 what European e-invoicing runs on; certification itself belongs to the
 operator. The assembled service runs both, sending over HTTPS in Xmip's
 own TLS where a Location's address asks for it, and 84 transports more: 86
-of the 88 declared, among
-them MLLP for HL7, SMTP, WebSocket, Kafka, MQTT, AMQP, IBM MQ, OPC UA,
-Modbus, BACnet, CoAP, a serial line, M-Bus, wireless M-Bus through a USB
-receiver stick, HART, IO-Link, CAN, CANopen,
-J1939, raw Ethernet, EtherCAT, PROFINET, the SQL databases, the
-vendors' S3, SQS, SNS, Kinesis, Azure Blob, Event Grid, Event Hubs,
-Service Bus, Google Cloud Storage and Pub/Sub, which present the secret
-their Location names, LoRaWAN, a node the network server a gateway's
-packet forwarder points at, Bluetooth through the kernel's L2CAP sockets,
-and Thread, Zigbee and WirelessHART on an IEEE 802.15.4 interface of the
-kernel's, each proven carrying a file through a node to its own far end,
-the CAN, Ethernet, Bluetooth and 802.15.4 ones on Linux
+of the 88 declared, every one in [Every transport](#every-transport). A
+hosted service's transport presents the secret its Location names. Each is
+proven carrying a file through a node to its own far end, the CAN, Ethernet,
+Bluetooth and IEEE 802.15.4 ones on Linux
 ([built, in the assembled service](doc/architecture/estate-map.md#linked-transports),
 which names every one and why each other is not).
 
@@ -594,8 +660,8 @@ Holding is never shown alone; it carries the worst affected leaf and that
 leaf's evidence. An operator drills from the cluster into nodes, stages,
 services and locations without asking the message path to count itself.
 
-Four surfaces read one operator boundary
-([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md),
+Four surfaces, the command line, PowerShell, the web and the Desktop, read one
+operator boundary ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md),
 [ADR-0027](doc/decision/ADR-0027-the-operator-boundary.md)) through one
 shared library, so they cannot disagree. A Model Context Protocol (MCP)
 client comes in the fifth way, through the command line's own: `xmip mcp`,
@@ -610,6 +676,7 @@ the scopes, each a Xmip URI
 | PowerShell module | The same answers as objects on the pipeline, composing with filtering, remoting and existing administration practice. |
 | Web GUI | Serves many operators from one host, each by the role at the keyboard, with drill-down to the leaf. |
 | Desktop | The same on one machine. It builds for Windows today; .NET Multi-platform App UI (MAUI) is cross-platform, so macOS and Linux, through Avalonia's backend for it ([preview](https://avaloniaui.net/blog/maui-avalonia-preview-1)), are its other targets. The same host on Android and iOS is the phone app: an Observer of nodes followed remotely, cluster health first (ADR-0014, amendment 2026-10-14). |
+| VS Code extension | Where a cluster is designed: the canvas, the language server's validation as you type, Work Processes drawn in BPMN 2.0. |
 
 Every one of them operates a node — its health, figures and scopes, its
 Journeys, Dead Messages and Subscriptions, the acts on them and the follow —
@@ -644,15 +711,17 @@ including navigation arrangement (ADR-0052, amendments 2026-12-14 and
 
 | View | What it shows |
 | --- | --- |
-| Monitor | Cluster health and measured Stream, Message, Journey and payload rates. |
-| Dead Message Queue | The accepted Messages no Subscription matched, each with every Subscription's decline; an Operator replays one ([ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md), amendment 2026-10-01). |
 | Topology | The cluster's own communication with fixed travel symbols on message paths, external machines and their Parties on each side, and subtle client storage links to the active primary with standby replication. |
+| Monitor | Cluster health and measured Stream, Message, Journey and payload rates. |
 | Instances | What each Work Process holds, as BizTalk's console shows its orchestrations' instances; the Journey of a Message that failed at one takes Resume and Dismiss ([ADR-0066](doc/decision/ADR-0066-routes-are-configured-transforms-and-processes-are-compiled.md), amendment 2026-11-25). |
+| Dead Message Queue | The accepted Messages no Subscription matched, each with every Subscription's decline; an Operator replays one ([ADR-0052](doc/decision/ADR-0052-the-operator-surfaces-share-one-model.md), amendment 2026-10-01). |
 | Subscriptions | Every Subscription the nodes route by, active or paused, what it picked up and what it holds; an Operator pauses and resumes one, and nobody removes one: that is the TOML configuration's ([ADR-0013](doc/decision/ADR-0013-journey-model.md), amendment 2026-09-30). |
 | Event subscriptions | Who hears what Xmip did; an Operator pauses, resumes and removes one ([ADR-0065](doc/decision/ADR-0065-events-are-subscribed-from-any-language.md), amendments 2026-09-29 and 2026-09-30). |
 | Reports | Every Report in one list: a Report presents data that already exists, a Probing report what a Quest probes first, with how long its last probe took; one not built yet is listed as not yet available ([ADR-0072](doc/decision/ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md), amendments 2026-11-10 and 2026-11-12). The Regulation Report probes for any of twenty-three regulations — GDPR, PDL, the CLOUD Act, e-Evidence, the Data Act, the AI Act, the foreign laws that reach what a provider holds, NIS2, DORA, eIDAS, EHDS, EUCI, Säkerhetsskyddslagen, KSF and Bokföringslagen — each a module of its own, evidence and gaps and never a verdict (amendments 2026-12-08 and 2026-12-09). The Security, Resilience and Dependency Reports read a cluster's file whole: each node's identity contexts with ADR-0022's isolation rules evaluated on them, every single point of failure, and how each Application is connected with every gap in it (amendment 2026-12-09). |
 | Audit | What every Xmip program recorded, drilled cluster → node → program → record, sorted and filtered, all in the address ([ADR-0062](doc/decision/ADR-0062-every-xmip-tool-audits.md), amendment 2026-09-29). A Report, under the Reports. |
-| View configuration | The classic tree of the whole cluster, held still. In Administration; Cluster configurations, beside it, opens the source files read-only. |
+| View configuration | The classic tree of the whole cluster, held still. In Administration. |
+| Cluster configurations | The source files of each cluster, opened read-only. In Administration. |
+| Parties | Each Party with its Incoming and Outgoing identities, administered centrally. In Administration. |
 | Secrets | Centrally stored credentials referenced by Party identities, named and never shown ([ADR-0014](doc/decision/ADR-0014-operator-surfaces.md), amendment 2026-10-30). In Administration. |
 
 Party identities and Secrets are administered centrally with Incoming
@@ -1462,22 +1531,53 @@ doc/                  the record
 The estate is governed by its own documents. Do not contradict an accepted
 record; propose a new one or an amendment.
 
+**Begin with**
+
 | Document | Content |
 | --- | --- |
+| [`doc/getting-started.md`](doc/getting-started.md) | the first run, step by step |
 | [`doc/terminology.md`](doc/terminology.md) | the vocabulary |
+
+**Architecture**
+
+| Document | Content |
+| --- | --- |
 | [`architecture/runtime-model.md`](doc/architecture/runtime-model.md) | what Xmip does at runtime |
+| [`architecture/module-model.md`](doc/architecture/module-model.md) | the module boundary, loading and isolation |
 | [`architecture/repository-model.md`](doc/architecture/repository-model.md) | why the estate is shaped as it is |
 | [`architecture/estate-map.md`](doc/architecture/estate-map.md) | what of each capability is built, every declared repository, and whether it is mounted — generated |
-| [`architecture/module-model.md`](doc/architecture/module-model.md) | the module boundary, loading and isolation |
 | [`architecture/deployment-model.md`](doc/architecture/deployment-model.md) | nodes, profiles, roles, installation, recovery |
 | [`architecture/observability-model.md`](doc/architecture/observability-model.md) | audit, logs, traces, retention, observation |
+
+**Decisions and order**
+
+| Document | Content |
+| --- | --- |
 | [`doc/decision/`](doc/decision) | the decision records, indexed by subject |
-| [`governance/rust-style.md`](doc/governance/rust-style.md), [`governance/powershell-style.md`](doc/governance/powershell-style.md) | style rules, enforced by the suite |
+| [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | the register: every open problem, once, with its options and a recommendation |
+| [`doc/planning/closed-problems.md`](doc/planning/closed-problems.md) | what has been done: every closed problem, with what resolved it and when |
+| [`ROADMAP.md`](ROADMAP.md) | the one order: dated rounds citing the register |
+| [`doc/planning/market-position.md`](doc/planning/market-position.md) | the comparison with other platforms |
+
+**Rules**
+
+| Document | Content |
+| --- | --- |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | how work is done and lands |
+| [`GOVERNANCE.md`](GOVERNANCE.md) | who decides, and the licensing |
+| [`governance/architectural-change-permission.md`](doc/governance/architectural-change-permission.md) | which decisions need permission before they change |
+| [`governance/release-model.md`](doc/governance/release-model.md) | Xmip Continuum and Xmip Linear |
+
+**Writing code**
+
+| Document | Content |
+| --- | --- |
+| [`development/creating-transports-contracts-and-processes.md`](doc/development/creating-transports-contracts-and-processes.md) | adding a transport, a contract or a process |
+| [`governance/rust-style.md`](doc/governance/rust-style.md) | Rust, enforced by the suite |
+| [`governance/dotnet-style.md`](doc/governance/dotnet-style.md) | C# |
+| [`governance/powershell-style.md`](doc/governance/powershell-style.md) | PowerShell, enforced by the suite |
 | [`governance/typescript-style.md`](doc/governance/typescript-style.md) | the VS Code extension's TypeScript, enforced by its compiler and dprint |
 | [`governance/ui-style.md`](doc/governance/ui-style.md) | what every surface with a user interface follows |
-| [`development/creating-transports-contracts-and-processes.md`](doc/development/creating-transports-contracts-and-processes.md) | adding a transport, a contract or a process |
-| [`doc/planning/open-problems.md`](doc/planning/open-problems.md) | the register: every open problem, once, with its options and a recommendation |
-| [`ROADMAP.md`](ROADMAP.md) | the one order: dated rounds citing the register |
 
 A document whose subject is one module lives with that module
 ([ADR-0020](doc/decision/ADR-0020-documentation-structure.md), clause 3), in
@@ -1527,32 +1627,68 @@ reserved first.
 
 Every command that changes state accepts `-WhatIf`. Reporting is the default.
 
+**Set up a machine**
+
 | Command | Purpose |
 | --- | --- |
 | `Install-XmipModule` | Link the module onto `PSModulePath`. |
 | `Install-XmipPrerequisite` | Report and install what a machine needs, per role. |
-| `Sync-XmipEstate` | Reconcile the estate with `architecture.toml`: create and configure on GitHub, compose the submodule tree, write the dependency revs, carry the brand to every surface, write each module's workflow from its template, write the estate's one .NET solution, `Xmip.slnx`, the one VS Code opens. |
-| `Sync-XmipRepository` | Local working copies: clone, pull, status, branch, push, distribute. |
-| `Build-XmipService` | Build `xmip-service` for a site under `deploy/site`: its target's, roles' and chosen technologies' features, archive targets among its technologies, refused in words where the target cannot have one; `-WhatIf` says the plan and the cargo command; `-Package msi, archive` builds the runtime library and `xmip`, the command line, beside `xmip-service` and makes the MSI, its winget manifest and the zip under `.local-work/package`, each carrying the three programs (the MSI REFUSED until WiX Toolset 7's EULA is accepted), and `-Package rpm` or `deb` the Linux package on Linux (each refused in words on another system, `pkg` everywhere); `-Remote Desktop, Android, iOS` builds the operate library's remote build instead, this machine's into `.ai-interaction/target-remote`, the Android phone's, ARM64 and x86_64, into `.ai-interaction/target-android`, and the iPhone's, a device's and the simulator's static library joined into `xmip_core_operate.xcframework` under `.ai-interaction/target-ios`, only on macOS and refused in words elsewhere (built by hand on macOS alone, `Build-XmipService -Remote iOS` there, and `Xmip.Operations` for the iOS simulator after it: not signed, not run); `-Remote Android -Package apk -Address <host:port>` then makes the phone app itself, following that node, `.local-work/package/<version>/xmip-operations-<version>-android.apk`, signed with the Android SDK's debug key, to side-load. |
+
+**See the estate**
+
+| Command | Purpose |
+| --- | --- |
+| `Get-XmipStatus` | The whole estate at once: dirty, ahead, behind, new modules, and the build output a landing refuses. |
 | `Get-XmipManifest`, `Test-XmipManifest` | Read and validate `architecture.toml`. |
 | `Get-XmipEstateRepository`, `New-XmipEstateMap` | Every declared repository with where it sits and whether it is composed, and the generated [`estate-map.md`](doc/architecture/estate-map.md) over them — a tree of the whole estate with the lines each repository holds; `-Format Html` builds the same map as a page with the dependency graph the build draws. `Uses` and `Declared` on each repository say what its build uses and what the manifest says it uses; `Standard` the standard a technology declares, by which a contract technology may depend on the shape of its own (ADR-0044, amendment 2026-11-15). |
 | `Get-XmipSourceFile` | Every source file the estate holds, with production and test lines counted apart. What the map weighs its tree with and what `test/Rust.Style.Test.ps1` gates file length with, so the two cannot disagree. |
-| `Get-XmipStatus` | The whole estate at once: dirty, ahead, behind, new modules, and the build output a landing refuses. |
-| `Publish-XmipChange` | Test and land a change, dependency order, modules first. Aliased `xgit` and `xmip-git`. |
-| `Publish-XmipPin` | Move the superproject's gitlinks forward to where the modules now are, commits their origins hold, and nothing else: how a land ends, and how one that stopped halfway is finished. |
-| `Start-XmipTest`, `Get-XmipTestStatus`, `Stop-XmipTest` | A suite of Xmip's tests: `Xmip.Test.System`, the default, `Xmip.Test.Estate`, `Xmip.Test.Module` — named in full, a bare name is refused — or a provider's signed `<Provider>.Xmip.<Purpose>`. `-Suite` takes wildcards. Xmip's own start detached and are observed and stopped from outside; `-Process` (`-Proc`), what runs where no switch is given, `-VirtualMachine` (`-VM`) or `-Container` (`-C`) is the Reference Environment's, as processes on this computer, on the virtual machines `Deploy-XmipEnvironment` made, or in a Linux container for every node and far end the run makes and `Stop-XmipTest` takes away, which `Get-XmipTestStatus` says as `As`, `-Tester` is its Web check's alone, and `-ComputerName` the internal tests', `Xmip.Test.Estate` and `Xmip.Test.Module`, run on the test computer `.local-work/test-computer/<name>.toml` names. |
-| `Start-XmipTestNode`, `Get-XmipTestNode`, `Stop-XmipTestNode` | Simulated node processes, by name. |
-| `Get-XmipDeploymentReadiness` | Inspect a saved cluster before deployment. Report blockers and outstanding checks by model. |
-| `Receive-XmipSoftware` | Stage a local drop for review. Downloads require explicit online authorization. |
-| `Publish-XmipSoftware` | Verify and copy approved software to an internal distribution folder. |
-| `Invoke-XmipSoftwareRollout` | From a Deployment Node, activate approved Xmip packages one node at a time and verify readiness. |
-| `New-XmipDeploymentMedia` | Plan or stage local deployment software and write a TOML inventory for screening. |
-| `Test-XmipDeploymentMedia` | Compare the transfer with an independently retained manifest digest and optionally the target design. |
-| `Deploy-XmipEnvironment` | Make an environment from a cluster file's `[environment]` table, `-Path`, named for the cluster that file declares, with Microsoft DSC v3 or, `-Technology ansible`, Ansible: the network, each machine installed from its image one at a time, on the host's Hyper-V or libvirt, then each far end and the Xmip node on each machine, each machine's description saying its role and its operating system (`deploy/dsc/README.md`); every certificate and the environment's authority made in its private state where none is; the host's facts are defaults, and one it cannot choose is given once as a parameter and kept — `-ImageFolder`, `-DiskFolder`, `-Uplink`, `-WindowsHost`, `-Operator`; what it made written to `deployed.toml` in its private state, which `Start-XmipTest -VirtualMachine` reads; the environment keeps the technology that made it and refuses the other; `-WhatIf` tests, a host where nothing is made yet too. |
-| `Get-XmipTestResult`, `Get-XmipHistory` | What a run reports, now and over time. `Get-XmipTestResult -Suite Xmip.Test.Estate` reads the estate run's record and returns its failures, `-Suite Xmip.Test.Module` likewise the module where its verification stopped, and `-Suite Xmip.Test.System` every check of the latest run of the checks over a roll, OK, FAILED or SKIPPED with its reason, before the roll's results; with `-ComputerName`, the test computer's. `Get-XmipTestResult` reads the snapshot through the operator module's `Xmip.Surface` and ranks by the runtime's order, as every surface does, and `Get-XmipHistory` reads the history through the runtime's reader (`observe::Curve`) the same way; the module is built once per change of its sources into `.local-work/operator` and loaded from there on first use, and the runtime (`cargo build` in `module/platform/runtime`) must be built. |
-| `Start-XmipOperationWeb`, `Get-XmipOperationWeb`, `Stop-XmipOperationWeb` | The web GUI, detached; it opens no browser. One host holds one cluster per `-Snapshot`. `-Desktop` starts the Desktop operations app, the Windows build, over the same clusters instead, through the `gui.toml` deployed beside it, and over a System Tests roll tells it the tester directory the web host is told: `Get-XmipTestStatus \| Start-XmipOperationWeb -Desktop`. |
 | `Get-XmipDecisionRecord`, `New-XmipDecisionIndex` | The decision record and its index. |
 | `Get-XmipRepositoryRoot`, `Expand-XmipEstate` | The module's own footing: find the estate from any working directory, and flatten `architecture.toml`'s nesting into repositories. |
+
+**Build and land**
+
+| Command | Purpose |
+| --- | --- |
+| `Build-XmipService` | Build `xmip-service` for a site under `deploy/site`: its target's, roles' and chosen technologies' features, archive targets among its technologies, refused in words where the target cannot have one; `-WhatIf` says the plan and the cargo command; `-Package msi, archive` builds the runtime library and `xmip`, the command line, beside `xmip-service` and makes the MSI, its winget manifest and the zip under `.local-work/package`, each carrying the three programs (the MSI REFUSED until WiX Toolset 7's EULA is accepted), and `-Package rpm` or `deb` the Linux package on Linux (each refused in words on another system, `pkg` everywhere); `-Remote Desktop, Android, iOS` builds the operate library's remote build instead, this machine's into `.ai-interaction/target-remote`, the Android phone's, ARM64 and x86_64, into `.ai-interaction/target-android`, and the iPhone's, a device's and the simulator's static library joined into `xmip_core_operate.xcframework` under `.ai-interaction/target-ios`, only on macOS and refused in words elsewhere (built by hand on macOS alone, `Build-XmipService -Remote iOS` there, and `Xmip.Operations` for the iOS simulator after it: not signed, not run); `-Remote Android -Package apk -Address <host:port>` then makes the phone app itself, following that node, `.local-work/package/<version>/xmip-operations-<version>-android.apk`, signed with the Android SDK's debug key, to side-load. |
+| `Publish-XmipChange` | Test and land a change, dependency order, modules first. Aliased `xgit` and `xmip-git`. |
+| `Publish-XmipPin` | Move the superproject's gitlinks forward to where the modules now are, commits their origins hold, and nothing else: how a land ends, and how one that stopped halfway is finished. |
+| `Sync-XmipEstate` | Reconcile the estate with `architecture.toml`: create and configure on GitHub, compose the submodule tree, write the dependency revs, carry the brand to every surface, write each module's workflow from its template, write the estate's one .NET solution, `Xmip.slnx`, the one VS Code opens. |
+| `Sync-XmipRepository` | Local working copies: clone, pull, status, branch, push, distribute. |
+
+**Test**
+
+| Command | Purpose |
+| --- | --- |
+| `Start-XmipTest`, `Get-XmipTestStatus`, `Stop-XmipTest` | A suite of Xmip's tests: `Xmip.Test.System`, the default, `Xmip.Test.Estate`, `Xmip.Test.Module` — named in full, a bare name is refused — or a provider's signed `<Provider>.Xmip.<Purpose>`. `-Suite` takes wildcards. Xmip's own start detached and are observed and stopped from outside; `-Process` (`-Proc`), what runs where no switch is given, `-VirtualMachine` (`-VM`) or `-Container` (`-C`) is the Reference Environment's, as processes on this computer, on the virtual machines `Deploy-XmipEnvironment` made, or in a Linux container for every node and far end the run makes and `Stop-XmipTest` takes away, which `Get-XmipTestStatus` says as `As`, `-Tester` is its Web check's alone, and `-ComputerName` the internal tests', `Xmip.Test.Estate` and `Xmip.Test.Module`, run on the test computer `.local-work/test-computer/<name>.toml` names. |
+| `Get-XmipTestResult`, `Get-XmipHistory` | What a run reports, now and over time. `Get-XmipTestResult -Suite Xmip.Test.Estate` reads the estate run's record and returns its failures, `-Suite Xmip.Test.Module` likewise the module where its verification stopped, and `-Suite Xmip.Test.System` every check of the latest run of the checks over a roll, OK, FAILED or SKIPPED with its reason, before the roll's results; with `-ComputerName`, the test computer's. `Get-XmipTestResult` reads the snapshot through the operator module's `Xmip.Surface` and ranks by the runtime's order, as every surface does, and `Get-XmipHistory` reads the history through the runtime's reader (`observe::Curve`) the same way; the module is built once per change of its sources into `.local-work/operator` and loaded from there on first use, and the runtime (`cargo build` in `module/platform/runtime`) must be built. |
+| `Start-XmipTestNode`, `Get-XmipTestNode`, `Stop-XmipTestNode` | Simulated node processes, by name. |
+
+**Bring software in**
+
+| Command | Purpose |
+| --- | --- |
+| `Receive-XmipSoftware` | Stage a local drop for review. Downloads require explicit online authorization. |
+| `New-XmipDeploymentMedia` | Plan or stage local deployment software and write a TOML inventory for screening. |
+| `Test-XmipDeploymentMedia` | Compare the transfer with an independently retained manifest digest and optionally the target design. |
+| `Publish-XmipSoftware` | Verify and copy approved software to an internal distribution folder. |
+
+**Deploy a cluster**
+
+| Command | Purpose |
+| --- | --- |
+| `Get-XmipDeploymentReadiness` | Inspect a saved cluster before deployment. Report blockers and outstanding checks by model. |
+| `Deploy-XmipEnvironment` | Make an environment from a cluster file's `[environment]` table, `-Path`, named for the cluster that file declares, with Microsoft DSC v3 or, `-Technology ansible`, Ansible: the network, each machine installed from its image one at a time, on the host's Hyper-V or libvirt, then each far end and the Xmip node on each machine, each machine's description saying its role and its operating system (`deploy/dsc/README.md`); every certificate and the environment's authority made in its private state where none is; the host's facts are defaults, and one it cannot choose is given once as a parameter and kept — `-ImageFolder`, `-DiskFolder`, `-Uplink`, `-WindowsHost`, `-Operator`; what it made written to `deployed.toml` in its private state, which `Start-XmipTest -VirtualMachine` reads; the environment keeps the technology that made it and refuses the other; `-WhatIf` tests, a host where nothing is made yet too. |
+| `Get-XmipDirectoryMap` | The directory groups to provision for one cluster. |
+| `Export-XmipDirectorySnapshot` | Write a membership snapshot from the directory for an administrator to review. It grants nothing. |
+| `Initialize-XmipDirectoryHost` | Prepare an installed host with the approved membership, once. |
+| `Invoke-XmipSoftwareRollout` | From a Deployment Node, activate approved Xmip packages one node at a time and verify readiness. |
+
+**Operate**
+
+| Command | Purpose |
+| --- | --- |
+| `Start-XmipOperationWeb`, `Get-XmipOperationWeb`, `Stop-XmipOperationWeb` | The web GUI, detached; it opens no browser. One host holds one cluster per `-Snapshot`. `-Desktop` starts the Desktop operations app, the Windows build, over the same clusters instead, through the `gui.toml` deployed beside it, and over a System Tests roll tells it the tester directory the web host is told: `Get-XmipTestStatus \| Start-XmipOperationWeb -Desktop`. |
+| `Get-XmipProcess` | Every System Process Xmip owns, with the name, the location and the purpose each declared. |
 
 ```powershell
 Sync-XmipEstate                                       # report drift

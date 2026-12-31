@@ -25,7 +25,7 @@
 - Related: ADR-0013 (the journey model, publication and subscription),
   ADR-0043 (Logic is the method — the same shape of decision for another
   capability), ADR-0044 (a technology shares through its capability),
-  doc/planning/open-problems.md problem 10 (no repository for a capability
+  doc/planning/closed-problems.md problem 10 (no repository for a capability
   whose trait is unsettled)
 
 ## In brief
