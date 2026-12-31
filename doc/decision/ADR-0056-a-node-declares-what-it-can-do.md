@@ -2721,3 +2721,23 @@ changed.
 
 Provenance: open problems 107, 123, 144 and 485, required at GA; the drafting is
 the assistant's.
+
+## Amendment, 2026-12-31: a write is confirmed at its sync, not before the next write
+
+With a witness, from 2026-12-22, the Storage node's one writer waited out both
+disks, its own and its standby's, before it decided the next write. That undid
+ADR-0018, by which a batch is written, the next one decided, and the sync that
+makes both durable shared by all who wait (open problem 742).
+
+The rule of 2026-12-22 stands: a write is confirmed only once this disk and the
+standby's hold it. The sync waits for that now, on its own thread, and every
+write that arrived meanwhile shares the next one. Whoever asked for a write is
+answered no earlier than before. A sync the standby never received stops the
+writer, and recovery decides which writes survive.
+
+Held by `storage/standby/witness/tests.rs` of the Storage module, and by
+`tests/ledger/blackout.rs` of the runtime, which kills the writer and loses each
+disk under traffic.
+
+Provenance: the owner's word to fix problem 742, 2026-12-31; the design and the
+drafting are the assistant's.

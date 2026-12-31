@@ -39,9 +39,8 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next, in this order** (the owner, 2026-12-30). Why what
-  comes in is delivered minutes late while nodes stop and start again (742);
-  the types named with Xmip (752); expressions as Rust writes them (754).
+- **Next, in this order** (the owner, 2026-12-30). The
+  types named with Xmip (752); expressions as Rust writes them (754).
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -174,7 +173,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **739.** A word with one meaning is written out where it is used
 - **740.** A node that validates carries every format there is
 - **741.** A Xmip Stream loses its context properties as it becomes a Xmip Message
-- **742.** What comes in is delivered minutes late while nodes stop and start again
 - **743.** The prerequisites name packages that AlmaLinux 10 does not have
 - **745.** The bytes that came in are let go, and read back from the Ledger
 - **746.** The same code stands in more than one place
@@ -378,7 +376,8 @@ asked for a second factor. By the redo of the VS Code extension's
 TypeScript, 2026-12-09: 657, the extension is loaded as many small files,
 not one bundle; 660, some of the extension's requests answer an expected
 refusal as an error. By the fix of 463, 2026-12-28: 723, nothing
-limits how long Messages are kept.
+limits how long Messages are kept. By the solving of 742, 2026-12-31: 755, the
+files waiting in a folder are not taken oldest first.
 
 ## 5. Vision
 

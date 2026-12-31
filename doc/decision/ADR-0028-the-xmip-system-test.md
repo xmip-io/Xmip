@@ -2950,3 +2950,32 @@ names they were taken under.
 
 Provenance: the names are the owner's, 2026-12-30; the folder, the two Receive
 Locations' names and the drafting are the assistant's.
+
+## Amendment, 2026-12-31: a stream's wait is counted from its turn
+
+A Receive Location lets one stream through at a time, so a stream dropped
+behind five hundred others waits for them first. The run keeps up to that many
+waiting at Brutal, Chaos and Panic, and counted each stream's wait from its
+drop: it called streams lost that were only standing in the queue it had made
+itself, with no node stopped as well as with one (open problem 742).
+
+- **A wait begins as the stream's turn comes**: as the latest stream of its
+  Receive Location arrived, or as it was dropped, the later of the two. Five
+  seconds from then it is overdue and sixty it is lost, as before.
+- **One passed over is not excused.** The streams waiting in a folder are taken
+  a listing at a time, in the order the file system gives them. So a stream may
+  see all that waited with it go first, and as many again. Once more have gone,
+  its wait counts from that moment, whatever arrives after.
+- **Those behind a struck Send Port wait with it.** While the fault every fifty
+  seconds keeps a Send Port's folder unwritable, a Receive Location with a
+  stream for it stands still, and its streams wait from the end of the strike
+  and the backoff, as the held stream itself did before.
+- **What it now holds** is the time an arrival may take when a node stops:
+  where nothing arrives from a Receive Location for five seconds, its verdict
+  is Stressed, and for sixty, Done.
+- **Unchanged:** every stream arrives, whole and once, before the run ends, and
+  the times a verdict says are still from drop to arrival.
+
+Provenance: the owner's word to fix problem 742, 2026-12-31, whose last need
+was a test that holds this time; the design and the drafting are the
+assistant's.

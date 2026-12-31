@@ -9272,31 +9272,6 @@ technologies holding bytes for a body and a Xmip Stream for content
 alone; what a batch keeps of each Xmip Stream, for the owner to say; and a test
 that follows the properties from arrival to send.
 
-## 742. What comes in is delivered minutes late while nodes stop and start again
-
-**At GA:** required. A BizTalk Server user expects the other computers to carry
-on at once when one stops, and here all of it is minutes behind.
-
-Found 2026-12-30 running the Reference Environment on one Linux computer, five
-minutes at a time, its nodes stopped on purpose ten or eleven times in each run,
-one after another. No node was left down, and what was late kept arriving, yet
-half the streams took about two minutes from their drop to their arrival: a
-median between 100 and 164 seconds, the fastest between 15 and 122. At the worst
-moment 464 streams of one Receive Location had been on their way for over a
-minute, which the run calls lost. With no node stopped none was lost.
-
-It is older than the module identity: the version before it gave the same, a
-median between 100 and 164 seconds beside 118 and 159. What holds the streams back
-is not known.
-
-A lead, 2026-12-30: until that day a Receive Location that only waited held a
-node's carrying places (ADR-0018, amendment 2026-12-30). It is fixed; whether
-it is what made these streams late has not been measured.
-
-Needed: the time of each step of one such Xmip Journey, from the Ledger, while a
-node is stopped, which says where it waits; that wait removed; and the
-Reference Environment holding the time an arrival may take when a node stops.
-
 ## 743. The prerequisites name packages that AlmaLinux 10 does not have
 
 **At GA:** required. An operator who prepares an AlmaLinux 10 computer from the
@@ -9470,10 +9445,56 @@ Done when filters, assignments and the expressions of a Work Process take
 Rust's forms and no other, every example, template and designer writes them,
 and the owner has seen the page of old beside new first.
 
+## 755. The files waiting in a folder are not taken oldest first
+
+**At GA:** after GA. The order files are taken in from a folder is promised
+nowhere, and a flow that needs one has its sequence.
+
+Found 2026-12-31, solving problem 742. A Receive Location takes what a listing
+of its folder gives in the order the file system gives it: on Linux no order a
+person would know, on Windows by name. The next listing follows once all of it
+is taken. So with five hundred files waiting, one may see five hundred go before
+it that came later, and its delivery takes twice the time it need. FTP, SFTP,
+SMB and NFS go the same way.
+
+Needed: the owner's word on whether the oldest goes first. If so, the finished
+files of a listing taken by their time of change and then their name, and what
+that costs on Linux, where the time is a question for each file, measured before
+and after (ADR-0024, amendment 2026-12-05).
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 742. What comes in is delivered minutes late while nodes stop and start again — **Resolved**
+
+Found 2026-12-30 running the Reference Environment on one Linux computer, five
+minutes at a time, its nodes stopped on purpose ten or eleven times in each run.
+Half the streams took about two minutes from their drop to their arrival, and at
+the worst moment 464 streams of one Receive Location were called lost.
+
+The stops were not the cause: without any, 230 were called lost. Three things
+were, each read from the time of every step:
+
+- **The Storage node decided one write at a time.** From 2026-12-22, with a
+  witness, its one writer waited out both disks, its own and its standby's,
+  before it decided the next write. Every claim took some 50 ms.
+- **A file sent with receipts waited for the disk seven times**, one after
+  another, some 77 ms.
+- **The run counted its own queue.** A Receive Location lets one stream through at
+  a time, and the run kept five hundred waiting at each, so a stream behind them
+  was called lost while everything moved.
+
+**Resolved 2026-12-31.** A write is confirmed at its sync, which waits for both
+disks beside the writer (ADR-0056, amendment that day): a claim takes under a
+millisecond. A send waits for the disk five times and not seven. The run counts a
+stream's wait from its turn and so holds the time an arrival may take when a node
+stops: overdue after five seconds, lost after sixty (ADR-0028, amendment that
+day). What was still under way as the run stopped sending went through in 125
+seconds before, 93 with the first and 74 to 78 with both. Tests: `storage/standby/witness/tests.rs` of the Storage
+module, `receipts/tests.rs` of the File Transport, `carried/turn.rs` of the
+System Tests. In what order a folder's files go is problem 755.
 
 ## 753. The test suites are not named by what they test — **Resolved**
 
