@@ -3,15 +3,15 @@
     A run of the estate's Pester suite, as its run record says it, and what failed in it.
 
 .DESCRIPTION
-    The estate's Pester suite, Xmip.Core, runs as a roll does since 2026-09-25:
+    The estate's Pester suite, Xmip.Test.Estate, runs as a roll does since 2026-09-25:
     in a process of its own, detached, recorded, observed and stopped from
     outside. It blocked the owner's console for ten minutes before that, and
     the rule is his: nothing starts itself; Start starts, Status observes, Stop
     stops (the owner, 2026-09-12). Start-XmipEstateSuite starts it,
     Complete-XmipEstateRun is
     what the run writes when it ends, Stop-XmipDetachedRun ends it early; what
-    reads a run is here. A run of Xmip.Internal is recorded and read the same
-    way (Start-XmipInternalSuite), its kind internal.
+    reads a run is here. A run of Xmip.Test.Module is recorded and read the same
+    way (Start-XmipModuleSuite), its kind module.
 
     A run is one TOML record under .local-work/estate (Get-XmipSystemTestLayout's
     Estate), named for the time it started: estate-<yyyyMMdd-HHmmss-fff>.toml,
@@ -35,7 +35,9 @@ function Get-XmipEstateRun {
             and has not written a verdict, then OK or FAILED from the verdict
             it wrote. A run whose process is gone and which wrote nothing was
             stopped or died, and is FAILED with that said in Fault — never
-            listed as running, and never as OK.
+            listed as running, and never as OK. A record of a suite there is no
+            more is not listed: it was written under a name since retired
+            (ADR-0059, amendment 2026-12-30).
 
         .PARAMETER Path
             Where the records are. Defaults to .local-work/estate.
@@ -51,7 +53,9 @@ function Get-XmipEstateRun {
         $Path = (Get-XmipSystemTestLayout).Estate
     }
 
-    foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind estate)) {
+    [string[]] $suites = $script:XmipEstateSuite, $script:XmipModuleSuite
+
+    foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind estate -Suite $suites)) {
         ConvertTo-XmipEstateRun -Record $read.Record -File $read.File -Area $Path
     }
 }
@@ -96,7 +100,7 @@ function ConvertTo-XmipEstateRun {
     "$passed passed, $failed failed, $skipped skipped in $([int] $seconds) s"
 
     # What the run declared itself: the estate's Pester suite, or the
-    # internal tests of named modules (Start-XmipInternalSuite).
+    # internal tests of named modules (Start-XmipModuleSuite).
     [hashtable] $row = @{
         Suite    = [string](Get-TomlValue -Node $Record -Name 'suite' -Default '')
         Kind     = [string](Get-TomlValue -Node $Record -Name 'kind' -Default 'pester')
@@ -233,7 +237,7 @@ function Get-XmipEstateResult {
         .SYNOPSIS
             The failures of the latest run of a suite recorded in the
             estate's area, one Xmip.TestResult each, for Get-XmipTestResult
-            -Suite Xmip.Core and -Suite Xmip.Internal.
+            -Suite Xmip.Test.Estate and -Suite Xmip.Test.Module.
 
         .DESCRIPTION
             The latest run is the one of -Suite started last. While it runs there is
@@ -254,7 +258,7 @@ function Get-XmipEstateResult {
             Only the first failure.
 
         .PARAMETER Suite
-            Whose run: Xmip.Core unless said.
+            Whose run: Xmip.Test.Estate unless said.
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestResult')]
@@ -271,7 +275,7 @@ function Get-XmipEstateResult {
         [switch] $Worst,
 
         [Parameter()]
-        [string] $Suite = $script:XmipCoreSuite
+        [string] $Suite = $script:XmipEstateSuite
     )
 
     $run = @(

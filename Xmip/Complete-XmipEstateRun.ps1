@@ -102,10 +102,10 @@ function Write-XmipRunVerdict {
             started, the state in words, the counts, the duration and every
             failure. The one writer of a verdict, for the estate's Pester
             suite (Complete-XmipEstateRun) and the internal tests of named
-            modules (Complete-XmipInternalRun), each run in its own pwsh.
+            modules (Complete-XmipModuleRun), each run in its own pwsh.
 
         .PARAMETER Kind
-            pester or internal, as Get-XmipTestStatus lists the run.
+            pester or module, as Get-XmipTestStatus lists the run.
 
         .PARAMETER SkipReasons
             The skipped tests and the reasons supplied by the runner.
@@ -123,7 +123,7 @@ function Write-XmipRunVerdict {
         [string] $Suite,
 
         [Parameter(Mandatory)]
-        [ValidateSet('pester', 'internal')]
+        [ValidateSet('pester', 'module')]
         [string] $Kind,
 
         [Parameter(Mandatory)]

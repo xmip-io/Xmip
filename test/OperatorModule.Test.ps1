@@ -458,8 +458,8 @@ Describe 'A clone''s first runtime library' {
             Mock -CommandName Assert-XmipModuleCurrent
             Mock -CommandName Resolve-XmipTestSuite -MockWith { @() }
 
-            $null = Start-XmipTest -Suite Xmip.Core
-            $null = Start-XmipTest -Suite Xmip.Core -WhatIf
+            $null = Start-XmipTest -Suite Xmip.Test.Estate
+            $null = Start-XmipTest -Suite Xmip.Test.Estate -WhatIf
 
             $script:XmipTestOrder.ToArray()
             Remove-Variable -Name XmipTestOrder -Scope Script
@@ -490,7 +490,8 @@ Describe 'A clone''s first runtime library' {
             # The warnings, merged into what this block returns. The name is
             # no computer's.
             [string] $computer = 'linux-test'
-            [object[]] $warning = @(Start-XmipTest -Suite Xmip.Core -ComputerName $computer 3>&1)
+            [object[]] $warning = @(
+                Start-XmipTest -Suite Xmip.Test.Estate -ComputerName $computer 3>&1)
             $script:XmipTestOrder.ToArray()
             $warning
             Remove-Variable -Name XmipTestOrder -Scope Script
@@ -541,7 +542,7 @@ Describe 'A clone''s first runtime library' {
             Mock -CommandName Assert-XmipModuleCurrent
             Mock -CommandName Resolve-XmipTestSuite -MockWith { @() }
 
-            $said = Start-XmipTest -Suite Xmip.Core -ErrorVariable refused 2>$null
+            $said = Start-XmipTest -Suite Xmip.Test.Estate -ErrorVariable refused 2>$null
             $said | Should-BeNull
             [string[]] $told = @(
                 $refused |

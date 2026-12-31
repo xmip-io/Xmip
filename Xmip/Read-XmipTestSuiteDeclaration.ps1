@@ -8,17 +8,14 @@
     consolidated. One subject per file.
 
     Xmip's own suites are one of each per installation and reserved: a module
-    built into Xmip is Xmip's, under the AGPL, so its core and internal tests
-    are Xmip.Core's and Xmip.Internal's. A module loaded through the C ABI
+    built into Xmip is Xmip's, under the AGPL, so its own tests are
+    Xmip.Test.Estate's and Xmip.Test.Module's. A module loaded through the C ABI
     is its provider's (ADR-0061 clause 6), and what that provider declares is
     a suite of its own purpose, signed (ADR-0015; the owner, 2026-12-08:
-    "Xmip.Core does not compete with <Provider>.Core, there can be only one
-    / installation. Nor does <Provider>.Internal compete with Xmip.Internal.
-    It is fine, develop, research. AGPL, it has to go back to Xmip.Core,
-    Xmip.Internal. <Provider>.<Xmip>.<Purpose>, signed that is fine";
-    ADR-0059, amendment 2026-12-08). Its middle word is the provider Xmip's
-    own suites are spelled with, $script:XmipSuiteProvider, so a name a third
-    party declares has three words and is never one of Xmip's.
+    "there can be only one / installation", and "<Provider>.<Xmip>.<Purpose>,
+    signed that is fine"; ADR-0059, amendment 2026-12-08). Its middle word is
+    the provider Xmip's own suites are spelled with, $script:XmipSuiteProvider, so
+    a name a third party declares has three words and is never one of Xmip's.
 
     Style: doc/governance/powershell-style.md
 #>
@@ -137,7 +134,7 @@ function Assert-XmipTestSuiteDeclaration {
     if ($Said.provider -in 'core', $script:XmipSuiteProvider) {
         throw [System.IO.InvalidDataException]::new(
             "REFUSED. $Path declares the provider $($Said.provider), which is " +
-            "reserved for Xmip itself: $script:XmipCoreSuite and $script:XmipInternalSuite " +
+            "reserved for Xmip itself: $script:XmipEstateSuite and $script:XmipModuleSuite " +
             'are one per installation (ADR-0059, amendment 2026-12-08). Name the ' +
             "provider who publishes the suite, as <Provider>.$script:XmipSuiteProvider.<Purpose>.")
     }
@@ -145,7 +142,7 @@ function Assert-XmipTestSuiteDeclaration {
     # Xmip's own suites, by the word after their provider: a third party's
     # purpose never repeats one, so its name never reads as Xmip's.
     [string[]] $own = @(
-        $script:XmipReferenceEnvironmentSuite, $script:XmipCoreSuite, $script:XmipInternalSuite |
+        $script:XmipSystemSuite, $script:XmipEstateSuite, $script:XmipModuleSuite |
             ForEach-Object { ($_ -split '\.')[-1] }
     )
 
@@ -153,7 +150,7 @@ function Assert-XmipTestSuiteDeclaration {
         [string] $named = "$($Said.provider).$script:XmipSuiteProvider.$($Said.purpose)"
         throw [System.IO.InvalidDataException]::new(
             "REFUSED. $Path declares $named, whose purpose is one of Xmip's own " +
-            "suites, $($own -join ', '): a third party's core and internal tests go " +
+            "suites, $($own -join ', '): a module's tests that are Xmip's go " +
             "back into Xmip's (ADR-0059, amendment 2026-12-08). Name its own purpose, " +
             "as $($Said.provider).$script:XmipSuiteProvider.Research.")
     }

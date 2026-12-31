@@ -1,6 +1,6 @@
 #requires -PSEdition Core
 
-# A whole-estate Xmip.Internal run has more module names than Windows can
+# A whole-estate Xmip.Test.Module run has more module names than Windows can
 # carry in an encoded command line. The detached shell carries the script
 # through a temporary file and removes it before running any of it.
 BeforeAll {

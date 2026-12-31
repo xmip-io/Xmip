@@ -59,6 +59,8 @@
 - Amended: 2026-12-16 — a run retains the full source configuration filename
 - Amended: 2026-12-17 — configured traffic runs independently of monitoring,
   ramping within the measured resource budget with bounded outstanding work
+- Amended: 2026-12-31 — the suite is Xmip.Test.System, and what the System
+  Tests send is a stream
 - Related: ADR-0018 (the Service and the Host Services), ADR-0027 (the operator
   boundary), ADR-0010 (contract and transport boundaries), ADR-0025 (when a
   Module loads), ADR-0052 (the operator surfaces share one model), ADR-0053
@@ -71,7 +73,7 @@
 - Subject: The System Tests exercise everything, all the time
 - Name: The Xmip System Tests and Systems Tests
 - Order: 5
-- Concepts: System Tests, Systems Tests, internal tests, exercise, verdict; Development node; simulated node, real node, test level; Parties' far end, placing Locations on nodes; Xmip.ReferenceEnvironment, the checks over a roll, Coverage; Xmip.Core, Xmip.Internal, test computer; Cluster's name, declared by its file, the test cluster
+- Concepts: System Tests, Systems Tests, internal tests, exercise, verdict; Development node; simulated node, real node, test level; Parties' far end, placing Locations on nodes; Xmip.Test.System, the checks over a roll, Coverage; Xmip.Test.Estate, Xmip.Test.Module, test computer; Cluster's name, declared by its file, the test cluster
 
 **`xmip-core-test-system-test` exercises Xmip continuously.** It runs
 Development nodes as System Processes on one computer, or on virtual machines or
@@ -92,7 +94,7 @@ reads. Until it runs, a throughput card shows a dash.
 
 *Amended since: the repository is mounted at `test/core/system-test`
 (amendments 2026-09-23 and 2026-11-23). One suite,
-`Xmip.ReferenceEnvironment`, runs the Reference Environment in full, every
+`Xmip.Test.System`, runs the Reference Environment in full, every
 node, Location, Send Port and transport, with checks of its coverage and of
 every surface over the roll; `-Process`, `-VirtualMachine` and `-Container`
 say where it rolls, a process on one computer or the environment's machines
@@ -2929,3 +2931,22 @@ level Panic is that things still get Audited.*
   count the far ends keep and no node writes.
 - **Not held yet:** the refusals and failures a node writes to its own
   `audit.toml`, and the acts of an operator, which are written there too.
+
+## Amendment, 2026-12-31: the suite is Xmip.Test.System, and it sends streams
+
+The names of 2026-12-08 are gone: `Xmip.ReferenceEnvironment` is
+`Xmip.Test.System`, `Xmip.Core` is `Xmip.Test.Estate` and `Xmip.Internal` is
+`Xmip.Test.Module`, each named by what it tests (ADR-0059, amendment
+2026-12-30). What each runs is unchanged. The amendments above keep the names
+they were written with.
+
+What the System Tests put into a Receive Location is an incoming stream, as
+`terminology.md` defines it, never a document (ADR-0035, amendment 2026-12-30;
+the owner: *Xmip does not deal with documents, it deals with streams*). Their
+files lie in `test/core/system-test/stream/`, the results say *stream(s)
+delivered whole*, and the ERP's two Receive Locations are *Order to cash streams
+from ERP* and *Procure to pay streams from ERP*. The measurements above keep the
+names they were taken under.
+
+Provenance: the names are the owner's, 2026-12-30; the folder, the two Receive
+Locations' names and the drafting are the assistant's.

@@ -906,7 +906,7 @@ reads. Until it runs, a throughput card shows a dash.
 
 *Amended since: the repository is mounted at `test/core/system-test`
 (amendments 2026-09-23 and 2026-11-23). One suite,
-`Xmip.ReferenceEnvironment`, runs the Reference Environment in full, every
+`Xmip.Test.System`, runs the Reference Environment in full, every
 node, Location, Send Port and transport, with checks of its coverage and of
 every surface over the roll; `-Process`, `-VirtualMachine` and `-Container`
 say where it rolls, a process on one computer or the environment's machines
@@ -1022,10 +1022,10 @@ known, the surface offers that set and takes nothing else.**
 ### What a test suite is called, who may add one, what it means to run one without naming tests, and how a filter selects among them
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
-module (ADR-0011): `Xmip.ReferenceEnvironment` is the name, and it is what
+module (ADR-0011): `Xmip.Test.System` is the name, and it is what
 the estate prints, records and documents. A bare name is refused, saying
-the full name it could have meant. An installation has one Core and one
-Internal suite, Xmip's, `Xmip.Core` and `Xmip.Internal`; the provider of a
+the full name it could have meant. An installation has one of each of
+Xmip's, `Xmip.Test.System`, `Xmip.Test.Estate` and `Xmip.Test.Module`; the provider of a
 module loaded through the C ABI adds a suite of its own purpose,
 `<Provider>.Xmip.<Purpose>`, by declaring it, signed, rather than by
 editing Xmip. Naming no test runs the whole suite, for every suite and
@@ -1531,11 +1531,11 @@ You have a word. This gives you the decision that governs it.
 | Xmip URI, scope | [The operator boundary](ADR-0027-the-operator-boundary.md) |
 | xmip- | [Every System Process Xmip owns says whose it is](ADR-0053-every-system-process-xmip-owns-says-whose-it-is.md) |
 | xmip-core-install | [From nothing to a Xmip cluster](ADR-0078-from-nothing-to-a-xmip-cluster.md) |
-| Xmip.Core, Xmip.Internal, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Xmip.Module | [Packages for developers](ADR-0075-packages-for-developers.md) |
-| Xmip.ReferenceEnvironment, the checks over a roll, Coverage | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | Xmip.Surface | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |
 | Xmip.Templates | [Packages for developers](ADR-0075-packages-for-developers.md) |
+| Xmip.Test.Estate, Xmip.Test.Module, test computer | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
+| Xmip.Test.System, the checks over a roll, Coverage | [The Xmip System Tests and Systems Tests](ADR-0028-the-xmip-system-test.md) |
 | XML reader, the one | [A technology shares through its capability](ADR-0044-a-technology-shares-through-its-capability.md) |
 
 The one concept with **no decision recorded yet**, and where it lives instead:

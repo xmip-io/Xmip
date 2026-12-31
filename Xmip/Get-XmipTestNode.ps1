@@ -125,7 +125,7 @@ function ConvertTo-XmipTestNode {
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestNode'
-        Suite      = $script:XmipReferenceEnvironmentSuite
+        Suite      = $script:XmipSystemSuite
         Name       = Get-TomlValue -Node $said -Name 'node'
         Id         = $Process.Id
         Stress     = Get-TomlValue -Node $said -Name 'stress'

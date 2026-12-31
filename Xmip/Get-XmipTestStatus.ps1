@@ -5,9 +5,9 @@ function Get-XmipTestStatus {
             suite, what it was started with and how it stands.
 
         .DESCRIPTION
-            A run of Xmip.ReferenceEnvironment is a roll, and the suite it
+            A run of Xmip.Test.System is a roll, and the suite it
             names is the one it was started with, read back from the run
-            record. A run of Xmip.Core is the estate's Pester suite in a pwsh
+            record. A run of Xmip.Test.Estate is the estate's Pester suite in a pwsh
             of its own, listed from its record under .local-work/estate while
             it runs and after it ends: State says running, OK or FAILED in
             words, and Tally the counts. A new estate run clears the ended
@@ -24,7 +24,7 @@ function Get-XmipTestStatus {
             listed from their record under .local-work/check as an estate run
             is, kind check, with the cluster they follow: State running, OK or
             FAILED in words, and Tally the check it is on or how many parts
-            were OK; Get-XmipTestResult -Suite Xmip.ReferenceEnvironment says
+            were OK; Get-XmipTestResult -Suite Xmip.Test.System says
             each part and why, beside the roll's own results.
             A roll is listed from the run record Start-XmipTest wrote under
             -Path: State running while its process is alive and is the System
@@ -36,8 +36,8 @@ function Get-XmipTestStatus {
             --bin xmip-system-test-roll`) has no record and is listed with
             what a process alone can tell.
 
-            A run of Xmip.Internal, the internal tests of named modules, is
-            listed as an estate run is, kind internal.
+            A run of Xmip.Test.Module, the internal tests of named modules, is
+            listed as an estate run is, kind module.
 
             A roll and its build say in RunsAs what Start-XmipTest
             ran them as: Process, as local processes, or VirtualMachine, on
@@ -78,7 +78,7 @@ function Get-XmipTestStatus {
             Get-XmipTestStatus | Where-Object -Property Kind -EQ -Value roll | Format-List
 
         .EXAMPLE
-            Get-XmipTestStatus | Where-Object -Property Suite -EQ -Value Xmip.Core
+            Get-XmipTestStatus | Where-Object -Property Suite -EQ -Value Xmip.Test.Estate
     #>
     [CmdletBinding()]
     [OutputType('Xmip.TestStatus')]
@@ -248,9 +248,8 @@ function ConvertTo-XmipRollStatus {
     }
 
     # The suite the run was started with, from the record that carries it,
-    # said the one way whatever spelling started it: a record written
-    # earlier may say ReferenceEnvironment and this says Xmip.ReferenceEnvironment
-    # (ADR-0059, amendment 2026-09-20). A roll started by hand has no
+    # said the one way whatever case started it (ADR-0059, amendment
+    # 2026-09-20). A roll started by hand has no
     # record and is the Reference Environment's roll by the binary it is.
     [string] $named = [string](Get-TomlValue -Node $record -Name 'suite' -Default '')
     $ran = if ($named -ne '') {
@@ -259,6 +258,11 @@ function ConvertTo-XmipRollStatus {
 
     if ($null -ne $ran) {
         $named = $ran.Name
+    }
+    elseif ($Ended -and $named -ne '') {
+        # An ended roll of a suite there is no more, as Read-XmipRunRecord
+        # leaves out such a record.
+        return
     }
 
     # What the run says it runs and reads, its snapshot's [run]: what the
@@ -271,7 +275,7 @@ function ConvertTo-XmipRollStatus {
     # A value that may be several stays an if statement: it gives one name as
     # itself and none as null, as the row has always said them.
     [hashtable] $row = @{
-        Suite    = ($named -ne '') ? $named : $script:XmipReferenceEnvironmentSuite
+        Suite    = ($named -ne '') ? $named : $script:XmipSystemSuite
         Kind     = 'roll'
         State    = $state
         Id       = $Id

@@ -227,13 +227,13 @@ committed, land each changed module, dependencies first, and the root last.
 It never runs the System Tests. What each part runs, and every command, is
 in `README.md`, [*Build, test, land*](README.md#build-test-land).
 
-Run `Start-XmipTest -Suite Xmip.Core` and `Start-XmipTest` (its default,
-`Xmip.ReferenceEnvironment`, the Reference Environment rolled in full and
+Run `Start-XmipTest -Suite Xmip.Test.Estate` and `Start-XmipTest` (its default,
+`Xmip.Test.System`, the Reference Environment rolled in full and
 checked) before landing anything non-trivial, and land when
-`Get-XmipTestStatus` says OK; Xmip.Core is the estate's memory of every
+`Get-XmipTestStatus` says OK; Xmip.Test.Estate is the estate's memory of every
 past defect. It runs detached, so the prompt is yours meanwhile;
-`Get-XmipTestResult -Suite Xmip.Core` says what failed.
-`Start-XmipTest -Suite Xmip.Internal -Test
+`Get-XmipTestResult -Suite Xmip.Test.Estate` says what failed.
+`Start-XmipTest -Suite Xmip.Test.Module -Test
 <module>` verifies the modules named as a landing verifies each, without
 landing anything. Either runs on a Linux or macOS computer beside this one
 with `-ComputerName <name>`, as the same section of `README.md` says.

@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Starting a run of Xmip.Internal, the internal tests of the modules -Test
+    Starting a run of Xmip.Test.Module, the internal tests of the modules -Test
     names: detached, in a pwsh of its own, recorded as an estate run is.
 
 .DESCRIPTION
     The internal tests are the code's own, cargo's, Pester's and .NET's,
-    which every landing runs (ADR-0028, amendment 2026-11-23). Xmip.Core is
-    the root's Pester files; Xmip.Internal is the landing's own verification
+    which every landing runs (ADR-0028, amendment 2026-11-23). Xmip.Test.Estate is
+    the root's Pester files; Xmip.Test.Module is the landing's own verification
     of the modules named (Test-XmipChangeTree -Alone): what their tests load,
     built first; the crates' lints with every feature, their tests and
     lints with their default features and their tests with every feature,
@@ -17,7 +17,7 @@
     failure names every crate or project and test that failed, with the
     words that say why, in the run's record. Not the root crate, the
     workspace's lints or the timing programs, which a landing adds for the
-    change as a whole. It runs as Xmip.Core runs, detached,
+    change as a whole. It runs as Xmip.Test.Estate runs, detached,
     its record and log under .local-work/estate, so Get-XmipTestStatus,
     Get-XmipTestResult and Stop-XmipTest read and stop it the same way, here
     or on a test computer (-ComputerName). Its whole suite is every module,
@@ -28,10 +28,10 @@
 #>
 
 
-function Start-XmipInternalSuite {
+function Start-XmipModuleSuite {
     <#
         .SYNOPSIS
-            Starts Xmip.Internal for Start-XmipTest and returns the run at
+            Starts Xmip.Test.Module for Start-XmipTest and returns the run at
             once, running.
 
         .PARAMETER Caller
@@ -64,8 +64,8 @@ function Start-XmipInternalSuite {
         [string[]] $Test = @()
     )
 
-    [string] $suite = $script:XmipInternalSuite
-    [string] $refused = Get-XmipSuiteSwitchRefusal -Kind internal -Bound $Bound
+    [string] $suite = $script:XmipModuleSuite
+    [string] $refused = Get-XmipSuiteSwitchRefusal -Kind module -Bound $Bound
 
     if ($refused -ne '') {
         Write-Error -Message $refused
@@ -73,7 +73,7 @@ function Start-XmipInternalSuite {
     }
 
     $layout = Get-XmipSystemTestLayout
-    [string[]] $known = @(Get-XmipInternalTest -RepositoryRoot $layout.Root)
+    [string[]] $known = @(Get-XmipModuleTest -RepositoryRoot $layout.Root)
     [string[]] $named = (Test-XmipWholeSuite -Test $Test) ? $known :
     @(Expand-XmipTestName -Test $Test -Known $known)
 
@@ -94,8 +94,8 @@ function Start-XmipInternalSuite {
         Log    = Join-Path -Path $area -ChildPath "estate-$stamp.log"
     }
 
-    $process = Start-XmipDetachedShell -Script (New-XmipInternalCommand @run) -Log $run.Log
-    Write-XmipEstateStart @run -Kind internal -Id $process.Id -Started $process.StartTime
+    $process = Start-XmipDetachedShell -Script (New-XmipModuleCommand @run) -Log $run.Log
+    Write-XmipEstateStart @run -Kind module -Id $process.Id -Started $process.StartTime
 
     Write-Host -Object ("Started $suite ($($named -join ', ')) as pid $($process.Id), in its own " +
         "pwsh, detached. Log: $($run.Log). Get-XmipTestStatus says how it stands, " +
@@ -106,10 +106,10 @@ function Start-XmipInternalSuite {
 }
 
 
-function Get-XmipInternalTest {
+function Get-XmipModuleTest {
     <#
         .SYNOPSIS
-            The modules Xmip.Internal knows, as a landing names them: the
+            The modules Xmip.Test.Module knows, as a landing names them: the
             root crate, `.`; every member of the estate's one workspace, as
             the root's Cargo.toml lists it; and every module holding .NET
             projects and no crate of its own.
@@ -143,12 +143,12 @@ function Get-XmipInternalTest {
 }
 
 
-function New-XmipInternalCommand {
+function New-XmipModuleCommand {
     <#
         .SYNOPSIS
-            The script a detached run of Xmip.Internal executes in its own
+            The script a detached run of Xmip.Test.Module executes in its own
             pwsh: the landing's verification of the modules named, then its
-            verdict written (Complete-XmipInternalRun).
+            verdict written (Complete-XmipModuleRun).
 
         .DESCRIPTION
             Every value is written into it as a single-quoted literal, as an
@@ -206,16 +206,16 @@ function New-XmipInternalCommand {
         'catch { $fault = "$_" }'
         '& $xmip {'
         '    param($Run, $Verdict, $Fault, $Started)'
-        '    Complete-XmipInternalRun @Run -Verdict $Verdict -Fault $Fault -Started $Started'
+        '    Complete-XmipModuleRun @Run -Verdict $Verdict -Fault $Fault -Started $Started'
         '} $run $verdict $fault $started'
     ) -join [Environment]::NewLine
 }
 
 
-function Complete-XmipInternalRun {
+function Complete-XmipModuleRun {
     <#
         .SYNOPSIS
-            Writes a finished run of Xmip.Internal's verdict into its record:
+            Writes a finished run of Xmip.Test.Module's verdict into its record:
             OK where every module named verified; FAILED with one failure for
             each crate or project and test that failed, its module as `file`,
             the test as `path` and the words that say why as `message`, so
@@ -311,5 +311,5 @@ function Complete-XmipInternalRun {
     }
     [hashtable] $run = @{ Record = $Record; Suite = $Suite; Path = $Path; Test = $Test; Log = $Log }
 
-    Write-XmipRunVerdict @run @counted -Kind internal
+    Write-XmipRunVerdict @run @counted -Kind module
 }

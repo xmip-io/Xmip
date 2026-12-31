@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Starting a run of Xmip.ReferenceEnvironment: the Reference Environment
+    Starting a run of Xmip.Test.System: the Reference Environment
     rolled, and the checks over the roll.
 
 .DESCRIPTION
-    Xmip.ReferenceEnvironment is the Reference Environment run in full
+    Xmip.Test.System is the Reference Environment run in full
     (ADR-0028, amendment 2026-12-08): the roll drives its scenarios through
     every node, Receive Location, Send Port and transport its file declares,
     as local processes or on machines as -Process, -VirtualMachine and
@@ -41,7 +41,7 @@
 function Split-XmipReferenceTest {
     <#
         .SYNOPSIS
-            What -Test names for Xmip.ReferenceEnvironment, split: the roll's
+            What -Test names for Xmip.Test.System, split: the roll's
             scenarios, the checks over it, and whether it rolls. Pure.
 
         .DESCRIPTION
@@ -100,7 +100,7 @@ function Split-XmipReferenceTest {
 function Get-XmipReferenceTestRefusal {
     <#
         .SYNOPSIS
-            Why a run of Xmip.ReferenceEnvironment refuses a switch for the
+            Why a run of Xmip.Test.System refuses a switch for the
             tests it runs, or the empty string where it takes them. Pure.
 
         .DESCRIPTION
@@ -146,7 +146,7 @@ function Get-XmipReferenceTestRefusal {
 function Start-XmipChosenRoll {
     <#
         .SYNOPSIS
-            Xmip.ReferenceEnvironment's own work for Start-XmipTest: the
+            Xmip.Test.System's own work for Start-XmipTest: the
             tests split, the roll checked, built, spawned and recorded, then
             the checks over it started; nothing after a refusal said in
             words. Part of Start-XmipTest's body until 2026-11-23, when

@@ -4,7 +4,7 @@
     there, then that computer's own Start-XmipTest.
 
 .DESCRIPTION
-    Start-XmipTest -ComputerName <name> runs Xmip.Core or Xmip.Internal on
+    Start-XmipTest -ComputerName <name> runs Xmip.Test.Estate or Xmip.Test.Module on
     the computer <name>.toml names (Read-XmipTestComputer), detached there as
     it runs detached here; Get-XmipTestStatus, Get-XmipTestResult and
     Stop-XmipTest take the same -ComputerName. The Linux checks ran through
@@ -120,8 +120,8 @@ function Get-XmipComputerSuiteRefusal {
 
     if ($Chosen.Kind -eq 'command') {
         return ("REFUSED. $($Chosen.Name) is a provider's suite, started here by its own " +
-            "command; -ComputerName belongs to $script:XmipCoreSuite and " +
-            "$script:XmipInternalSuite.")
+            "command; -ComputerName belongs to $script:XmipEstateSuite and " +
+            "$script:XmipModuleSuite.")
     }
 
     [string] $refused = Get-XmipSuiteSwitchRefusal -Kind $Chosen.Kind -Bound $Bound -Chosen (
@@ -173,7 +173,7 @@ function Install-XmipTestComputerLibrary {
 
             Every send changes the copy's sources, and a runtime library built
             before it was used as it was, since one was there: on 2026-11-25
-            a Xmip.Core run read the morning's, without that day's
+            a Xmip.Test.Estate run read the morning's, without that day's
             xmip_publication_instances_v1, and 391 tests failed before testing
             anything (open problem 208). It is built again before every start,
             cargo deciding whether anything changed, as a landing builds it.

@@ -111,7 +111,7 @@ function ConvertTo-XmipTestResult {
 
     return [PSCustomObject]@{
         PSTypeName = 'Xmip.TestResult'
-        Suite      = $script:XmipReferenceEnvironmentSuite
+        Suite      = $script:XmipSystemSuite
         Test       = ($test -ne '') ? $test : (ConvertTo-XmipTestName -Scenario $scenario)
         Scenario   = $scenario
         Node       = $node

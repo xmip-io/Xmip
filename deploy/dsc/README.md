@@ -603,13 +603,13 @@ Xmip PowerShell Console; every other step runs in an ordinary one.
 
 ```powershell
 Deploy-XmipEnvironment -Path './test/core/system-test/configuration/Common Recommended Environment.xmip'
-Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
+Start-XmipTest -Suite Xmip.Test.System -VirtualMachine
 Get-XmipTestStatus
 Get-XmipTestResult -Test Carried
 Get-XmipTestStatus | Start-XmipOperationWeb
 ```
 
-`Xmip.ReferenceEnvironment` runs the Reference Environment in full on the
+`Xmip.Test.System` runs the Reference Environment in full on the
 machines: the cluster file's every node, OP1 on the operator's machine
 among them. Each round the far ends that send push a document to every
 Receive Location listening on its node, a real receiving node takes it,

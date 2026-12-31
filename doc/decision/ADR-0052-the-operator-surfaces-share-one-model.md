@@ -3822,7 +3822,7 @@ for a cluster on another machine, the stylesheet's act column,
 ## Amendment, 2026-12-09: a Windows clone's first runtime library is built at Idle, and a start it fails is refused in the compiler's words
 
 **Provenance.** Asked for on 2026-12-09 by the lead of the round, after a
-Xmip.Core start in a clone that had no runtime library; **the owner has not
+Xmip.Test.Estate start in a clone that had no runtime library; **the owner has not
 yet ruled on it.** Amends the amendment of 2026-11-21.
 
 **What happened.** `Start-XmipTest`'s first record reached the operator
@@ -3873,7 +3873,7 @@ starting computer first, and, unless the run on the test computer needs
 that Windows step, to take it out, so such a run builds only where it runs.
 Narrows the amendment above.
 
-**What happened.** `Start-XmipTest -Suite Xmip.Core -ComputerName <name>`,
+**What happened.** `Start-XmipTest -Suite Xmip.Test.Estate -ComputerName <name>`,
 started from a Windows clone with no runtime library, built that library
 there, at Idle with four jobs, for 148 minutes, and only then sent the
 tree. Nothing sent used it: the test computer builds its own runtime

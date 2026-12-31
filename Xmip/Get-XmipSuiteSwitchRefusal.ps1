@@ -18,22 +18,22 @@
 
 
 # Which of Start-XmipTest's switches each kind of Xmip's own suites takes
-# beside -Suite: roll is Xmip.ReferenceEnvironment, pester Xmip.Core,
-# internal Xmip.Internal. -ComputerName is the internal tests' alone,
-# Xmip.Core's and Xmip.Internal's: they run on another computer
+# beside -Suite: roll is Xmip.Test.System, pester Xmip.Test.Estate,
+# module Xmip.Test.Module. -ComputerName is the internal tests' alone,
+# Xmip.Test.Estate's and Xmip.Test.Module's: they run on another computer
 # (Start-XmipTestOnComputer). -Process, -VirtualMachine and -Container are
 # the roll's: as local processes, on virtual machines, or as containers
 # (ADR-0028, amendment 2026-11-25), and -Tester its Web check's.
 # A provider's command is handed everything (Start-XmipProviderSuite). A
 # switch belongs to the first kind listed that takes it.
 [System.Collections.Specialized.OrderedDictionary] $script:XmipSuiteSwitch = [ordered]@{
-    roll     = @(
+    roll   = @(
         'Stress', 'Test', 'Rounds', 'Duration', 'TimeFactor', 'Nodes', 'NodeRole', 'NodeCapability'
         'ClusterFile', 'LoadBytes', 'Path', 'PassThru', 'Tester'
         'Process', 'VirtualMachine', 'Container'
     )
-    pester   = @('Test', 'Path', 'ComputerName')
-    internal = @('Test', 'ComputerName')
+    pester = @('Test', 'Path', 'ComputerName')
+    module = @('Test', 'ComputerName')
 }
 
 function Get-XmipSuiteSwitchForeign {
@@ -43,7 +43,7 @@ function Get-XmipSuiteSwitchForeign {
             -Suite and PowerShell's common parameters never among them. Pure.
 
         .PARAMETER Kind
-            roll, pester or internal.
+            roll, pester or module.
 
         .PARAMETER Bound
             What Start-XmipTest was called with.
@@ -52,7 +52,7 @@ function Get-XmipSuiteSwitchForeign {
     [OutputType([string[]])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('roll', 'pester', 'internal')]
+        [ValidateSet('roll', 'pester', 'module')]
         [string] $Kind,
 
         [Parameter(Mandatory)]
@@ -80,11 +80,11 @@ function Get-XmipSuiteSwitchRefusal {
 
         .DESCRIPTION
             Each switch is said with the suite it belongs to: "-Stress belong
-            to Xmip.ReferenceEnvironment, not Xmip.Core." Refused before anything
+            to Xmip.Test.System, not Xmip.Test.Estate." Refused before anything
             starts, as every refusal of Start-XmipTest is (ADR-0055 clause 2).
 
         .PARAMETER Kind
-            roll, pester or internal.
+            roll, pester or module.
 
         .PARAMETER Bound
             What Start-XmipTest was called with.
@@ -96,7 +96,7 @@ function Get-XmipSuiteSwitchRefusal {
     [OutputType([string])]
     param(
         [Parameter(Mandatory)]
-        [ValidateSet('roll', 'pester', 'internal')]
+        [ValidateSet('roll', 'pester', 'module')]
         [string] $Kind,
 
         [Parameter(Mandatory)]
@@ -107,9 +107,9 @@ function Get-XmipSuiteSwitchRefusal {
     )
 
     [hashtable] $suite = @{
-        roll     = $script:XmipReferenceEnvironmentSuite
-        pester   = "$script:XmipCoreSuite and $script:XmipInternalSuite"
-        internal = $script:XmipInternalSuite
+        roll   = $script:XmipSystemSuite
+        pester = "$script:XmipEstateSuite and $script:XmipModuleSuite"
+        module = $script:XmipModuleSuite
     }
     [string] $not = $Chosen -ne '' ? $Chosen : $suite[$Kind]
     [string[]] $foreign = @(Get-XmipSuiteSwitchForeign -Kind $Kind -Bound $Bound)

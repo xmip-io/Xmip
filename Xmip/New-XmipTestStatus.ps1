@@ -33,7 +33,7 @@ function New-XmipTestStatus {
         .PARAMETER Kind
             roll, pester, or build: a roll still building, before it rolls
             (Get-XmipSystemTestBuild); internal, a run of the internal tests
-            of named modules (Start-XmipInternalSuite); or check, a run of the
+            of named modules (Start-XmipModuleSuite); or check, a run of the
             checks over a Reference Environment roll (Get-XmipCheckRun).
 
         .PARAMETER State
@@ -64,7 +64,7 @@ function New-XmipTestStatus {
         [string] $Suite,
 
         [Parameter(Mandatory)]
-        [ValidateSet('roll', 'pester', 'internal', 'build', 'check')]
+        [ValidateSet('roll', 'pester', 'module', 'build', 'check')]
         [string] $Kind,
 
         [Parameter(Mandatory)]

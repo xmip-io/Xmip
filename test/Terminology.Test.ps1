@@ -251,7 +251,52 @@ Describe 'Terminology: the suites Xmip runs' {
 
         $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
         $found.Uses | Should-BeCollection -Count 0 -Because (
-            'the estate says Xmip.ReferenceEnvironment, Xmip.Core and Xmip.Internal')
+            'the estate says Xmip.Test.System, Xmip.Test.Estate and Xmip.Test.Module')
+    }
+
+    It 'keeps the names of 2026-12-08 out of all but the records of them' {
+        # The owner, 2026-12-30, chose each suite's name by what it tests: Core
+        # is also the provider, and both of the suites it named were internal
+        # (ADR-0059, amendment that day). No alias is kept.
+        [string[]] $records = @(
+            'doc/decision/ADR-0028-the-xmip-system-test.md'
+            'doc/decision/ADR-0059-a-test-suite-carries-its-provider.md'
+        )
+        [hashtable] $retired = @{
+            Pattern  = 'Xmip\.(ReferenceEnvironment|Core|Internal)([^A-Za-z]|$)'
+            Use      = '\bXmip\.(ReferenceEnvironment|Core|Internal)\b'
+            Kept     = @('(?m)^\| \*\*Xmip\.ReferenceEnvironment, Xmip\.Core, Xmip\..*$')
+            KeptFile = $records
+        }
+        [pscustomobject] $found = Find-RetiredName @retired
+
+        $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
+        $found.Uses | Should-BeCollection -Count 0 -Because 'each suite is named by what it tests'
+    }
+
+    It 'says stream, never document, for what the System Tests send' {
+        # The owner, 2026-12-30: *Xmip does not deal with documents, it deals
+        # with streams* (ADR-0035, amendment that day). A GraphQL document is
+        # that standard's own word, and the license is not ours to reword.
+        [string] $rig = Join-Path -Path $script:Root -ChildPath 'test/core/system-test'
+        [string[]] $files = @(
+            git -C $rig grep -I -l -i 'document' -- . ':!LICENSE'
+            git -C $rig ls-files | Where-Object { $_ -match 'document' }
+        )
+        [string[]] $uses = @(
+            foreach ($file in $files) {
+                [string] $text = [System.IO.File]::ReadAllText(
+                    (Join-Path -Path $rig -ChildPath $file))
+                if ($file -match 'document' -or
+                    $text.Replace('GraphQL document', '') -match 'document') {
+                    $file
+                }
+            }
+        )
+
+        [System.IO.Directory]::Exists((Join-Path -Path $rig -ChildPath 'stream')) |
+            Should-BeTrue -Because 'the streams the System Tests send are kept there'
+        $uses | Should-BeCollection -Count 0 -Because 'the System Tests send streams'
     }
 }
 

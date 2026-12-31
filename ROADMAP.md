@@ -18,7 +18,7 @@ The owner, 2026-12-03: *we shall finish. But a demo has to work on the 18th
 of December. So let's say the 10th of December. So hold me back.*
 
 - **Demo-ready on 2026-12-10.** The demo runs what
-  `Xmip.ReferenceEnvironment` runs (ADR-0028, amendment 2026-12-08): a roll
+  `Xmip.Test.System` runs (ADR-0028, amendment 2026-12-08): a roll
   of the Reference Environment, cluster CRE, as processes, every node and
   Location of it exercised; the web operations tool; the Desktop operations
   app over the same snapshot; and the VS Code extension with its language
@@ -39,8 +39,7 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next, in this order** (the owner, 2026-12-30: *Do the
-  suite rename before 742*). The suites named by what they test (753); why what
+- **Next, in this order** (the owner, 2026-12-30). Why what
   comes in is delivered minutes late while nodes stop and start again (742);
   the types named with Xmip (752); expressions as Rust writes them (754).
   Predictability is King.
@@ -183,7 +182,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **748.** A machine made on Proxmox has a host key the deployment does not know
 - **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
 - **752.** The types are named `Stream`, `Message` and `Journey`, without Xmip
-- **753.** The test suites are not named by what they test
 - **754.** An expression is not written as Rust writes it
 
 ### D. What a buyer checks

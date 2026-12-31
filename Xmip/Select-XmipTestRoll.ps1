@@ -43,7 +43,7 @@ function Get-XmipTestOfRoll {
         return [string[]] $started
     }
 
-    if ("$($Roll.Suite)" -eq $script:XmipReferenceEnvironmentSuite) {
+    if ("$($Roll.Suite)" -eq $script:XmipSystemSuite) {
         return [string[]] @($script:XmipScenarioOfTest.Keys)
     }
 
@@ -98,7 +98,7 @@ function Select-XmipTestRoll {
             None given is every run. -Suite picks by the suite a run runs,
             read as Start-XmipTest reads it: a name that names no suite, a
             bare Core included, is refused in Start-XmipTest's words, which
-            say what would be right (Xmip.Core). -Test
+            say what would be right (Xmip.Test.Estate). -Test
             picks the runs that drive a matching test, and then refuses every
             one of them that also drives a test not named, since stopping it
             would stop that test too. Any filter

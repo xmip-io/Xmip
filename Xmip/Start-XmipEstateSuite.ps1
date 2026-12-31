@@ -16,14 +16,14 @@
 function Start-XmipEstateSuite {
     <#
         .SYNOPSIS
-            Starts Xmip.Core, the estate's Pester suite under test/, in a pwsh
+            Starts Xmip.Test.Estate, the estate's Pester suite under test/, in a pwsh
             of its own, detached, and returns the run at once — as a roll starts.
 
         .DESCRIPTION
             It ran in a thread job and waited for it until 2026-09-25, when
             the owner's console was held for ten minutes by a run he could
             neither watch nor stop. Now it is a roll's shape: Start starts,
-            Get-XmipTestStatus observes, Get-XmipTestResult -Suite Xmip.Core
+            Get-XmipTestStatus observes, Get-XmipTestResult -Suite Xmip.Test.Estate
             reads what failed, Stop-XmipTest stops (the owner, 2026-09-12:
             nothing starts itself).
 
@@ -88,13 +88,13 @@ function Start-XmipEstateSuite {
     [string] $area = $layout.Estate
     $null = New-Item -ItemType Directory -Path $area -Force
     Remove-XmipRunFinished -Run @(
-        Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $script:XmipCoreSuite
+        Get-XmipEstateRun -Path $area | Where-Object Suite -EQ $script:XmipEstateSuite
     )
 
     [string] $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
     [hashtable] $run = @{
         Record = Join-Path -Path $area -ChildPath "estate-$stamp.toml"
-        Suite  = $script:XmipCoreSuite
+        Suite  = $script:XmipEstateSuite
         Path   = (Resolve-Path -LiteralPath $Path).ProviderPath
         Test   = $named
         Log    = Join-Path -Path $area -ChildPath "estate-$stamp.log"
@@ -237,8 +237,8 @@ function Write-XmipEstateStart {
             When the run's process started.
 
         .PARAMETER Kind
-            pester, the estate's Pester suite, or internal, the internal
-            tests of named modules (Start-XmipInternalSuite).
+            pester, the estate's Pester suite, or module, the internal
+            tests of named modules (Start-XmipModuleSuite).
     #>
     [CmdletBinding()]
     [OutputType([void])]
@@ -250,7 +250,7 @@ function Write-XmipEstateStart {
         [string] $Suite,
 
         [Parameter()]
-        [ValidateSet('pester', 'internal')]
+        [ValidateSet('pester', 'module')]
         [string] $Kind = 'pester',
 
         [Parameter(Mandatory)]

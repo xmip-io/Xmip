@@ -49,7 +49,7 @@ function Get-XmipTestChoice {
             Get-ChildItem -Path (Join-Path -Path $root -ChildPath 'test') -Filter '*.Test.ps1' |
                 ForEach-Object { $_.Name -replace '\.Test\.ps1$', '' }
         }
-        'internal' { Get-XmipInternalTest -RepositoryRoot $root }
+        'module' { Get-XmipModuleTest -RepositoryRoot $root }
         'roll' {
             @($script:XmipScenarioOfTest.Keys) + @($script:XmipReferenceCheck) + 'ConfiguredFlows'
         }

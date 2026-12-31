@@ -2,26 +2,27 @@
 # the qualified form is the canonical one, what every surface prints, records
 # and documents (ADR-0059, amendments 2026-09-20 and 2026-12-08). Xmip's own
 # are three, one of each per installation and reserved: a module built into
-# Xmip is Xmip's, under the AGPL, so its core and internal tests are Xmip's
-# (the owner, 2026-12-08: "there can be only one / installation"). The Reference
-# Environment suite is it run in full: every node, Receive Location, Send Port
+# Xmip is Xmip's, under the AGPL, so its own tests are Xmip's
+# (the owner, 2026-12-08: "there can be only one / installation"). Each is
+# named by what it tests (ADR-0059, amendment 2026-12-30): System is the
+# Reference Environment run in full: every node, Receive Location, Send Port
 # and transport its file declares, and every surface over the run, as local
 # processes or on machines as Start-XmipTest's -Process, -VirtualMachine and
-# -Container choose (ADR-0028, amendments 2026-11-25 and 2026-12-08). The
-# Core suite is the Pester suite under test/, the estate's memory of past
-# defects, and the Internal suite the internal tests of the modules -Test
-# names, as a landing verifies them (ADR-0028, amendment 2026-11-23, the
-# second). The provider of a module loaded through the C ABI declares its own
-# suites, <Provider>.Xmip.<Purpose>, signed (ADR-0061 clause 6;
+# -Container choose (ADR-0028, amendments 2026-11-25 and 2026-12-08). Estate
+# is the Pester suite under test/, the rules between modules and the memory of
+# past defects, and Module the internal tests of the modules -Test names, as a
+# landing verifies them (ADR-0028, amendment 2026-11-23, the second). The
+# provider of a module loaded through the C ABI declares its own suites,
+# <Provider>.Xmip.<Purpose>, signed (ADR-0061 clause 6;
 # Read-XmipTestSuiteDeclaration). A bare name is refused, saying the name
 # with its provider. Said once here, so no surface spells a name for itself.
 #
 # The provider Xmip's own suites are spelled with, and the middle word of a
 # third party's: one constant.
 [string] $script:XmipSuiteProvider = 'Xmip'
-[string] $script:XmipReferenceEnvironmentSuite = "$script:XmipSuiteProvider.ReferenceEnvironment"
-[string] $script:XmipCoreSuite = "$script:XmipSuiteProvider.Core"
-[string] $script:XmipInternalSuite = "$script:XmipSuiteProvider.Internal"
+[string] $script:XmipSystemSuite = "$script:XmipSuiteProvider.Test.System"
+[string] $script:XmipEstateSuite = "$script:XmipSuiteProvider.Test.Estate"
+[string] $script:XmipModuleSuite = "$script:XmipSuiteProvider.Test.Module"
 
 # Where a provider declares a suite of its own: one TOML file per suite in
 # this directory, relative to the repository root. Xmip's own source is not
@@ -36,10 +37,10 @@ function Get-XmipTestSuite {
 
         .DESCRIPTION
             Xmip's own come first, with nothing declared, so the estate's own
-            gate runs on a fresh clone: Xmip.ReferenceEnvironment, Xmip.Core
-            and Xmip.Internal. An installation has one Core and one Internal
-            suite, Xmip's; a third party's core and internal tests go back into
-            them (the owner, 2026-12-08; ADR-0059, amendment 2026-12-08). A
+            gate runs on a fresh clone: Xmip.Test.System, Xmip.Test.Estate
+            and Xmip.Test.Module. An installation has one of each; a
+            third party's tests of a module built in go back into them (the
+            owner, 2026-12-08; ADR-0059, amendment 2026-12-08). A
             third party's own suite is <Provider>.Xmip.<Purpose>, declared in a
             signed TOML file under test/suite and read here
             (Read-XmipTestSuiteDeclaration). A declaration that is malformed
@@ -60,9 +61,9 @@ function Get-XmipTestSuite {
     )
 
     [hashtable] $own = @{ Provider = $script:XmipSuiteProvider }
-    New-XmipTestSuite @own -Name 'ReferenceEnvironment' -Kind 'roll'
-    New-XmipTestSuite @own -Name 'Core' -Kind 'pester'
-    New-XmipTestSuite @own -Name 'Internal' -Kind 'internal' -ByName
+    New-XmipTestSuite @own -Name 'Test.System' -Kind 'roll'
+    New-XmipTestSuite @own -Name 'Test.Estate' -Kind 'pester'
+    New-XmipTestSuite @own -Name 'Test.Module' -Kind 'module' -ByName
 
     if ([string]::IsNullOrWhiteSpace($Path)) {
         [string] $root = Get-XmipRepositoryRoot
@@ -97,7 +98,7 @@ function New-XmipTestSuite {
         .SYNOPSIS
             One suite as the Xmip.TestSuite object every surface reads. The
             canonical spelling is Provider.Name for everyone, Xmip's own
-            included — Xmip.ReferenceEnvironment, Xmip.Core — and a third
+            included — Xmip.Test.System, Xmip.Test.Estate — and a third
             party's Provider.Xmip.Purpose; a caller is matched against it
             without regard to case.
 
@@ -105,14 +106,14 @@ function New-XmipTestSuite {
             Who publishes the suite. Xmip is Xmip itself (ADR-0059).
 
         .PARAMETER Name
-            What the provider calls the suite: ReferenceEnvironment, Core,
-            Internal; Xmip.<Purpose> for a third party's.
+            What the provider calls the suite: Test.System, Test.Estate,
+            Test.Module; Xmip.<Purpose> for a third party's.
 
         .PARAMETER Kind
             How it starts: roll is the Reference Environment's detached roll
-            and the checks over it (Start-XmipChosenRoll), pester is a
-            estate's Pester files, internal the landing's verification of its
-            named modules (Start-XmipInternalSuite), command is a third
+            and the checks over it (Start-XmipChosenRoll), pester is the
+            estate's Pester files, module the landing's verification of its
+            named modules (Start-XmipModuleSuite), command is a third
             party's own command.
 
         .PARAMETER Command
@@ -123,7 +124,7 @@ function New-XmipTestSuite {
 
         .PARAMETER ByName
             Started by its name alone, never by a pattern naming a group:
-            Xmip.Internal, whose whole suite is every module verified as a
+            Xmip.Test.Module, whose whole suite is every module verified as a
             landing verifies it.
     #>
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
@@ -139,7 +140,7 @@ function New-XmipTestSuite {
         [string] $Name,
 
         [Parameter(Mandatory)]
-        [ValidateSet('roll', 'pester', 'internal', 'command')]
+        [ValidateSet('roll', 'pester', 'module', 'command')]
         [string] $Kind,
 
         [Parameter()]
@@ -187,7 +188,7 @@ function Get-XmipNamedTestSuite {
             The match is a wildcard, as -Test's is and as Get-XmipTestNode
             -Name's is (the owner, 2026-09-19: "Filter the -Suite as the -Test
             parameter"), so -Suite * is every suite this estate knows but
-            those started by name alone and -Suite *Ref* the Reference Environment.
+            those started by name alone and -Suite *System the Reference Environment.
             A literal name holds no wildcard character and selects exactly one
             suite, so nothing an operator typed before this means anything
             else now. A suite started by name alone (ByName, New-XmipTestSuite)
@@ -277,7 +278,7 @@ function Get-XmipTestSuiteRefusal {
         "Say $($meant -join ' or ')." : "The suites are $there."
 
         return ("REFUSED. $Name is a bare name: a suite is named with its provider, " +
-            "<Provider>.<Name>, Xmip's own as Xmip.<Name>. $right")
+            "<Provider>.<Name>, Xmip's own as Xmip.Test.<Name>. $right")
     }
 
     # A pattern matches and a name is called: an operator who typed Nope*
@@ -347,7 +348,7 @@ function Expand-XmipTestName {
             [SupportsWildcards()] and matches with -like — and they are
             PowerShell's own convention, so a parameter that takes them says
             so in its help. The two also disagree about a dot: Rust.Style is a
-            real test of Xmip.Core, and a regular expression would match
+            real test of Xmip.Test.Estate, and a regular expression would match
             RustXStyle with it, while a wildcard reads the dot as the dot an
             operator typed.
 

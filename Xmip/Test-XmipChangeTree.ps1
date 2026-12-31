@@ -50,7 +50,7 @@ function Test-XmipChangeTree {
             fails*).
 
             With -Alone it verifies the modules named and nothing else, for
-            Xmip.Internal (Start-XmipInternalSuite): not the root crate, the
+            Xmip.Test.Module (Start-XmipModuleSuite): not the root crate, the
             timing programs' lints or the timing programs, and nothing of it
             is recorded as a landing's, its time or its failure; every part
             and every step runs to its end, so every failure is named and

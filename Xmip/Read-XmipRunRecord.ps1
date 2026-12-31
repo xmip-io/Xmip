@@ -24,6 +24,11 @@ function Read-XmipRunRecord {
 
         .PARAMETER Name
             One record's name, such as a roll's pid.
+
+        .PARAMETER Suite
+            Only records of these suites, and those that name none. A record
+            of a suite there is no more was written under a name since retired
+            (ADR-0059, amendment 2026-12-30), and is not read.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -35,7 +40,9 @@ function Read-XmipRunRecord {
         [ValidateSet('roll', 'estate', 'build', 'check')]
         [string] $Kind,
 
-        [string] $Name = '*'
+        [string] $Name = '*',
+
+        [string[]] $Suite = @()
     )
 
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
@@ -43,10 +50,17 @@ function Read-XmipRunRecord {
     }
 
     foreach ($file in @(Get-ChildItem -LiteralPath $Path -Filter "$Kind-$Name.toml" -File)) {
+        $record = Read-XmipToml -Path $file.FullName
+        [string] $of = [string](Get-TomlValue -Node $record -Name 'suite' -Default '')
+
+        if ($Suite.Count -gt 0 -and $of -ne '' -and $of -notin $Suite) {
+            continue
+        }
+
         [pscustomobject] @{
             Name   = $file.BaseName.Substring($Kind.Length + 1)
             File   = $file.FullName
-            Record = Read-XmipToml -Path $file.FullName
+            Record = $record
         }
     }
 }

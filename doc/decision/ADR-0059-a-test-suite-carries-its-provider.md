@@ -13,6 +13,8 @@
   the names before are refused, no alias kept (ADR-0028, amendment of that
   date); a bare name is refused; a provider's own suite is
   `<Provider>.Xmip.<Purpose>`, read only when signed
+- Amended: 2026-12-30 — each suite is named by what it tests:
+  Xmip.Test.Estate, Xmip.Test.Module and Xmip.Test.System
 - Related: ADR-0011 (module and repository naming), ADR-0055 (bad input is
   refused at the door), ADR-0028 (the System Tests), ADR-0014 (the operator
   surfaces), ADR-0052 (the operator surfaces share one model), ADR-0031
@@ -27,10 +29,10 @@
 - Concepts: qualified suite name; suite declaration; the whole suite; wildcard on a filter
 
 **A test suite is named `<Provider>.<Name>`, the same rule that names every
-module (ADR-0011): `Xmip.ReferenceEnvironment` is the name, and it is what
+module (ADR-0011): `Xmip.Test.System` is the name, and it is what
 the estate prints, records and documents. A bare name is refused, saying
-the full name it could have meant. An installation has one Core and one
-Internal suite, Xmip's, `Xmip.Core` and `Xmip.Internal`; the provider of a
+the full name it could have meant. An installation has one of each of
+Xmip's, `Xmip.Test.System`, `Xmip.Test.Estate` and `Xmip.Test.Module`; the provider of a
 module loaded through the C ABI adds a suite of its own purpose,
 `<Provider>.Xmip.<Purpose>`, by declaring it, signed, rather than by
 editing Xmip. Naming no test runs the whole suite, for every suite and
@@ -745,11 +747,11 @@ between switches. A pending storage election takes precedence.
 
 ## Amendment, 2026-12-30: each suite is named by what it tests
 
-Agreed with the owner, and not built yet; open problem 753 is the work. The
+Agreed with the owner; built 2026-12-31, when open problem 753 was resolved. The
 names of 2026-12-08 misled: Core is also the provider, and both of the suites
 it named are internal.
 
-| Today | Agreed | What it tests |
+| Before | Name | What it tests |
 | --- | --- | --- |
 | `Xmip.Core` | `Xmip.Test.Estate` | the rules between modules: style, records, scripts, deployment |
 | `Xmip.Internal` | `Xmip.Test.Module` | each module by itself |
@@ -758,5 +760,9 @@ it named are internal.
 The Reference Environment itself keeps its name, and so does the Common
 Recommended Environment. `Test` stands in the name because it stands alone in
 lists and logs, and `Xmip.Module` may come to be a package. A provider's own
-form, `<Provider>.Xmip.<Purpose>`, is asked about before it changes. ADR-0028
-is amended in the same landing.
+form, `<Provider>.Xmip.<Purpose>`, is asked about before it changes.
+
+The names before are refused as any unknown suite is, no alias kept. A bare name
+is refused saying the full one: `Estate` is refused saying `Xmip.Test.Estate`.
+`-Suite *` runs `Xmip.Test.System` and `Xmip.Test.Estate`; `Xmip.Test.Module` is
+started by its name alone. No third party's purpose is System, Estate or Module.

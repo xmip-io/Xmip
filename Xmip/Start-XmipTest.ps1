@@ -8,14 +8,14 @@ function Start-XmipTest {
         .DESCRIPTION
             Xmip provides its tests as suites, and -Suite says which one runs.
             A suite carries the provider who publishes it, exactly as a module
-            does (ADR-0011): Xmip.ReferenceEnvironment, the default, is the
+            does (ADR-0011): Xmip.Test.System, the default, is the
             Reference Environment run in full, a roll that runs detached until
             you stop it, with the checks over it — Get-XmipTestStatus says
-            what runs and Stop-XmipTest ends it; Xmip.Core is the Pester suite
+            what runs and Stop-XmipTest ends it; Xmip.Test.Estate is the Pester suite
             under test/, the estate's memory of every past defect, which runs
             in a pwsh of its own, detached, and says OK or FAILED when it ends,
-            as Xmip.Internal, named modules verified as a landing verifies
-            them, does. Xmip.Core and Xmip.Internal run on a Linux or macOS
+            as Xmip.Test.Module, named modules verified as a landing verifies
+            them, does. Xmip.Test.Estate and Xmip.Test.Module run on a Linux or macOS
             test computer by -ComputerName, which builds what they read there.
             A run here in a clone with no runtime library builds it first, on
             Windows at Idle with at most four jobs, and one that does not build
@@ -58,18 +58,18 @@ function Start-XmipTest {
 
         .PARAMETER Suite
             Which test suite to run, <Provider>.<Name> (ADR-0011, ADR-0059).
-            Xmip's are Xmip.ReferenceEnvironment (the default), the Reference
-            Environment run in full; Xmip.Core, the Pester suite under test/;
-            and Xmip.Internal, the modules' own tests by -Test <module path>.
-            An installation has one Core and one Internal suite, Xmip's: a
-            third party's core and internal tests go back into them (the
-            owner, 2026-12-08). A bare name, Core, is REFUSED, saying Xmip.Core.
+            Xmip's are Xmip.Test.System (the default), the Reference
+            Environment run in full; Xmip.Test.Estate, the Pester suite under test/;
+            and Xmip.Test.Module, the modules' own tests by -Test <module path>.
+            An installation has one of each: a third party's tests of a
+            module built into Xmip go back into them (the owner, 2026-12-08).
+            A bare name, Estate, is REFUSED, saying Xmip.Test.Estate.
             Case does not matter. The parameters below are the roll's unless
             they say otherwise.
 
             Wildcards select a group, exactly as -Test does (the owner,
             2026-09-19): -Suite * is every suite but those started by their
-            name alone, Xmip.Internal; -Suite *Ref* is the Reference
+            name alone, Xmip.Test.Module; -Suite *System is the Reference
             Environment. A pattern matching nothing is REFUSED, naming it and
             the suites there are, before anything starts.
 
@@ -106,14 +106,14 @@ function Start-XmipTest {
         .PARAMETER Test
             Omit for the whole suite. ConfiguredFlows runs the cluster's own
             traffic alone, without simulated scenarios or application checks.
-            Xmip.ReferenceEnvironment's are the roll's scenarios, RoundTrip,
+            Xmip.Test.System's are the roll's scenarios, RoundTrip,
             LowLatency, HeavyPayload, Retention, Filing, ExclusiveClaim and
             DailyBacklog, and the checks over it, Coverage, Web, Desktop and
             Extension: Web and Desktop bring Coverage, a check that reads the
             roll rolls every scenario where none is named, and Extension alone
-            rolls nothing. Xmip.Core's are its Pester files by name:
+            rolls nothing. Xmip.Test.Estate's are its Pester files by name:
             Allocation, Decision, Rust.Style, XmipTest and the rest of test/;
-            Xmip.Internal's, modules by folder as a landing names them, and
+            Xmip.Test.Module's, modules by folder as a landing names them, and
             `.` for the root crate. Tab completes each.
 
             Wildcards select a group: -Test Round* is RoundTrip, -Test * is
@@ -204,9 +204,9 @@ function Start-XmipTest {
             simulated nodes and holds both copies in memory.
 
         .PARAMETER Path
-            Xmip.ReferenceEnvironment: where the roll writes — snapshot, history, activity,
+            Xmip.Test.System: where the roll writes — snapshot, history, activity,
             run record and the roll's own log; defaults to
-            `.local-work/system-test` under the repository. Xmip.Core: the
+            `.local-work/system-test` under the repository. Xmip.Test.Estate: the
             directory of Pester tests; defaults to test/ under the repository.
 
         .PARAMETER PassThru
@@ -217,20 +217,20 @@ function Start-XmipTest {
             -Operator named them, handed to Start-XmipOperationWeb -Tester.
 
         .PARAMETER ComputerName
-            Xmip.Core's and Xmip.Internal's: runs the suite detached on the Linux
+            Xmip.Test.Estate's and Xmip.Test.Module's: runs the suite detached on the Linux
             or macOS computer .local-work/test-computer/<name>.toml names, never in
             Git (Read-XmipTestComputer), in a copy of what Git holds of this estate.
 
         .EXAMPLE
             # Omitted -Nodes: the Reference Environment's nodes
             # ([nodes.RX1] roles = "receiving", and so on), in the cluster it names.
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment
+            Start-XmipTest -Suite Xmip.Test.System
 
         .EXAMPLE
             Start-XmipTest -Test HeavyPayload -Stress Brutal -Process
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Filing -Nodes RX1, TX1 -PassThru |
+            Start-XmipTest -Suite Xmip.Test.System -Test Filing -Nodes RX1, TX1 -PassThru |
                 Start-XmipOperationWeb
 
         .EXAMPLE
@@ -244,7 +244,7 @@ function Start-XmipTest {
                     RX2 = 'receiving'; WP1 = 'work-processing'; TX1 = 'sending' }
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.Core -Test Rust.Style, XmipTest
+            Start-XmipTest -Suite Xmip.Test.Estate -Test Rust.Style, XmipTest
 
         .EXAMPLE
             Start-XmipTest -Duration 00:15:00 -TimeFactor 9.5e-6 -WhatIf
@@ -256,10 +256,10 @@ function Start-XmipTest {
             Start-XmipTest -Suite * -VirtualMachine
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Web -Tester alice@example.org
+            Start-XmipTest -Suite Xmip.Test.System -Test Web -Tester alice@example.org
 
         .EXAMPLE
-            Start-XmipTest -Suite Xmip.Internal -Test module/foundation/core -ComputerName build1
+            Start-XmipTest -Suite Xmip.Test.Module -Test module/foundation/core -ComputerName build1
     #>
     [CmdletBinding(SupportsShouldProcess, PositionalBinding = $false,
         DefaultParameterSetName = 'Process')]
@@ -278,7 +278,7 @@ function Start-XmipTest {
                 & (Get-Module -Name Xmip | Select-Object -First 1) {
                     Get-XmipTestSuiteChoice -Word $args[0] } $args[2]
             })]
-        [string] $Suite = $script:XmipReferenceEnvironmentSuite,
+        [string] $Suite = $script:XmipSystemSuite,
 
         # Chaos is the default; Panic requires explicit selection (the owner,
         # 2026-12-16, ADR-0059). Naming a level still pins it.

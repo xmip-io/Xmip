@@ -420,7 +420,7 @@ starts; `-Nodes`, `-NodeRole` and `-NodeCapability` are refused with it,
 and so is a cluster file that changed since it was deployed:
 
 ```powershell
-Start-XmipTest -Suite Xmip.ReferenceEnvironment -VirtualMachine
+Start-XmipTest -Suite Xmip.Test.System -VirtualMachine
 Get-XmipTestStatus
 Get-XmipTestResult -Test Carried
 Get-XmipTestStatus | Start-XmipOperationWeb

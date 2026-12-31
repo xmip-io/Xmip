@@ -9,7 +9,7 @@
     then does is here, except the estate's own Pester suite, which is
     Start-XmipEstateSuite.ps1 since 2026-09-25, the Reference Environment's
     roll and the checks over it, Start-XmipChosenRoll.ps1, the internal tests
-    of named modules, Start-XmipInternalSuite.ps1, and a suite on another
+    of named modules, Start-XmipModuleSuite.ps1, and a suite on another
     computer, Start-XmipTestOnComputer.ps1, both since 2026-11-23. Which
     switches each suite takes is Get-XmipSuiteSwitchRefusal.ps1.
 
@@ -76,8 +76,8 @@ function Start-XmipChosenSuite {
         return Start-XmipPesterSuite @pester -Path $Path -Test $Test
     }
 
-    if ($Chosen.Kind -eq 'internal') {
-        return Start-XmipInternalSuite -Caller $Caller -Bound $Bound -Test $Test
+    if ($Chosen.Kind -eq 'module') {
+        return Start-XmipModuleSuite -Caller $Caller -Bound $Bound -Test $Test
     }
 
     return Start-XmipProviderSuite -Suite $Chosen -Bound $Bound
@@ -93,7 +93,7 @@ function Resolve-XmipTestSuite {
             Which suites there are is read, never declared at the parameter: a
             third party's is a file it dropped, and this session may have
             started before it existed. A suite is named in full: a bare
-            ReferenceEnvironment is REFUSED, saying Xmip.ReferenceEnvironment,
+            ReferenceEnvironment is REFUSED, saying Xmip.Test.System,
             and whatever case was typed the record carries the suite's own
             spelling (ADR-0059, amendment 2026-12-08). Part of
             Start-XmipTest's body until 2026-09-30.
@@ -123,7 +123,7 @@ function Resolve-XmipTestSuite {
 function Start-XmipPesterSuite {
     <#
         .SYNOPSIS
-            Starts Xmip.Core, the estate's Pester suite, for Start-XmipTest,
+            Starts Xmip.Test.Estate, the estate's Pester suite, for Start-XmipTest,
             refusing a switch that belongs to the Reference Environment's roll
             alone.
 
@@ -200,7 +200,7 @@ function Start-XmipTestSuiteGroup {
             A switch a suite of Xmip's own does not take is dropped for it
             rather than refused — -Suite * -Rounds 1 is not a mistake about
             -Rounds; it is a roll of one round with the estate's files beside
-            it (Get-XmipSuiteSwitchForeign). Xmip.Internal is never in a
+            it (Get-XmipSuiteSwitchForeign). Xmip.Test.Module is never in a
             group: a pattern does not select it (Get-XmipNamedTestSuite). A
             provider's command keeps everything,
             since only the provider knows what its command takes.

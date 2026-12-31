@@ -20,7 +20,7 @@ function Test-XmipDotnetChange {
             nothing.
 
         .PARAMETER Alone
-            Every module to its end, for Xmip.Internal, so every failure is
+            Every module to its end, for Xmip.Test.Module, so every failure is
             named; a landing stops at its first.
     #>
     [CmdletBinding()]

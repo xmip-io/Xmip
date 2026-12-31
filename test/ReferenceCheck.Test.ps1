@@ -1,7 +1,7 @@
 #requires -PSEdition Core
 
 <#
-    Xmip.ReferenceEnvironment's checks over its roll (ADR-0028, amendments
+    Xmip.Test.System's checks over its roll (ADR-0028, amendments
     2026-11-10 and 2026-12-08): Coverage, every node, Receive Location and
     Send Port the Reference Environment declares exercised; Web, the web
     operations tool over the roll; Desktop, the Desktop operations app over
@@ -65,16 +65,16 @@ AfterAll {
     $env:XMIP_AUDIT_DIRECTORY = $script:AuditBefore
 }
 
-Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the rest' {
+Describe 'Xmip.Test.System rolls and checks the roll, and refuses the rest' {
     It 'is Xmip''s first suite, its tests the roll''s scenarios and the checks over it' {
         InModuleScope Xmip {
             $first = Get-XmipTestSuite | Select-Object -First 1
 
-            $first.Name | Should-Be 'Xmip.ReferenceEnvironment'
+            $first.Name | Should-Be 'Xmip.Test.System'
             $first.Kind | Should-Be 'roll'
             $first.ByName | Should-BeFalse -Because '-Suite * runs it'
 
-            [string[]] $tests = @(Get-XmipTestChoice -Suite 'Xmip.ReferenceEnvironment')
+            [string[]] $tests = @(Get-XmipTestChoice -Suite 'Xmip.Test.System')
             foreach ($name in 'RoundTrip', 'Coverage', 'Web', 'Desktop', 'Extension') {
                 $tests | Should-ContainCollection $name
             }
@@ -135,19 +135,19 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             Mock Start-XmipSystemTestRoll {
                 throw [System.InvalidOperationException]::new('rolled')
             }
-            [string] $suite = 'Xmip.ReferenceEnvironment'
+            [string] $suite = 'Xmip.Test.System'
 
             { Start-XmipTest -Suite $suite -Test RoundTrip -Tester x -ErrorAction Stop } |
                 Should-Throw -ExceptionMessage "*REFUSED. -Tester is the Web check's*RoundTrip*"
             { Start-XmipTest -Suite $suite -Test Extension -Rounds 3 -ErrorAction Stop } |
                 Should-Throw -ExceptionMessage (
                     '*REFUSED. -Rounds belong to the roll, and -Test Extension rolls nothing.*')
-            { Start-XmipTest -Suite Xmip.Core -Tester someone -ErrorAction Stop } |
+            { Start-XmipTest -Suite Xmip.Test.Estate -Tester someone -ErrorAction Stop } |
                 Should-Throw -ExceptionMessage (
-                    '*REFUSED. -Tester belong to Xmip.ReferenceEnvironment, not Xmip.Core.*')
+                    '*REFUSED. -Tester belong to Xmip.Test.System, not Xmip.Test.Estate.*')
             { Start-XmipTest -Suite $suite -ComputerName test-computer -ErrorAction Stop } |
-                Should-Throw -ExceptionMessage ('*-ComputerName belong to Xmip.Core and ' +
-                    'Xmip.Internal, not Xmip.ReferenceEnvironment.*')
+                Should-Throw -ExceptionMessage ('*-ComputerName belong to Xmip.Test.Estate and ' +
+                    'Xmip.Test.Module, not Xmip.Test.System.*')
 
             Should-NotInvoke Start-XmipDetachedShell
             Should-NotInvoke Start-XmipSystemTestRoll
@@ -170,6 +170,13 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             foreach ($retired in $names) {
                 { Start-XmipTest -Suite "Core.$retired" -ErrorAction Stop } |
                     Should-Throw -ExceptionMessage "*No test suite is called Core.$retired.*"
+            }
+
+            # The names of 2026-12-08, gone since each suite is named by what it
+            # tests (ADR-0059, amendment 2026-12-30).
+            foreach ($retired in 'ReferenceEnvironment', 'Core', 'Internal') {
+                { Start-XmipTest -Suite "Xmip.$retired" -ErrorAction Stop } |
+                    Should-Throw -ExceptionMessage "*No test suite is called Xmip.$retired.*"
             }
 
             Should-NotInvoke Start-XmipDetachedShell
@@ -205,8 +212,8 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             # Refused, or asked about under -WhatIf: the roll returns nothing.
             Mock Start-XmipSystemTestRoll { }
 
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Extension -WhatIf
-            Start-XmipTest -Suite Xmip.ReferenceEnvironment
+            Start-XmipTest -Suite Xmip.Test.System -Test Extension -WhatIf
+            Start-XmipTest -Suite Xmip.Test.System
 
             Should-Invoke Start-XmipSystemTestRoll -Times 1
             Should-NotInvoke Start-XmipDetachedShell
@@ -249,7 +256,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             }
 
             [hashtable] $door = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Test     = 'Web'
                 Tester   = "o'brien@example.org"
                 PassThru = $true
@@ -306,7 +313,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             }
             Mock Start-XmipDetachedShell { Get-Process -Id $PID }
 
-            $run = Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Extension
+            $run = Start-XmipTest -Suite Xmip.Test.System -Test Extension
 
             $run.Kind | Should-Be 'check'
             $run.Tests | Should-BeCollection @('Extension')
@@ -351,7 +358,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
                 throw [System.InvalidOperationException]::new('started')
             }
 
-            { Start-XmipTest -Suite Xmip.ReferenceEnvironment -ErrorAction Stop } |
+            { Start-XmipTest -Suite Xmip.Test.System -ErrorAction Stop } |
                 Should-Throw -ExceptionMessage (
                     "*REFUSED. The checks over the Reference Environment run as pid $PID still*")
             Should-NotInvoke Start-XmipSystemTestRoll
@@ -396,7 +403,7 @@ Describe 'Xmip.ReferenceEnvironment rolls and checks the roll, and refuses the r
             Mock Stop-XmipCheckLaunched { New-XmipCheckPart -Name 'Stop' -State 'OK' -Reason 'ok' }
             Mock Start-XmipDetachedShell { Get-Process -Id $PID }
 
-            $null = Start-XmipTest -Suite Xmip.ReferenceEnvironment -Test Extension
+            $null = Start-XmipTest -Suite Xmip.Test.System -Test Extension
 
             Should-Invoke Stop-XmipCheckLaunched -Times 1 -ParameterFilter {
                 $Launched['web'] -eq 4141
@@ -607,7 +614,7 @@ Describe 'A run of the checks says each part in words, and stops what it started
         [string] $area = New-XmipCheckArea -Name 'died'
         Set-Content -LiteralPath (
             Join-Path -Path $area -ChildPath 'check-20261110-120000-000.toml') -Value @(
-            'suite = "Xmip.ReferenceEnvironment"'
+            'suite = "Xmip.Test.System"'
             'pid = 2000000000'
             'started = "2026-11-10T10:00:00.0000000Z"'
             "cluster = `"$script:Cluster`""
@@ -673,7 +680,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
 
             # Spawned a minute and a half before the check first saw it.
             [hashtable] $row = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -715,7 +722,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
             $said -match '(\d+)(\.\d)? s after its spawn' | Should-BeTrue
             [int] $Matches[1] | Should-BeGreaterThanOrEqual 89
             $said | Should-BeLikeString "*runs ($($Pair -join ', '))*"
-            $said | Should-BeLikeString '*1 Receive Locations and 1 Send Ports carried documents*'
+            $said | Should-BeLikeString '*1 Receive Locations and 1 Send Ports carried streams*'
         }
     }
 
@@ -734,7 +741,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
             # No node runs here: the roll reached each on its machine, [run] real.
             [hashtable] $row = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -789,7 +796,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
 
             # Listed first, as on 2026-12-06: the roll of the day before, ended.
             [hashtable] $earlier = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'ended'
                 Id       = 60700
@@ -802,7 +809,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
                 }
             }
             [hashtable] $own = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -855,7 +862,7 @@ Describe 'The Coverage check follows the roll Start-XmipTest started, timed from
             [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($Pair[0])`", `"$($Pair[1])`"]"
             [hashtable] $row = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -960,7 +967,7 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
                     [pscustomobject]@{
                         Node = $Pair[0]; Stage = 'receive'; Name = $name
                         Counted = 'Streams'; Carried = [uint64] 3
-                        Delivery = 'Fine'; Evidence = '3 documents delivered whole'
+                        Delivery = 'Fine'; Evidence = '3 streams delivered whole'
                     }
                 }
                 foreach ($name in $Send) {
@@ -1010,7 +1017,7 @@ Describe 'Coverage leaves no node, Receive Location or Send Port of the file une
     It 'reads what each stage counts: Streams at a Receive Location, Messages at a Send Port' {
         # A node counts Streams at a Receive Location and Messages at a Send
         # Port (observe::Counted::at; ADR-0027 clause 5). The check read
-        # Messages at both and failed a roll whose documents all arrived
+        # Messages at both and failed a roll whose streams all arrived
         # whole, its Receive Locations publishing no Message count.
         [string] $scope = (Get-XmipTestCluster).Scope
         [string] $node = "$scope/node/$($script:Pair[0])"
@@ -1080,7 +1087,7 @@ value = 189
             [string] $recorded = Join-Path -Path $Area -ChildPath 'roll-31.toml'
             Set-Content -LiteralPath $recorded -Value "nodes = [`"$($ran -join '", "')`"]"
             [hashtable] $row = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 31
@@ -1334,7 +1341,7 @@ Describe 'Stop-XmipCheckLaunched ends what a run launched, and only that' {
 
             # Listed running, and gone by the time it is stopped.
             [hashtable] $row = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Kind     = 'roll'
                 State    = 'running'
                 Id       = 2000000001

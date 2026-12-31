@@ -145,7 +145,7 @@ function Get-XmipCoverageMissing {
     <#
         .SYNOPSIS
             Each node-placed Receive Location and Send Port a cluster file
-            declares that a snapshot does not show carrying documents, in
+            declares that a snapshot does not show carrying streams, in
             words; nothing where every one does. Pure.
 
         .DESCRIPTION

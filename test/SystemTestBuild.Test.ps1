@@ -74,7 +74,7 @@ Describe 'Start-XmipTest returns before the build' {
             # The cluster is the one the Reference Environment names, never
             # typed (ADR-0028, amendment 2026-11-28).
             [hashtable] $door = @{
-                Suite    = 'Xmip.ReferenceEnvironment'
+                Suite    = 'Xmip.Test.System'
                 Nodes    = @($Node)
                 NodeRole = @{ $Node = 'receiving,work-processing,sending' }
                 Rounds   = 1
@@ -167,7 +167,7 @@ Describe 'A build says how it stands' {
             param($Cluster, $Node, $Area)
 
             [hashtable] $start = @{
-                Suite      = 'Xmip.ReferenceEnvironment'
+                Suite      = 'Xmip.Test.System'
                 Cluster    = $Cluster
                 Stress     = 'Normal'
                 Test       = @()
@@ -275,7 +275,7 @@ Describe 'Stop-XmipTest stops a build' {
             [string] $log = Join-Path -Path $Area -ChildPath 'build-5.log'
             Set-Content -LiteralPath $log -Value '   Compiling only-crate v0.1.0'
             [hashtable] $start = @{
-                Suite   = 'Xmip.ReferenceEnvironment'
+                Suite   = 'Xmip.Test.System'
                 Cluster = $Cluster
                 Log     = $log
             }
@@ -310,7 +310,7 @@ Describe 'Stop-XmipTest stops a build' {
                     Id    = 6
                     Kind  = 'build'
                     State = 'FAILED'
-                    Suite = 'Xmip.ReferenceEnvironment'
+                    Suite = 'Xmip.Test.System'
                 }
             }
 

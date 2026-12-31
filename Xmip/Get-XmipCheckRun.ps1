@@ -36,7 +36,9 @@ function Get-XmipCheckRun {
         $Path = (Get-XmipSystemTestLayout).Check
     }
 
-    foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind check)) {
+    [string] $suite = $script:XmipSystemSuite
+
+    foreach ($read in @(Read-XmipRunRecord -Path $Path -Kind check -Suite $suite)) {
         ConvertTo-XmipCheckRun -Record $read.Record -File $read.File -Area $Path
     }
 }
@@ -124,7 +126,7 @@ function Get-XmipCheckResult {
         .SYNOPSIS
             Every part of the latest run of the checks, one Xmip.TestResult
             each, OK, FAILED or SKIPPED, the reason in Message, for
-            Get-XmipTestResult -Suite Xmip.ReferenceEnvironment beside the
+            Get-XmipTestResult -Suite Xmip.Test.System beside the
             roll's own results.
 
         .DESCRIPTION

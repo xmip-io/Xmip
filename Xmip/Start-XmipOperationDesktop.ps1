@@ -2,7 +2,7 @@
 .SYNOPSIS
     The Desktop operations app started over the clusters an operator names:
     what Start-XmipOperationWeb -Desktop does, and the Desktop check of
-    Xmip.ReferenceEnvironment through it.
+    Xmip.Test.System through it.
 
 .DESCRIPTION
     The app takes nothing on its command line and reads gui.toml beside its

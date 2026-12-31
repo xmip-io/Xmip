@@ -3,10 +3,10 @@
     The Coverage check over a Reference Environment roll: the roll this run
     follows built and published, every node the Reference Environment
     declares running, and every Receive Location and Send Port it declares
-    carrying documents.
+    carrying streams.
 
 .DESCRIPTION
-    Xmip.ReferenceEnvironment is the Reference Environment run in full
+    Xmip.Test.System is the Reference Environment run in full
     (ADR-0028, amendment 2026-12-08), and this is what proves it was: a node,
     a Location or a Send Port added to the file and left unexercised fails
     the check by name, rather than being silently skipped. The roll is the
@@ -16,7 +16,7 @@
     roll's spawn its first snapshot is given the bound a fresh roll is given
     for its first round (Wait-XmipSnapshot), and its nodes must then run,
     every node its file declares. Then every Receive Location and Send Port
-    the file declares must carry documents within $script:XmipCoverageWait,
+    the file declares must carry streams within $script:XmipCoverageWait,
     as the snapshot publishes it (Get-XmipCoverageFact): the node's own
     count at each of what its stage counts, Streams at a Receive Location
     and Messages at a Send Port, and the roll's own delivery verdict beneath
@@ -30,7 +30,7 @@
 
 
 # How long every Receive Location and Send Port has, from the roll's first
-# snapshot, to carry a document: a bound on the test, never on Xmip.
+# snapshot, to carry a stream: a bound on the test, never on Xmip.
 [timespan] $script:XmipCoverageWait = [timespan]::FromMinutes(2)
 
 
@@ -70,7 +70,7 @@ function Test-XmipCoveragePart {
         throw [System.InvalidOperationException]::new(
             "$cluster published $($Run['snapshot']) $($rolled.Seconds) s after its " +
             "spawn, and the nodes $($idle -join ', ') that $file declares do not run: " +
-            "$script:XmipReferenceEnvironmentSuite rolls every node its file declares.")
+            "$script:XmipSystemSuite rolls every node its file declares.")
     }
 
     [hashtable] $carrying = @{ Snapshot = $Run['snapshot']; Declared = $declared }
@@ -80,7 +80,7 @@ function Test-XmipCoveragePart {
         "published $($Run['snapshot']) $($rolled.Seconds) s after its spawn; every node " +
         "$file declares runs ($($declared.Node -join ', ')), and its " +
         "$($declared.ReceiveLocation.Count) Receive Locations and " +
-        "$($declared.SendPort.Count) Send Ports carried documents within $seconds s")
+        "$($declared.SendPort.Count) Send Ports carried streams within $seconds s")
 }
 
 
@@ -234,7 +234,7 @@ function Wait-XmipCoverageCarried {
     <#
         .SYNOPSIS
             Waits until every Receive Location and Send Port the Reference
-            Environment declares has carried a document, as the snapshot
+            Environment declares has carried a stream, as the snapshot
             publishes it, and returns how long it waited in seconds; throws,
             naming each that did not, once the bound has passed.
 
