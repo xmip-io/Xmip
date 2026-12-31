@@ -30,8 +30,8 @@ use persist::Engine;
 use persist::storage::client::{PASS_OVER, TIMEOUT};
 use persist::storage::standby::{BEAT, Bootstrap, KEPT, SILENCE, Timings};
 use persist::storage::{
-    JourneyFacts, JourneyRecord, Position, StorageClient, StorageNode, StorageServer, UNWAITED,
-    WRITER_KEPT, Waiter, XmipStorage,
+    Position, StorageClient, StorageNode, StorageServer, UNWAITED, WRITER_KEPT, Waiter,
+    XmipJourneyFacts, XmipJourneyRecord, XmipStorage,
 };
 use rocksdb::RocksDb;
 use secret::KekName;
@@ -153,11 +153,11 @@ fn cluster(test: &Path) -> Cluster {
 }
 
 /// A Journey of a kilobyte, numbered `number`.
-fn written(number: u64) -> JourneyRecord {
-    JourneyRecord {
+fn written(number: u64) -> XmipJourneyRecord {
+    XmipJourneyRecord {
         journey: journey(number),
         body: vec![b'x'; 1024],
-        facts: JourneyFacts::default(),
+        facts: XmipJourneyFacts::default(),
     }
 }
 

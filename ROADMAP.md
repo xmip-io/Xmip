@@ -39,8 +39,9 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next, in this order** (the owner, 2026-12-30). The
-  types named with Xmip (752); expressions as Rust writes them (754).
+- **Next, in this order** (the owner, 2026-12-31). A
+  Xmip Journey written once and never over itself (738); then expressions as
+  Rust writes them (754).
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -169,7 +170,7 @@ every module pluggable, and no Message lost or held when a node stops.
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
 - **735.** A Schematron finding its author marked as a warning refuses the Message
 - **737.** A Message is parsed anew by each step that reads it
-- **738.** A Journey is stored over itself as it advances
+- **738.** A Xmip Stream, a Xmip Message and a Xmip Journey can still be changed after they are made
 - **739.** A word with one meaning is written out where it is used
 - **740.** A node that validates carries every format there is
 - **741.** A Xmip Stream loses its context properties as it becomes a Xmip Message
@@ -179,7 +180,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **747.** The Firewall & Proxy Report leaves out what the machines themselves need
 - **748.** A machine made on Proxmox has a host key the deployment does not know
 - **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
-- **752.** The types are named `Stream`, `Message` and `Journey`, without Xmip
 - **754.** An expression is not written as Rust writes it
 
 ### D. What a buyer checks

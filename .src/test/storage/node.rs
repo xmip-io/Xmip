@@ -8,11 +8,11 @@ use std::path::Path;
 use std::time::Duration;
 
 use file::temporary::Folder;
-use persist::storage::{Embedded, JourneyRecord, XmipStorage};
+use persist::storage::{Embedded, XmipJourneyRecord, XmipStorage};
 use rocksdb::RocksDb;
 use secret::{Held, KekName, KeyStore};
 use sqlite::Sqlite;
-use xcore::JourneyId;
+use xcore::XmipJourneyId;
 
 /// The test Storage node.
 pub(crate) type TestNode = Embedded<RocksDb, Sqlite>;
@@ -54,18 +54,18 @@ pub(crate) fn test_node_over(place: &Path, administration: Sqlite, audit: Sqlite
 }
 
 /// The Journey numbered `number` in a test.
-pub(crate) fn journey(number: u64) -> JourneyId {
-    JourneyId::new(0x0199_0000_0000_7000_8000_0000_0000_0000 | u128::from(number))
+pub(crate) fn journey(number: u64) -> XmipJourneyId {
+    XmipJourneyId::new(0x0199_0000_0000_7000_8000_0000_0000_0000 | u128::from(number))
 }
 
 /// The node's operations, timed: each write's latency, sorted.
 pub(crate) fn timed(node: &dyn XmipStorage, writes: u64, body: &[u8]) -> Vec<Duration> {
     let mut taken: Vec<Duration> = (0..writes)
         .map(|number| {
-            let record = JourneyRecord {
+            let record = XmipJourneyRecord {
                 journey: journey(number),
                 body: body.to_vec(),
-                facts: persist::storage::JourneyFacts::default(),
+                facts: persist::storage::XmipJourneyFacts::default(),
             };
             let started = std::time::Instant::now();
             node.write_journey(&record).expect("written");

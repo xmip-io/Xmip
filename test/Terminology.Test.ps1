@@ -45,12 +45,12 @@ BeforeAll {
         [pscustomobject]@{
             Word    = 'Stream'
             Pattern = [regex]($mtn + $own + '\bStreams?\b' + $mtnAfter)
-            Ceiling = 682
+            Ceiling = 679
         }
         [pscustomobject]@{
             Word    = 'Message'
             Pattern = [regex]($mtn + $own + '\bMessages?\b' + $mtnAfter + $named)
-            Ceiling = 1714
+            Ceiling = 1713
         }
         [pscustomobject]@{
             Word    = 'Journey'
@@ -355,6 +355,30 @@ Describe 'Terminology: Work Process stands alone' {
 
         $found.Named.Count | Should-BeGreaterThan 0 -Because 'the ruling itself is tracked and read'
         $found.Uses | Should-BeCollection -Count 0 -Because 'the estate says Work Process'
+    }
+}
+
+Describe 'Terminology: the types carry Xmip' {
+    It 'defines no type that speaks of a Xmip Stream, Message or Journey without saying Xmip' {
+        # The owner, 2026-12-30 (ADR-0035, amendment that day): XmipStream,
+        # XmipMessage and XmipJourney, and what is named after them. A
+        # program's stream and a protocol's message are defined elsewhere, in
+        # the libraries and the technologies, and keep their names.
+        [string[]] $homes = @('module/foundation', 'module/platform', 'module/core/operation')
+        [string] $defined =
+        '^\s*pub (struct|enum|trait|type|record) (Dead|Failed|Kept|Archived|Paused|Receive)?' +
+        '(Stream|Message|Journey)([A-Z]\w*|s)?\b'
+        [string[]] $found = @(
+            git -C $script:Root grep --recurse-submodules -h -E $defined -- (
+                $homes.ForEach({ "$_/*.rs" }))
+        )
+        [string] $three = 'pub struct Xmip(Stream|Message|Journey) \{'
+        [string[]] $said = @(
+            git -C $script:Root grep --recurse-submodules -h -E $three -- '*.rs'
+        )
+
+        $said | Should-BeCollection -Count 3 -Because 'each of the three is defined once'
+        $found | Should-BeCollection -Count 0 -Because 'a bare name is not Xmip''s'
     }
 }
 

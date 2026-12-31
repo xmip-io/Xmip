@@ -25,11 +25,11 @@ use std::time::{Duration, Instant};
 
 use persist::storage::client::PASS_OVER;
 use persist::storage::{
-    AuditEntry, AuditFacts, HandOn, Hold, JourneyFacts, JourneyRecord, MessageFacts, MessageRecord,
-    Position, Publication, StorageClient, Waiter, Watched, XmipStorage,
+    AuditEntry, AuditFacts, HandOn, Hold, Position, Publication, StorageClient, Waiter, Watched,
+    XmipJourneyFacts, XmipJourneyRecord, XmipMessageFacts, XmipMessageRecord, XmipStorage,
 };
 use xcore::latency::{PlainWake, spread, woke_beside_a_plain_wake};
-use xcore::{AuditId, MessageId};
+use xcore::{AuditId, XmipMessageId};
 
 use super::authority::{authority, issue};
 use super::node::{directory, journey};
@@ -51,15 +51,15 @@ const BOUND: Duration = Duration::from_secs(10);
 fn publication(number: u64) -> Publication {
     let id = journey(number);
     Publication {
-        message: MessageRecord {
-            message: MessageId::new(id.value()),
+        message: XmipMessageRecord {
+            message: XmipMessageId::new(id.value()),
             body: b"order".to_vec(),
-            facts: MessageFacts::default(),
+            facts: XmipMessageFacts::default(),
         },
-        journeys: vec![JourneyRecord {
+        journeys: vec![XmipJourneyRecord {
             journey: id,
             body: b"waiting".to_vec(),
-            facts: JourneyFacts::default(),
+            facts: XmipJourneyFacts::default(),
         }],
         held: vec![Hold {
             queue: PUBLISHED,
@@ -86,10 +86,10 @@ fn handed_on(writing: &StorageClient, holder: &str, number: u64) {
     let claim = writing.claim(id, holder, u128::from(number) + 1, TIMEOUT);
     let hand_on = HandOn {
         claim: claim.expect("asked").expect("claimed"),
-        result: JourneyRecord {
+        result: XmipJourneyRecord {
             journey: id,
             body: b"onward".to_vec(),
-            facts: JourneyFacts::default(),
+            facts: XmipJourneyFacts::default(),
         },
         messages: Vec::new(),
         next: Vec::new(),

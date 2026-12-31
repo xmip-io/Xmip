@@ -98,25 +98,49 @@ can create new streams, messages and journeys*; *all three are immutable*).
 What is recorded of any of them is never edited. A change makes a new one, which
 names the one it came from, and the old one is kept.
 
+**It is all about evidence** (the owner, 2026-12-31). What could have been
+changed proves nothing, even where nobody changed it. Xmip has to show what
+arrived, from whom, what was done with it and what left, and nobody should have
+to take its word for it. One identity therefore means one content, for good.
+
+**`XmipStream`, `XmipMessage` and `XmipJourney` are immutable, the context of
+each with it, and only these make a new one**
+(the owner, 2026-12-31: *A XmipStream and its context as a XmipMessage and
+XmipJourney is immutable. … It takes assignment or transformation to create new
+XmipStream, XmipMessage and subscriptions to create a new XmipJourney*):
+
+| New | Made by |
+|---|---|
+| Xmip Stream | an incoming stream, an Assignment or a Transformation |
+| Xmip Message | a Xmip Stream received, an Assignment or a Transformation |
+| Xmip Journey | a Xmip Subscription that matches |
+
+Immutable means that nothing is set, added or removed once it is made. A
+`XmipJourney` is therefore made whole by the Xmip Subscription that matches, and
+does not grow. What happens on the way is evidence of its own: each entry is a record,
+immutable from when it is made, that names the `XmipJourney` it belongs to, and
+where the `XmipJourney` stands is read from its entries.
+
 - A **Stream** is what arrived or what a step wrote, byte for byte, and that is
   what makes replay, audit and preservation mean anything.
 - A **Message** is made with its context: the identities settled at arrival,
   the transport's headers, the Receive Location. A value it does not have yet,
   a promoted property say, is in the next Message, which shares its Sections.
-- A **Journey** is what was recorded of a travel, one entry at a time, and an
-  entry once written stands. A Journey that goes further has a further entry,
-  and a Message matched anew has a new Journey.
+- A **Journey** is made by the Xmip Subscription that matches. What is
+  recorded of its travel is entries that name it, each made once and never changed, and a Message
+  matched anew has a new Journey.
 
 ```text
 context changes    a new Message, the same Streams     Assignment, Promote
 content changes    a new Stream and a new Message      Transformation, Demote
-travel goes on     a further entry in the Journey
+travel goes on     a further entry, naming the Journey
 ```
 
 *Corrected 2026-12-29. Since 2026-08-26 this section said that a Message and a
 Journey are not immutable, since a Message collects context and a Journey
-history. Both do, by a new Message and a further entry. Storage has to be
-immutable as well; the stored Journey is still written over as it advances:
+history. Neither does: there is a new Message, and an entry beside the Journey.
+Storage has to be immutable as well; the stored Journey is still written over as
+it advances:
 [open problem 738](../planning/open-problems.md).*
 
 ### Nothing executes on arrival
@@ -925,7 +949,7 @@ whole_chunks`, in chunks as the budgets are counted, by default the
 smaller of the node's two byte budgets, so one Message held whole fits
 either (`xmip-core-runtime`'s `budget::Ceiling`). At a Receive Location,
 its own ceiling, the node's as it starts (`ReceiveGate::ceiling`), is the
-most its Stream is read whole to (`stream::Stream::whole_within`): the
+most its Stream is read whole to (`stream::XmipStream::whole_within`): the
 first step asking for it whole above that is refused, and the arrival
 with it, in words, before its sender is told — the sender keeps its
 responsibility, its far end told the content is refused — and audited as
@@ -1660,7 +1684,7 @@ carried, their alignment; Contract validation adds its results when it
 lands), its promoted properties and every Subscription's decline in the
 order asked — is written in the Publication's one write, so a Message nothing
 matched is kept with why or not at all, and its sender acknowledged only
-then (`persist::storage::DeadMessage`). The queue is numbered as it is
+then (`persist::storage::XmipDeadMessage`). The queue is numbered as it is
 written and read oldest first, a page at a time, as a paused Subscription's
 is. **Replay** reads the entry, routes its promoted properties against the
 node's Subscriptions of now and, where something matches, writes the
@@ -2030,7 +2054,7 @@ waits for its due time.
   and was acted on is history in its figures and leaves it Fine. Until now
   it was Fine whatever waited, and left out of what needs attention.
 - **Now and history are published apart.** Every Send Port the node sends
-  publishes its failed Messages (`observe::FailedMessages`, read from their
+  publishes its failed Messages (`observe::XmipFailedMessages`, read from their
   Journeys) — `count` now, zero where none, so a surface says *none now*
   from the record and never from its absence; `blocked`; the oldest hundred
   — and, apart from them, `last_failure`, the last Message that failed there since the node
@@ -2451,7 +2475,7 @@ A Journey, the metadata of a Message's travel to one Subscription, says
 where that travel is: Active, Waiting, Suspended, Recovering, Completed,
 Failed or Dismissed. Completed, Failed and Dismissed are terminal. Suspended and
 Recovering are the operator-recoverable path. ADR-0013 clause 7 records the
-vocabulary, and the code is `JourneyState` in `xmip-core-journey`
+vocabulary, and the code is `XmipJourneyState` in `xmip-core-journey`
 (`module/foundation/journey`); this document does not repeat the enum, which
 drifted from the crate once already.
 
@@ -2807,7 +2831,7 @@ same receipt and with other bytes is refused (ADR-0040, amendment 2026-11-19).
 Audit comes first conceptually. An audit record spells out the Message it
 audits, as it was, and its Streams' bytes with their digests, so the copy is
 verified when read and the audit needs nothing else kept (ADR-0070). The
-Message travels in the record in its one binary form (`Message::record`). The
+Message travels in the record in its one binary form (`XmipMessage::record`). The
 digest is SHA-256, taken by the writer from the bytes as they pass once
 (`ledger::write_stream`) and kept in the Stream's own record, its one home;
 the audit keeper, moving a record to the audit database, copies the
@@ -3991,7 +4015,7 @@ of an execution scope is always audited.**
 Completed   CompletedWithWarnings   Failed   Canceled   TimedOut   Abandoned
 ```
 
-**How this relates to `JourneyState` — DRAFTED 2026-10-22, for the owner.**
+**How this relates to `XmipJourneyState` — DRAFTED 2026-10-22, for the owner.**
 A Work Process is one step inside a Journey rather than the Journey itself, so the two
 vocabularies stay distinct. What is built: an Instance that ends `Completed`
 leaves the Journey of its last turn `Completed`; one that ends `Failed` — an error
@@ -4047,7 +4071,7 @@ others, and ADR-0013 clause 7 records the code.
 state to land in, a dismissed Journey could not be told from one that simply
 Failed.
 
-***Resolved 2026-08-26: `JourneyState` gains a `Dismissed` terminal variant.***
+***Resolved 2026-08-26: `XmipJourneyState` gains a `Dismissed` terminal variant.***
 The ruling and its reasoning are in the ADR-0013 amendment; `is_terminal()` now
 covers `Completed`, `Failed` and `Dismissed`. What follows is the evidence that
 decided it.
@@ -4161,7 +4185,7 @@ and ADR-0026 its `cause`; telling apart two identical publications within
 one Journey is still open.
 
 **9. Process outcome versus Journey state.** The Process outcome of section
-22 has six values, `JourneyState` seven, they share two names, and no
+22 has six values, `XmipJourneyState` seven, they share two names, and no
 document stated the relationship.
 
 *Drafted 2026-10-22, for the owner.* The Process model has since been built
@@ -4210,8 +4234,9 @@ database. Section 3 is rewritten accordingly; section 22 stands.
 
 ## 24. Governing principles
 
-1. Streams, Messages and Journeys are immutable. A change makes a new one, which
-   names the one it came from.
+1. `XmipStream`, `XmipMessage` and `XmipJourney` are immutable, and the context of
+   each with it. Only an Assignment or a Transformation makes a new Xmip Stream or
+   Xmip Message, and only a Xmip Subscription that matches makes a new Xmip Journey.
 2. Receive Locations receive Streams; Receive Ports create Messages;
    Publication offers them; Routing decides where they go; Journeys record them.
 3. Failures before Publication are audited receive failures, not Dead Journeys.

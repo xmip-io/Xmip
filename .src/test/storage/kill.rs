@@ -13,7 +13,7 @@
 
 use std::time::Duration;
 
-use persist::storage::{JourneyRecord, XmipStorage};
+use persist::storage::{XmipJourneyRecord, XmipStorage};
 
 use super::{directory, hand_on, heard, journey, message, say, spawn, test_node};
 
@@ -23,10 +23,10 @@ const STARTED: Duration = Duration::from_secs(60);
 /// Writes a Journey after another, saying each once it is acknowledged.
 pub(crate) fn write_until_killed(node: &dyn XmipStorage) {
     for number in 0..1_000_000 {
-        let record = JourneyRecord {
+        let record = XmipJourneyRecord {
             journey: journey(number),
             body: format!("written {number}").into_bytes(),
-            facts: persist::storage::JourneyFacts::default(),
+            facts: persist::storage::XmipJourneyFacts::default(),
         };
         node.write_journey(&record).expect("written");
         say(&format!("written {number}"));

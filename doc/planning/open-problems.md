@@ -46,7 +46,7 @@ Work Process; cycle detection and a budget can follow.
 the lean below said would happen.*
 
 Every Journey carries a depth, a node configures a ceiling, and
-`Journey::following` — the only way a chain grows — refuses the link that
+`XmipJourney::following` — the only way a chain grows — refuses the link that
 would pass it, naming the Subscription and the Work Process rather than a
 number. It was cheap because the chain did not exist yet: `following` was
 called nowhere outside its own tests, so nothing publishes back into Xmip and
@@ -1671,7 +1671,7 @@ What remains:
   whole_chunks`, by default the smaller of its byte budgets
   (`budget::Ceiling`). At a Receive Location the kept Stream is read whole
   to its ceiling and no further (`ReceiveGate::ceiling`,
-  `stream::Stream::whole_within`), so the first step asking for more is
+  `stream::XmipStream::whole_within`), so the first step asking for more is
   refused, and the arrival with it, before its sender is told, audited as a
   refusal; a send whose transport gathers fails in words for good, its
   Journey Failed for Resume or Dismiss (`NodeBudget::hold_send`); and
@@ -2047,7 +2047,7 @@ validate; streaming the other formats lowers memory alone.
 
 The standard units stream (ADR-0066, amendment 2026-10-22), and the
 contract technologies Validate calls, and the path languages Promote and
-Demote call, mostly do not: they read `Stream::text` or `Stream::load`, so
+Demote call, mostly do not: they read `XmipStream::text` or `XmipStream::load`, so
 what one holds grows with the payload. Recorded as the owner's rule asks
 (*streamed, bounded in memory*), each with its bound and why:
 
@@ -2064,7 +2064,7 @@ what one holds grows with the payload. Recorded as the owner's rule asks
 | path languages (`xpath`, `jsonpath`, `dot`, `json-pointer`, `fhirpath`, `index`, `regex`) | the form they parse, once per Message | a path reads a parsed form shared by every path of the Message; a promotion that stops early (a Content Selector's `stream-prefix`) is a reader of its own |
 | `edi` and `hl7-v2` paths | the text, and one segment as a read walks it; a write the whole interchange or message | a read walks the whole text by the one segment walk (`message::segment`, 2026-11-15) through its syntax and cuts only the segment it points at, so a malformed one is refused as before (`edi` 2026-11-14, `hl7-v2` 2026-11-15); a write edits the tree it writes back |
 
-Each holds it once however many gates read it (`Stream::load`,
+Each holds it once however many gates read it (`XmipStream::load`,
 `path::Content`). CSV and bare XML stream since 2026-12-02, the cheapest
 first, as the owner decided that day (*Yes, go ahead*), each held in
 bounded memory over a Stream of 1,200,000 records (`xmip-core-unit`'s
@@ -4386,7 +4386,7 @@ caller.
 
 Found 2026-11-28 from an outside review checked against the code: where no
 media type decides it, `Contract::identify` in csv, hl7-v2, json-schema and
-xml-schema loads the whole Stream (`Stream::load`) to look at its first
+xml-schema loads the whole Stream (`XmipStream::load`) to look at its first
 bytes, and fixed-width, regex, toml, toon and yaml decode all of it as text.
 Nothing in production calls `identify` yet, so no Message pays for it
 today; the first caller that does pays a large Message's whole size in
@@ -5905,7 +5905,7 @@ that build runs on no x86-64 processor without them: open problem 336.
 
 The payload's copies, profiled with the C library's frames kept on the
 build checksumming in the processor, are a small share: Xmip's own copies
-of a 100 KB file (`StreamChunk`'s bytes, the seal's copy of its plaintext,
+of a 100 KB file (`XmipStreamChunk`'s bytes, the seal's copy of its plaintext,
 a chunk read back with `to_vec`, the Ledger's read growing its buffer)
 some 3% of the sampled processor time, allocations and frees, RocksDB's
 among them, some 7%, and RocksDB's own copy into its memory table 5%, of
@@ -9167,19 +9167,30 @@ Contract before and the Transform after each parse the same Stream again.
 Needed: one parsed form for a Stream, kept until a step makes a new Stream, that
 Validate, Promote, Demote and Transform take; measured before and after.
 
-## 738. A Journey is stored over itself as it advances
+## 738. A Xmip Stream, a Xmip Message and a Xmip Journey can still be changed after they are made
 
 **At GA:** required. Streams, Messages and Journeys are immutable, *so storage has
-to be as well* (the owner, 2026-12-29). No entry of a history is lost today.
+to be as well* (the owner, 2026-12-29). *It is all about evidence* (the owner,
+2026-12-31): no entry of a history is lost today, and that is not enough, since
+what could have been changed proves nothing.
 
 In the
-code a Journey only ever gets a further entry (`Journey::append`), but Xmip
+code a Journey only ever gets a further entry (`XmipJourney::append`), but Xmip
 Storage keeps one record of it under its id, written whole again with each entry
 and with each change of `state`, which the runtime sets in place. Needed: every
 entry written once, as its own record, and where a Journey stands read from the
 last; measured against the millisecond, since a write then grows no longer with
 the history. The queue's claim on the work stays a record of its own, which
 does change.
+
+The types let themselves be changed too, found 2026-12-31. A `XmipStream`'s
+context, media type and encoding are set after it is made, under the same
+identity (`with_context`, `of_type`, `written_in`); a `XmipMessage`'s treatment
+likewise, and the fields of its sections are open; a `XmipJourney`'s state,
+Work Process, Send Port, attempts, sequences and group are open fields. Needed:
+everything given as each is made, no open field, no way to set one afterwards,
+and a test that refuses both. A `XmipJourney` holds no list that grows either:
+each entry is a record that names it, and where it stands is read from them.
 
 ## 739. A word with one meaning is written out where it is used
 
@@ -9424,17 +9435,6 @@ and the deployment has made one.
 Done when the Web and Desktop checks reach the monitoring node at the address
 and with the certificate `deployed.toml` names, and pass on virtual machines.
 
-## 752. The types are named `Stream`, `Message` and `Journey`, without Xmip
-
-**At GA:** required. Whoever writes a module cannot tell a program's stream
-from a Xmip Stream by its name.
-
-Agreed 2026-12-30 (ADR-0035, amendment that day): `XmipStream`, `XmipMessage`
-and `XmipJourney`; `WorkProcess` stays.
-
-Done when the types and the names built on them are renamed, after the owner
-has seen the count of files and the list of related names.
-
 ## 754. An expression is not written as Rust writes it
 
 **At GA:** required. An operator learns a language that is Xmip's alone.
@@ -9466,6 +9466,17 @@ and after (ADR-0024, amendment 2026-12-05).
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 752. The types are named `Stream`, `Message` and `Journey`, without Xmip — **Resolved**
+
+Agreed 2026-12-30 (ADR-0035, amendment that day). Whoever wrote a module could
+not tell a program's stream from a Xmip Stream by its name.
+
+**Resolved 2026-12-31.** The types are `XmipStream`, `XmipMessage` and
+`XmipJourney`, and every type that speaks of one says so too, from
+`XmipMessageSection` to `XmipStreamId`, in Rust and in the C# records the
+surfaces read. What is not Xmip's keeps its own name: a protocol's message, an
+incoming stream, .NET's `Stream`. `test/Terminology.Test.ps1` holds it.
 
 ## 742. What comes in is delivered minutes late while nodes stop and start again — **Resolved**
 

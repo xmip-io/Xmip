@@ -59,6 +59,14 @@ The new generation keeps lineage to the one before it: the generation link, not
 a shared interchange identifier, carries lineage (`runtime-model.md` section 23
 conflict 5).
 
+**Said again and sharper, 2026-12-31.** The owner: *A XmipStream and its context
+as a XmipMessage and XmipJourney is immutable. … It takes assignment or
+transformation to create new XmipStream, XmipMessage and subscriptions to create
+a new XmipJourney.* The context is as immutable as what it belongs to. A step makes
+no new Journey and adds nothing to the one there is: it makes an entry, a record
+of its own that names the Journey. The types themselves have to refuse a change:
+no open field and no way to set one afterwards (open problem 738).
+
 `runtime-model.md` section 3 holds the full statement.
 
 ## Interchange lifecycle

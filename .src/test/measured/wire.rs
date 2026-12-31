@@ -126,10 +126,10 @@ fn beside(
 
 /// Journey `number` written with `body`.
 fn write(node: &dyn XmipStorage, number: u64, body: &[u8]) {
-    let record = persist::storage::JourneyRecord {
+    let record = persist::storage::XmipJourneyRecord {
         journey: journey(number),
         body: body.to_vec(),
-        facts: persist::storage::JourneyFacts::default(),
+        facts: persist::storage::XmipJourneyFacts::default(),
     };
     node.write_journey(&record).expect("written");
 }

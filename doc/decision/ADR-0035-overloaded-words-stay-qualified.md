@@ -115,8 +115,8 @@ ceiling is unchanged in kind: it falls, never rises.
 
 ## Amendment, 2026-12-30: Work Process stands alone, and the types carry Xmip
 
-Agreed with the owner. Clause 1 is built, 2026-12-30; open problems 752 and
-753 are the rest of the work.
+Agreed with the owner, and built: clause 1 on 2026-12-30, clauses 2 and 3 on
+2026-12-31 (open problems 751, 752 and 753).
 
 1. **Work Process is never written Xmip Work Process.** The owner: we
    agreed on Work Process, *never Xmip Work Process.* Why, the owner the
@@ -126,7 +126,10 @@ Agreed with the owner. Clause 1 is built, 2026-12-30; open problems 752 and
    2026-12-29), since a program, a protocol or a broker has its own.
 2. **The types say it too:** `Stream` becomes `XmipStream`, `Message` becomes
    `XmipMessage` and `Journey` becomes `XmipJourney`. `WorkProcess` stays.
-   The count of files and the related names are shown to the owner first.
+   Built 2026-12-31, with every type that speaks of one: `XmipStreamId`,
+   `XmipMessageSection`, `XmipJourneyState` and some thirty more, in Rust and in
+   the C# records. A protocol's own message, an incoming stream and .NET's
+   `Stream` keep their names.
 3. **Xmip deals with streams, never documents.** The owner: *Change that, Xmip
    does not deal with documents, it deals with streams.* What a stream holds,
    XML, a picture or a Word file, is its content. The word goes from the

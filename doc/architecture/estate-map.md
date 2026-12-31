@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 619099 lines of production
+Where each repository mounts and what it holds: 619356 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -968,7 +968,7 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2727
+│   │   │   ├── path                            2728
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
@@ -983,7 +983,7 @@ hold no source to count.
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── expression                      2325
-│   │   │   ├── route                           1604
+│   │   │   ├── route                           1608
 │   │   │   ├── secret                          1266
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1040,10 +1040,10 @@ hold no source to count.
 │   │   │   ├── file                             833
 │   │   │   └── asn1                             724
 │   │   └── operation/
-│   │       ├── operate                        66486  C# 40808 · Rust 25678
+│   │       ├── operate                        66494  C# 40812 · Rust 25682
 │   │       ├── gui                            22015
 │   │       │   └── vscode                      9629
-│   │       ├── cli                            17115
+│   │       ├── cli                            17116
 │   │       ├── observe                        12484
 │   │       │   ├── otlp                         643
 │   │       │   └── prometheus                   334
@@ -1134,13 +1134,13 @@ hold no source to count.
 │   │   ├── stream                               703
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87156
-│       ├── persist                            40810
+│       ├── runtime                            87303
+│       ├── persist                            40904
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          13013
+│       ├── configure                          13015
 │       └── cluster                             5925
 └── test/
     └── core/

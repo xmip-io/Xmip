@@ -39,8 +39,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
 use node::{TestNode, directory, journey, percentiles, test_node, test_node_over, timed};
-use persist::storage::{HandOn, JourneyRecord, MessageRecord, StorageServer};
-use xcore::MessageId;
+use persist::storage::{HandOn, StorageServer, XmipJourneyRecord, XmipMessageRecord};
+use xcore::XmipMessageId;
 
 /// The environment variable naming what a child does.
 const CHILD: &str = "XMIP_STORAGE_CHILD";
@@ -52,22 +52,22 @@ const PLACE: &str = "XMIP_STORAGE_PLACE";
 fn hand_on(number: u64, claim: persist::storage::Claim) -> HandOn {
     HandOn {
         claim,
-        result: JourneyRecord {
+        result: XmipJourneyRecord {
             journey: journey(number),
             body: format!("routed {number}").into_bytes(),
-            facts: persist::storage::JourneyFacts::default(),
+            facts: persist::storage::XmipJourneyFacts::default(),
         },
         messages: (0..3)
-            .map(|part| MessageRecord {
+            .map(|part| XmipMessageRecord {
                 message: message(number, part),
                 body: vec![b'm'; 512],
-                facts: persist::storage::MessageFacts::default(),
+                facts: persist::storage::XmipMessageFacts::default(),
             })
             .collect(),
-        next: vec![JourneyRecord {
+        next: vec![XmipJourneyRecord {
             journey: journey(number + 1_000_000),
             body: format!("to send {number}").into_bytes(),
-            facts: persist::storage::JourneyFacts::default(),
+            facts: persist::storage::XmipJourneyFacts::default(),
         }],
         leaves: Vec::new(),
         queued: Vec::new(),
@@ -81,8 +81,8 @@ fn hand_on(number: u64, claim: persist::storage::Claim) -> HandOn {
     }
 }
 
-fn message(number: u64, part: u64) -> MessageId {
-    MessageId::new(0x0199_0000_0000_7000_9000_0000_0000_0000 | u128::from(number * 3 + part))
+fn message(number: u64, part: u64) -> XmipMessageId {
+    XmipMessageId::new(0x0199_0000_0000_7000_9000_0000_0000_0000 | u128::from(number * 3 + part))
 }
 
 /// This test program started again as a child doing `what` in `place`.
