@@ -65,7 +65,12 @@ transformation to create new XmipStream, XmipMessage and subscriptions to create
 a new XmipJourney.* The context is as immutable as what it belongs to. A step makes
 no new Journey and adds nothing to the one there is: it makes an entry, a record
 of its own that names the Journey. The types themselves have to refuse a change:
-no open field and no way to set one afterwards (open problem 738).
+no open field and no way to set one afterwards, which
+`test/Immutable.Test.ps1` holds (open problem 738).
+
+**The new one names its predecessor**, the same day: *The next XmipStream,
+XmipMessage or XmipJourney can and shall have a relation to its predecessor. Not
+the other way around.*
 
 `runtime-model.md` section 3 holds the full statement.
 

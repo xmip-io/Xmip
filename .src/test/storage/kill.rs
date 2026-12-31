@@ -38,6 +38,12 @@ pub(crate) fn hand_on_until_killed(node: &dyn XmipStorage) {
     let lease = Duration::from_secs(300);
     let holder = configure::fixture::test_cluster().node_scope(0);
     for number in 0..1_000_000 {
+        let waiting = XmipJourneyRecord {
+            journey: journey(number),
+            body: format!("to route {number}").into_bytes(),
+            facts: persist::storage::XmipJourneyFacts::default(),
+        };
+        node.write_journey(&waiting).expect("written");
         let token = u128::from(number) + 1;
         let claim = node
             .claim(journey(number), &holder, token, lease)
@@ -89,7 +95,7 @@ fn a_hand_on_killed_at_any_moment_is_all_there_or_not_at_all() {
     let (mut whole, mut absent) = (0, 0);
     let other = configure::fixture::test_cluster().node_scope(1);
     for number in 0..last + 3 {
-        let result = node.read_journey(journey(number)).expect("read");
+        let result = node.read_journey_entry(journey(number), 1).expect("read");
         let messages: Vec<bool> = (0..3)
             .map(|part| {
                 node.read_message(message(number, part))

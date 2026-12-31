@@ -76,40 +76,66 @@ GO
 CREATE INDEX [message_stream] ON xmip.[message] ([stream]);
 GO
 
--- every Journey, as a step wrote it, every single value of it in a column of its own.
+-- every Xmip Journey, once, as the Xmip Subscription that matched made it and never changed, every single value of it in a column of its own.
 CREATE TABLE xmip.[journey] (
     [journey] binary(16) NOT NULL,
     [body] varbinary(max) NOT NULL,
     [created_at] datetime2(7) NOT NULL,
-    [updated_at] datetime2(7) NOT NULL,
-    [state] nvarchar(32) NOT NULL,
     [previous_journey] binary(16) NULL,
     [subscription] nvarchar(400) NULL,
     [cause_work_process] nvarchar(400) NULL,
     [depth] int NOT NULL,
-    [work_process] nvarchar(400) NULL,
     [send_port] nvarchar(400) NULL,
-    [send_location] int NOT NULL,
-    [attempts] int NOT NULL,
     [message] binary(16) NULL,
     [origin] binary(16) NULL,
-    [open] bit NOT NULL,
     [group_delivery] binary(16) NULL,
-    [group_open] bit NOT NULL,
     CONSTRAINT [journey_key] PRIMARY KEY ([journey])
 );
-GO
-
-CREATE INDEX [journey_state] ON xmip.[journey] ([state], [updated_at]);
-GO
-
-CREATE INDEX [journey_send_port] ON xmip.[journey] ([send_port], [state]);
 GO
 
 CREATE INDEX [journey_previous] ON xmip.[journey] ([previous_journey]);
 GO
 
-CREATE INDEX [journey_message] ON xmip.[journey] ([message]);
+-- what happened to each Xmip Journey, an entry at a time, each once and never changed, by its Xmip Journey and its number from one.
+CREATE TABLE xmip.[journey_entry] (
+    [journey] binary(16) NOT NULL,
+    [number] int NOT NULL,
+    [body] varbinary(max) NOT NULL,
+    [written_at] datetime2(7) NOT NULL,
+    [state] nvarchar(32) NOT NULL,
+    [work_process] nvarchar(400) NULL,
+    [send_location] int NOT NULL,
+    [attempts] int NOT NULL,
+    [message] binary(16) NULL,
+    [open] bit NOT NULL,
+    [group_open] bit NOT NULL,
+    CONSTRAINT [journey_entry_key] PRIMARY KEY ([journey], [number])
+);
+GO
+
+-- where each Xmip Journey stands, for a search: how many entries it has and what the last of them says; made from the entries, and the one of the three that changes.
+CREATE TABLE xmip.[journey_standing] (
+    [journey] binary(16) NOT NULL,
+    [entries] int NOT NULL,
+    [updated_at] datetime2(7) NOT NULL,
+    [state] nvarchar(32) NOT NULL,
+    [send_port] nvarchar(400) NULL,
+    [message] binary(16) NULL,
+    [origin] binary(16) NULL,
+    [open] bit NOT NULL,
+    [group_delivery] binary(16) NULL,
+    [group_open] bit NOT NULL,
+    CONSTRAINT [journey_standing_key] PRIMARY KEY ([journey])
+);
+GO
+
+CREATE INDEX [journey_standing_state] ON xmip.[journey_standing] ([state], [updated_at]);
+GO
+
+CREATE INDEX [journey_standing_send_port] ON xmip.[journey_standing] ([send_port], [state]);
+GO
+
+CREATE INDEX [journey_standing_message] ON xmip.[journey_standing] ([message]);
 GO
 
 -- the Messages a paused Subscription holds, at their place in its queue, each once, by its Journey.

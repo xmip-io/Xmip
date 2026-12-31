@@ -62,36 +62,60 @@ CREATE INDEX `message_previous` ON `message` (`previous_message`);
 
 CREATE INDEX `message_stream` ON `message` (`stream`);
 
--- every Journey, as a step wrote it, every single value of it in a column of its own.
+-- every Xmip Journey, once, as the Xmip Subscription that matched made it and never changed, every single value of it in a column of its own.
 CREATE TABLE `journey` (
     `journey` binary(16) NOT NULL,
     `body` longblob NOT NULL,
     `created_at` datetime(6) NOT NULL,
-    `updated_at` datetime(6) NOT NULL,
-    `state` varchar(32) NOT NULL,
     `previous_journey` binary(16) NULL,
     `subscription` varchar(400) NULL,
     `cause_work_process` varchar(400) NULL,
     `depth` int NOT NULL,
-    `work_process` varchar(400) NULL,
     `send_port` varchar(400) NULL,
+    `message` binary(16) NULL,
+    `origin` binary(16) NULL,
+    `group_delivery` binary(16) NULL,
+    CONSTRAINT `journey_key` PRIMARY KEY (`journey`)
+) ENGINE=InnoDB;
+
+CREATE INDEX `journey_previous` ON `journey` (`previous_journey`);
+
+-- what happened to each Xmip Journey, an entry at a time, each once and never changed, by its Xmip Journey and its number from one.
+CREATE TABLE `journey_entry` (
+    `journey` binary(16) NOT NULL,
+    `number` int NOT NULL,
+    `body` longblob NOT NULL,
+    `written_at` datetime(6) NOT NULL,
+    `state` varchar(32) NOT NULL,
+    `work_process` varchar(400) NULL,
     `send_location` int NOT NULL,
     `attempts` int NOT NULL,
+    `message` binary(16) NULL,
+    `open` boolean NOT NULL,
+    `group_open` boolean NOT NULL,
+    CONSTRAINT `journey_entry_key` PRIMARY KEY (`journey`, `number`)
+) ENGINE=InnoDB;
+
+-- where each Xmip Journey stands, for a search: how many entries it has and what the last of them says; made from the entries, and the one of the three that changes.
+CREATE TABLE `journey_standing` (
+    `journey` binary(16) NOT NULL,
+    `entries` int NOT NULL,
+    `updated_at` datetime(6) NOT NULL,
+    `state` varchar(32) NOT NULL,
+    `send_port` varchar(400) NULL,
     `message` binary(16) NULL,
     `origin` binary(16) NULL,
     `open` boolean NOT NULL,
     `group_delivery` binary(16) NULL,
     `group_open` boolean NOT NULL,
-    CONSTRAINT `journey_key` PRIMARY KEY (`journey`)
+    CONSTRAINT `journey_standing_key` PRIMARY KEY (`journey`)
 ) ENGINE=InnoDB;
 
-CREATE INDEX `journey_state` ON `journey` (`state`, `updated_at`);
+CREATE INDEX `journey_standing_state` ON `journey_standing` (`state`, `updated_at`);
 
-CREATE INDEX `journey_send_port` ON `journey` (`send_port`, `state`);
+CREATE INDEX `journey_standing_send_port` ON `journey_standing` (`send_port`, `state`);
 
-CREATE INDEX `journey_previous` ON `journey` (`previous_journey`);
-
-CREATE INDEX `journey_message` ON `journey` (`message`);
+CREATE INDEX `journey_standing_message` ON `journey_standing` (`message`);
 
 -- the Messages a paused Subscription holds, at their place in its queue, each once, by its Journey.
 CREATE TABLE `held` (

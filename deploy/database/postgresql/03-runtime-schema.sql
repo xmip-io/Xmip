@@ -63,36 +63,60 @@ CREATE INDEX message_previous ON xmip.message (previous_message);
 
 CREATE INDEX message_stream ON xmip.message (stream);
 
--- every Journey, as a step wrote it, every single value of it in a column of its own.
+-- every Xmip Journey, once, as the Xmip Subscription that matched made it and never changed, every single value of it in a column of its own.
 CREATE TABLE xmip.journey (
     journey uuid NOT NULL,
     body bytea NOT NULL,
     created_at timestamptz NOT NULL,
-    updated_at timestamptz NOT NULL,
-    state text NOT NULL,
     previous_journey uuid NULL,
     subscription text NULL,
     cause_work_process text NULL,
     depth integer NOT NULL,
-    work_process text NULL,
     send_port text NULL,
+    message uuid NULL,
+    origin uuid NULL,
+    group_delivery uuid NULL,
+    CONSTRAINT journey_key PRIMARY KEY (journey)
+);
+
+CREATE INDEX journey_previous ON xmip.journey (previous_journey);
+
+-- what happened to each Xmip Journey, an entry at a time, each once and never changed, by its Xmip Journey and its number from one.
+CREATE TABLE xmip.journey_entry (
+    journey uuid NOT NULL,
+    number integer NOT NULL,
+    body bytea NOT NULL,
+    written_at timestamptz NOT NULL,
+    state text NOT NULL,
+    work_process text NULL,
     send_location integer NOT NULL,
     attempts integer NOT NULL,
+    message uuid NULL,
+    open boolean NOT NULL,
+    group_open boolean NOT NULL,
+    CONSTRAINT journey_entry_key PRIMARY KEY (journey, number)
+);
+
+-- where each Xmip Journey stands, for a search: how many entries it has and what the last of them says; made from the entries, and the one of the three that changes.
+CREATE TABLE xmip.journey_standing (
+    journey uuid NOT NULL,
+    entries integer NOT NULL,
+    updated_at timestamptz NOT NULL,
+    state text NOT NULL,
+    send_port text NULL,
     message uuid NULL,
     origin uuid NULL,
     open boolean NOT NULL,
     group_delivery uuid NULL,
     group_open boolean NOT NULL,
-    CONSTRAINT journey_key PRIMARY KEY (journey)
+    CONSTRAINT journey_standing_key PRIMARY KEY (journey)
 );
 
-CREATE INDEX journey_state ON xmip.journey (state, updated_at);
+CREATE INDEX journey_standing_state ON xmip.journey_standing (state, updated_at);
 
-CREATE INDEX journey_send_port ON xmip.journey (send_port, state);
+CREATE INDEX journey_standing_send_port ON xmip.journey_standing (send_port, state);
 
-CREATE INDEX journey_previous ON xmip.journey (previous_journey);
-
-CREATE INDEX journey_message ON xmip.journey (message);
+CREATE INDEX journey_standing_message ON xmip.journey_standing (message);
 
 -- the Messages a paused Subscription holds, at their place in its queue, each once, by its Journey.
 CREATE TABLE xmip.held (

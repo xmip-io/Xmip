@@ -9167,31 +9167,6 @@ Contract before and the Transform after each parse the same Stream again.
 Needed: one parsed form for a Stream, kept until a step makes a new Stream, that
 Validate, Promote, Demote and Transform take; measured before and after.
 
-## 738. A Xmip Stream, a Xmip Message and a Xmip Journey can still be changed after they are made
-
-**At GA:** required. Streams, Messages and Journeys are immutable, *so storage has
-to be as well* (the owner, 2026-12-29). *It is all about evidence* (the owner,
-2026-12-31): no entry of a history is lost today, and that is not enough, since
-what could have been changed proves nothing.
-
-In the
-code a Journey only ever gets a further entry (`XmipJourney::append`), but Xmip
-Storage keeps one record of it under its id, written whole again with each entry
-and with each change of `state`, which the runtime sets in place. Needed: every
-entry written once, as its own record, and where a Journey stands read from the
-last; measured against the millisecond, since a write then grows no longer with
-the history. The queue's claim on the work stays a record of its own, which
-does change.
-
-The types let themselves be changed too, found 2026-12-31. A `XmipStream`'s
-context, media type and encoding are set after it is made, under the same
-identity (`with_context`, `of_type`, `written_in`); a `XmipMessage`'s treatment
-likewise, and the fields of its sections are open; a `XmipJourney`'s state,
-Work Process, Send Port, attempts, sequences and group are open fields. Needed:
-everything given as each is made, no open field, no way to set one afterwards,
-and a test that refuses both. A `XmipJourney` holds no list that grows either:
-each entry is a record that names it, and where it stands is read from them.
-
 ## 739. A word with one meaning is written out where it is used
 
 **At GA:** required. A name misspelled in one place is found by no compiler, and a
@@ -9462,10 +9437,58 @@ files of a listing taken by their time of change and then their name, and what
 that costs on Linux, where the time is a question for each file, measured before
 and after (ADR-0024, amendment 2026-12-05).
 
+## 756. What a Send Port transforms or prepares is named and not kept
+
+**At GA:** required. Xmip can show what arrived and that something left, and not
+what left.
+
+Found 2026-12-31, solving problem 738. A Transformation at a Send Port and a
+Preparation at its Send Location run as the Message is sent, in memory. The
+entry of the send names the Xmip Stream taken, the one made and the Xmip Message
+that left, and the bytes are gone once the far end has them: Xmip Storage has the
+Xmip Message as it was routed. A try again makes them anew, under new identities.
+
+Needed: what left kept in Xmip Storage under the identities the entry names, or
+at least the digest and the length of its bytes; the owner's word on which, since
+keeping it writes every such Message twice, and a Preparation that encrypts is
+there so that the bytes are not read; measured against the millisecond.
+
 # Resolved
 
 Kept because a problem and its answer are one document. Each says what resolved
 it and when. Nothing below is work.
+
+## 738. A Xmip Stream, a Xmip Message and a Xmip Journey can still be changed after they are made — **Resolved**
+
+Found 2026-12-29, and agreed again 2026-12-31: *A XmipStream and its context as a
+XmipMessage and XmipJourney is immutable*. *It is all about evidence*: what
+could have been changed proves nothing. The three types had open fields and
+functions that set them, and Xmip Storage wrote a Xmip Journey over with each
+thing that happened to it.
+
+**Resolved 2026-12-31.** `XmipStream`, `XmipMessage` and `XmipJourney`, and the
+context of each, are made whole and nothing sets, adds or removes anything
+afterwards (`runtime-model.md` section 3).
+
+- **A `XmipStream` names the one it was made from**, as `XmipMessage` and
+  `XmipJourney` do, and none of the three names what came after it. The bytes and
+  what is known of them are a `BaseStream`, which the next `XmipStream` over the
+  same bytes shares.
+- **A `XmipJourney` does not grow.** The Xmip Subscription that matches makes it.
+  What happens is a `XmipJourneyEntry`, a record of its own that names it, and
+  where it stands is read from the last.
+- **Xmip Storage writes each once.** The same written again changes nothing;
+  anything else under its identity is refused.
+- **A Preparation is told**: the entry of a send names the Xmip Stream taken, the
+  one made and the Xmip Message that left.
+
+Measured before and after on Linux, the fastest of five in two rounds: a turn of a
+Work Process 75 microseconds and 80, a Xmip Message of a backlog through one
+564 and 580, a Xmip Message sent in order 553 and 533. The program grew by 0.4
+percent.
+
+`test/Immutable.Test.ps1` refuses an open field, a function that changes one of
+them and a cell in it. What a Send Port makes is named and not kept: problem 756.
 
 ## 752. The types are named `Stream`, `Message` and `Journey`, without Xmip — **Resolved**
 

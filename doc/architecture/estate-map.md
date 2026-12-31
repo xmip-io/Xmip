@@ -795,7 +795,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 619356 lines of production
+Where each repository mounts and what it holds: 620756 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -968,7 +968,7 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2728
+│   │   │   ├── path                            2727
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
@@ -983,7 +983,7 @@ hold no source to count.
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── expression                      2325
-│   │   │   ├── route                           1608
+│   │   │   ├── route                           1613
 │   │   │   ├── secret                          1266
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1029,7 +1029,7 @@ hold no source to count.
 │   │   ├── library/
 │   │   │   ├── net                            12411
 │   │   │   ├── codec                           8906
-│   │   │   ├── tls                             5292
+│   │   │   ├── tls                             5293
 │   │   │   ├── ssh                             3151
 │   │   │   ├── proxy                           2726
 │   │   │   ├── mariadb                         2102
@@ -1111,7 +1111,7 @@ hold no source to count.
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
 │   │   ├── core                                5804
-│   │   ├── message                             2302
+│   │   ├── message                             2341
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178
@@ -1130,21 +1130,21 @@ hold no source to count.
 │   │   ├── node                                2044
 │   │   ├── context                             1498
 │   │   ├── event                               1402
-│   │   ├── journey                              769
-│   │   ├── stream                               703
+│   │   ├── journey                             1041
+│   │   ├── stream                               771
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87303
-│       ├── persist                            40904
+│       ├── runtime                            87747
+│       ├── persist                            41477
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
 │       ├── configure                          13015
-│       └── cluster                             5925
+│       └── cluster                             5926
 └── test/
     └── core/
-        ├── system-test                        26793
+        ├── system-test                        26791
         └── module                                83
 ```
 

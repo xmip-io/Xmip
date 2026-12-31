@@ -39,7 +39,9 @@ use std::sync::mpsc::{self, Receiver};
 use std::time::Duration;
 
 use node::{TestNode, directory, journey, percentiles, test_node, test_node_over, timed};
-use persist::storage::{HandOn, StorageServer, XmipJourneyRecord, XmipMessageRecord};
+use persist::storage::{
+    HandOn, StorageServer, XmipJourneyEntryRecord, XmipJourneyRecord, XmipMessageRecord,
+};
 use xcore::XmipMessageId;
 
 /// The environment variable naming what a child does.
@@ -52,10 +54,11 @@ const PLACE: &str = "XMIP_STORAGE_PLACE";
 fn hand_on(number: u64, claim: persist::storage::Claim) -> HandOn {
     HandOn {
         claim,
-        result: XmipJourneyRecord {
+        result: XmipJourneyEntryRecord {
             journey: journey(number),
+            number: 1,
             body: format!("routed {number}").into_bytes(),
-            facts: persist::storage::XmipJourneyFacts::default(),
+            facts: persist::storage::XmipJourneyEntryFacts::default(),
         },
         messages: (0..3)
             .map(|part| XmipMessageRecord {

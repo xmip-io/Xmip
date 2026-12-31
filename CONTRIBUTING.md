@@ -91,15 +91,16 @@ and it cost real work.
   is set, added, replaced or written over once one of them is made, in memory
   or in Xmip Storage. **Only an Assignment or a Transformation makes a new Xmip
   Stream or a new Xmip Message out of one there is, and only a Xmip
-  Subscription that matches makes a new Xmip Journey.** The new one has an
-  identity of its own and names the one it came from, which is kept. In code:
+  Subscription that matches makes a new Xmip Journey.** A Prepare makes a new
+  Xmip Stream and keeps the Xmip Message. The new one has an identity of its
+  own and names the one it came from, which is kept. In code:
   no `pub` field and no `&mut self` on the three types, no method that takes
   one and returns it changed under the same identity, and no write over a
   stored one. If a change seems to need any of these, the design is wrong: stop
   and read `runtime-model.md` section 3 and ADR-0003. The bytes of the incoming
   stream may be taken over and encapsulated without a copy; from the moment a
-  `XmipStream` has them, they are immutable. The code does not hold all of
-  this yet, and open problem 738 is where it is made to.
+  `XmipStream` has them, they are immutable. `test/Immutable.Test.ps1`
+  refuses a type that can be changed.
 - **A change is not done until everything related to it is changed.** The
   records, `README.md`, this document, cmdlet help, the governance documents,
   the tests and all four operator surfaces. The owner, 2026-09-20: *when you

@@ -26,7 +26,8 @@ use std::time::{Duration, Instant};
 use persist::storage::client::PASS_OVER;
 use persist::storage::{
     AuditEntry, AuditFacts, HandOn, Hold, Position, Publication, StorageClient, Waiter, Watched,
-    XmipJourneyFacts, XmipJourneyRecord, XmipMessageFacts, XmipMessageRecord, XmipStorage,
+    XmipJourneyEntryFacts, XmipJourneyEntryRecord, XmipJourneyFacts, XmipJourneyRecord,
+    XmipMessageFacts, XmipMessageRecord, XmipStorage,
 };
 use xcore::latency::{PlainWake, spread, woke_beside_a_plain_wake};
 use xcore::{AuditId, XmipMessageId};
@@ -86,10 +87,11 @@ fn handed_on(writing: &StorageClient, holder: &str, number: u64) {
     let claim = writing.claim(id, holder, u128::from(number) + 1, TIMEOUT);
     let hand_on = HandOn {
         claim: claim.expect("asked").expect("claimed"),
-        result: XmipJourneyRecord {
+        result: XmipJourneyEntryRecord {
             journey: id,
+            number: 1,
             body: b"onward".to_vec(),
-            facts: XmipJourneyFacts::default(),
+            facts: XmipJourneyEntryFacts::default(),
         },
         messages: Vec::new(),
         next: Vec::new(),

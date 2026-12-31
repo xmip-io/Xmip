@@ -85,10 +85,12 @@ should be the same before and after Prepare, the stream changes, and it will
 be in the message history*). On the Receive and the Send side, Prepare
 makes a new Stream and no new Message: it runs before the Message is made on
 receive, and after the last one on send, and the Journey records the Stream it
-took and the one it made. The record is not built. The owner, 2026-10-30: *Once a message is altered by Prepare,
-Transform or Assign it should be recorded in its Journey.* Each Prepare,
-Transform and Assign that alters a Message is recorded in the Message's
-Journey.
+took and the one it made. The owner, 2026-10-30: *Once a message is altered by Prepare,
+Transform or Assign it should be recorded in its Journey.* Built 2026-12-31: on
+receive the new Xmip Stream names the one it was made from; on send the entry of
+the send names the Xmip Stream taken, the one made and the Xmip Message that
+left, which is another one only where a Send Port transformed it. What leaves is
+named there and not kept: [open problem 756](../planning/open-problems.md).
 
 ## 3. Immutability
 
@@ -111,7 +113,7 @@ XmipStream, XmipMessage and subscriptions to create a new XmipJourney*):
 
 | New | Made by |
 |---|---|
-| Xmip Stream | an incoming stream, an Assignment or a Transformation |
+| Xmip Stream | an incoming stream, an Assignment, a Transformation or a Prepare |
 | Xmip Message | a Xmip Stream received, an Assignment or a Transformation |
 | Xmip Journey | a Xmip Subscription that matches |
 
@@ -120,6 +122,12 @@ Immutable means that nothing is set, added or removed once it is made. A
 does not grow. What happens on the way is evidence of its own: each entry is a record,
 immutable from when it is made, that names the `XmipJourney` it belongs to, and
 where the `XmipJourney` stands is read from its entries.
+
+**The new one names its predecessor, never the other way around** (the owner,
+2026-12-31: *The next XmipStream, XmipMessage or XmipJourney can and shall have a
+relation to its predecessor. Not the other way around*). The predecessor was
+finished before the next one existed, so it cannot know of it: what came after
+is found by asking which name it. A `XmipStream` that arrived has none before it.
 
 - A **Stream** is what arrived or what a step wrote, byte for byte, and that is
   what makes replay, audit and preservation mean anything.
@@ -131,17 +139,22 @@ where the `XmipJourney` stands is read from its entries.
   matched anew has a new Journey.
 
 ```text
-context changes    a new Message, the same Streams     Assignment, Promote
-content changes    a new Stream and a new Message      Transformation, Demote
+context changes    a new Xmip Message, the same Xmip Streams    Assignment, Promote
+content changes    a new Xmip Stream and a new Xmip Message     Transformation, Demote
+bytes prepared     a new Xmip Stream, the same Xmip Message     Prepare
 travel goes on     a further entry, naming the Journey
 ```
 
 *Corrected 2026-12-29. Since 2026-08-26 this section said that a Message and a
 Journey are not immutable, since a Message collects context and a Journey
-history. Neither does: there is a new Message, and an entry beside the Journey.
-Storage has to be immutable as well; the stored Journey is still written over as
-it advances:
-[open problem 738](../planning/open-problems.md).*
+history. Neither does: there is a new Message, and an entry beside the Journey.*
+
+**Xmip Storage is immutable with them** (built 2026-12-31): a Xmip Stream, a Xmip
+Message, a Xmip Journey and each entry is written once. The same written again
+changes nothing, and anything else under its identity is refused. Where a
+Xmip Journey stands is kept beside it for a search, made from its entries, and
+is the only record of the four that changes. The queue's claim on the work is
+the work's and not evidence.
 
 ### Nothing executes on arrival
 
@@ -640,11 +653,13 @@ It is the shape of the persistence model:
 ```text
 Stream written to the Ledger, in chunks
     Message record created, referencing that Stream
-        Journey record created when the Message reaches a Receive Port
+        Journey record created, once, for each Xmip Subscription that matches
+            an entry of the Journey for each thing done, each once
 ```
 
-Each of those carries state. Selecting work is a query over state, and
-completing work is a state transition. That is a queue in every sense that
+None of those is changed afterwards. Where a Journey stands is read from its last
+entry. Selecting work is a query over that and over the queue, and completing
+work writes a further entry. That is a queue in every sense that
 matters — durable, ordered where ordering is configured, survives restart — and
 it is MSMQ, MQ Series or RabbitMQ in none of them.
 
@@ -4237,6 +4252,7 @@ database. Section 3 is rewritten accordingly; section 22 stands.
 1. `XmipStream`, `XmipMessage` and `XmipJourney` are immutable, and the context of
    each with it. Only an Assignment or a Transformation makes a new Xmip Stream or
    Xmip Message, and only a Xmip Subscription that matches makes a new Xmip Journey.
+   A Prepare makes a new Xmip Stream and keeps the Xmip Message.
 2. Receive Locations receive Streams; Receive Ports create Messages;
    Publication offers them; Routing decides where they go; Journeys record them.
 3. Failures before Publication are audited receive failures, not Dead Journeys.
