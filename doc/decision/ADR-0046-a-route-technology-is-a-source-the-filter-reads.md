@@ -555,6 +555,9 @@ Settled as it was built:
   alone are a whole filter.
 - `matches!` takes literals. A whole number and a decimal written as literals
   do not meet, as in Rust; a value read as `12.5` does compare with `10`.
+- Two names are equal as text. Which of two comes first is refused until one
+  says its kind, `message.Temperature > message.Limit as f64`, since as text 9
+  comes after 10 and nothing would tell the writer (2027-01-01).
 - `.regex(r"…")` follows any name, and reads its first capture.
 - Every assignment of one step reads the Xmip Message as it came to the step, never
   what an earlier assignment of the step set. One that computes from what is
