@@ -5,7 +5,7 @@ using namespace System.Text.RegularExpressions
 
 <#
     A name Xmip writes into a Message Context is written out once
-    (doc/governance/rust-style.md section 7b; open problem 739):
+    (doc/governance/rust-style.md section 7b; closed problem 739):
     module/foundation/context/src/property/own.rs holds each as a constant,
     and the runtime, the audit and the tests name the constant. A name
     written out a second time costs a Message an allocation where it is made

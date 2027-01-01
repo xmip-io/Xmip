@@ -9167,38 +9167,6 @@ Contract before and the Transform after each parse the same Stream again.
 Needed: one parsed form for a Stream, kept until a step makes a new Stream, that
 Validate, Promote, Demote and Transform take; measured before and after.
 
-## 739. A word with one meaning is written out where it is used
-
-**At GA:** required. A name misspelled in one place is found by no compiler, and a
-Subscription, a policy or an operator's page that reads it finds nothing.
-
-The owner, 2026-12-29: *Why are strings not constants and shared?* Counted that
-day in the production Rust, 2755 files: 801 one-word texts stand in three files
-or more. Many are the same letters with another meaning in another protocol
-(`name`, `user`), and stay apart.
-
-**In the runtime it is time and memory for every Message** (the owner, the same
-day: *for tests it is bad, for runtime it is murder*).
-
-**The Message Context is done, 2026-12-29.** Every name Xmip writes there is a
-constant in `context::property`, and `test/PropertyName.Test.ps1` refuses it
-written out anywhere else. A name and a text are an `xcore::Word`, which refers
-to the program's own text or is copied once and shared. Measured in a release
-build with fourteen values, six of them headers: the next Message's Context went
-from 30 allocations and 470 nanoseconds to one and 127; a Message read back from
-its record from 35 and 1220 to 21 and 1110; a whole arrival from 306 allocations
-to 263. `runtime/tests/ledger/allocated.rs` holds the first two counts.
-
-**The media types and the header fields are done, 2026-12-29.** Each that two
-modules or more name is a constant of `codec::mime` or `codec::header`, named by
-all who use it, tests included, and the same test refuses it written out anywhere
-else. A Stream's media type is an `xcore::Word`: what is made of a Stream carries
-it on without a copy, and a Message read back from its record refers to the
-program's own text where the type is one named here.
-
-Needed: what the transport observed handed to the identifiers without being
-copied; and the arrival's 263 allocations looked at one by one.
-
 ## 740. A node that validates carries every format there is
 
 **At GA:** required. Xmip's footprint is to be as small as possible, and a node that

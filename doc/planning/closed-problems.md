@@ -9,6 +9,46 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 739. A word with one meaning is written out where it is used — **Resolved**
+
+A name misspelled in one place is found by no compiler, and a
+Subscription, a policy or an operator's page that reads it finds nothing.
+
+The owner, 2026-12-29: *Why are strings not constants and shared?* Counted that
+day in the production Rust, 2755 files: 801 one-word texts stand in three files
+or more. Many are the same letters with another meaning in another protocol
+(`name`, `user`), and stay apart.
+
+**In the runtime it is time and memory for every Message** (the owner, the same
+day: *for tests it is bad, for runtime it is murder*).
+
+**The Message Context is done, 2026-12-29.** Every name Xmip writes there is a
+constant in `context::property`, and `test/PropertyName.Test.ps1` refuses it
+written out anywhere else. A name and a text are an `xcore::Word`, which refers
+to the program's own text or is copied once and shared. Measured in a release
+build with fourteen values, six of them headers: the next Message's Context went
+from 30 allocations and 470 nanoseconds to one and 127; a Message read back from
+its record from 35 and 1220 to 21 and 1110; a whole arrival from 306 allocations
+to 263. `runtime/tests/ledger/allocated.rs` holds the first two counts.
+
+**The media types and the header fields are done, 2026-12-29.** Each that two
+modules or more name is a constant of `codec::mime` or `codec::header`, named by
+all who use it, tests included, and the same test refuses it written out anywhere
+else. A Stream's media type is an `xcore::Word`: what is made of a Stream carries
+it on without a copy, and a Message read back from its record refers to the
+program's own text where the type is one named here.
+
+**Resolved 2027-01-01: the arrival, looked at one allocation at a time.** What a
+transport observed is read by the identifiers where it lies, headers included,
+and is no longer copied for them. A row Xmip Storage writes borrows from the
+record it is the row of. A sealed record is opened in the bytes it was read into.
+A Xmip Message's four fixed words (who made it, its priority, execution profile
+and durability) are the program's own text. A whole arrival with six headers went from
+273 allocations to 233, and `allocated.rs` now holds it to 240 at most.
+
+What is left is mostly Xmip Storage's: the keys of its index, its channels and the
+room set aside for a batch, each of which is kept or handed on. They stay.
+
 ## 754. An expression is not written as Rust writes it — **Resolved**
 
 Agreed 2026-12-30. An operator had to learn a language that was Xmip's alone,

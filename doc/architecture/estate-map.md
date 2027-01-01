@@ -799,7 +799,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 622795 lines of production
+Where each repository mounts and what it holds: 622851 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -918,7 +918,7 @@ hold no source to count.
 │   │   │   │   ├── postgresql                   222
 │   │   │   │   ├── mariadb                      217
 │   │   │   │   └── mysql                        114
-│   │   │   ├── identity                        7354
+│   │   │   ├── identity                        7371
 │   │   │   │   ├── saml                        1434
 │   │   │   │   ├── scram                       1323
 │   │   │   │   ├── ntlm                        1232
@@ -988,7 +988,7 @@ hold no source to count.
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
 │   │   │   ├── route                           1729
-│   │   │   ├── secret                          1266
+│   │   │   ├── secret                          1283
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
 │   │   │   │   ├── keychain                      96
@@ -1019,7 +1019,7 @@ hold no source to count.
 │   │   │   ├── unit                             698
 │   │   │   ├── context-operation                407
 │   │   │   ├── schedule                         265
-│   │   │   ├── receive                          178
+│   │   │   ├── receive                          169
 │   │   │   ├── logic                            165
 │   │   │   │   ├── matter                      1239
 │   │   │   │   ├── soap                         280
@@ -1114,7 +1114,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
-│   │   ├── core                                5804
+│   │   ├── core                                5811
 │   │   ├── message                             2341
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1138,8 +1138,8 @@ hold no source to count.
 │   │   ├── stream                               771
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87834
-│       ├── persist                            41477
+│       ├── runtime                            87839
+│       ├── persist                            41496
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
