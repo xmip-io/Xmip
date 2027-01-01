@@ -871,7 +871,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Foundation"
     repositoryRole = "common-architecture"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-library-codec"]
+    dependency = ["xmip-core", "xmip-core-context", "xmip-core-library-codec"]
 
     [xmip.core.contract]
     description = "Common Contract implication, evaluation and result functionality."
@@ -973,18 +973,18 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.logic.grpc]
         maturity = "scaffolded"
         description = "gRPC logic technology: a /package.Service/Method path and a length-prefixed message become a named operation with protobuf arguments, and a result or status becomes a frame and grpc-status trailers again, on a stream of an HTTP/2 connection. A xmip-core-logic technology."
-        dependency = ["xmip-core-contract", "xmip-core-library-net", "xmip-core-stream", "xmip-core-library-codec"]
+        dependency = ["xmip-core", "xmip-core-contract", "xmip-core-library-net", "xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.logic.http-api]
         maturity = "scaffolded"
-        dependency = ["xmip-core-contract", "xmip-core-contract-openapi", "xmip-core-stream", "xmip-core-library-codec"]
+        dependency = ["xmip-core", "xmip-core-contract", "xmip-core-contract-openapi", "xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.logic.matter]
         maturity = "scaffolded"
-        dependency = ["xmip-core-stream", "xmip-core-library-codec"]
+        dependency = ["xmip-core", "xmip-core-stream", "xmip-core-library-codec"]
         description = "Matter logic technology: an endpoint, cluster and command path in a TLV invoke request becomes a named operation with TLV arguments, and a result or status becomes an invoke response again. A xmip-core-logic technology."
         specification = "Connectivity Standards Alliance Matter"
         [xmip.core.logic.soap]
         maturity = "scaffolded"
-        dependency = ["xmip-core-contract", "xmip-core-stream", "xmip-core-library-codec"]
+        dependency = ["xmip-core", "xmip-core-contract", "xmip-core-stream", "xmip-core-library-codec"]
 
     [xmip.core.path]
     description = "Common path-expression and addressing functionality: the path languages, the one engine compiling a Path through them, the content a Stream is parsed into once, the rewrite, and the parser cursor the languages share."

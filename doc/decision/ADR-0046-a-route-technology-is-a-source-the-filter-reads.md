@@ -524,7 +524,8 @@ belong where they belong.* So:
 
 - **`stream`** is how it came and from whom: `stream.file.name`,
   `stream.http.header["x-channel"]`, `stream.party.sender`,
-  `stream.transport.identity`, `stream.media_type`, `stream.encoding`. What
+  `stream.transport.identity`, `stream.media_type`, `stream.encoding`,
+  `stream.arrival_time`, `stream.file.modified`. What
   Xmip concluded of the arrival is the Xmip Stream's too. A protocol's own
   word with a hyphen is written with `_`: `stream.smtp.mail_from`.
 - **`message`** is what it says and what it is: what Promotion added,
@@ -535,9 +536,10 @@ belong where they belong.* So:
   `message.section[0].contract`.
 - **`journey`** is where it is going and why: `journey.origin`,
   `journey.subscription`, `journey.previous`, `journey.send_port` and
-  `journey.depth`. A Work Process and a Correlation's key read it. A
-  Xmip Subscription's filter cannot, since the Xmip Journey is opened once the
-  filter has matched, and is refused in words.
+  `journey.depth`, and what the Xmip Subscription that matched adds,
+  `journey.Region` (ADR-0013, amendment 2027-01-01). A Work Process and a
+  Correlation's key read it. A Xmip Subscription's filter cannot, since the
+  Xmip Journey is created once the filter has matched, and is refused in words.
 - **`workprocess`** is a value the Instance keeps, `workprocess.Delivered`.
 
 `port` and `location`, which the amendment before named, are not roots: what

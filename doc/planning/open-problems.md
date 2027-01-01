@@ -9187,45 +9187,6 @@ it uses, as it names its transports; the units linking those alone; a design tha
 names one the node was not built with refused in words, as now; and the size of
 a node held by a test, so that what a change adds is seen in the change.
 
-## 741. A Xmip Stream loses its context properties as it becomes a Xmip Message
-
-**At GA:** required. What Xmip knew of where content came from is gone when a
-Xmip Subscription, a Send Location or an operator asks.
-
-The owner, 2026-12-29: *A stream can come to Xmip in many ways, HTTP, FILE, SQL
-or what not. The circumstances make stream context properties. Like folder name,
-file name. Content-Type, Media-Type*; *Any type of incoming stream becomes a
-Xmip Stream, the context properties of the incoming Stream get propagated to the
-Xmip Stream. The Xmip Stream goes through the motions and becomes a Xmip
-Message, the Xmip Message will have additional context properties, like
-Promotion.* Found that day reading the code against it:
-
-- **Done 2026-12-29:** a Xmip Stream had no context properties. It has those of
-  the incoming stream, the Ledger keeps them with it, and no secret is among
-  them, where an `Authorization` header was kept whole (ADR-0003, amendment
-  2026-12-29). Its media type is said on every arrival that says one.
-- Two things around an incoming stream are not among them: the time it arrived
-  and the time a file was last written (the owner, 2026-12-30: *Everything around
-  the incoming stream becomes Xmip Stream context properties*). Proposed,
-  for the owner to change: `xmip.arrival-time`, which Xmip itself observes, and
-  `file.modified`, beside `file.name`, both in UTC. A Port and a Location are
-  not the stream's: *keep the context where it belongs*.
-- A Xmip Journey has no context properties, so what a Xmip Subscription would
-  add has no place.
-- A batch, several Xmip Messages made one, keeps the context of the first alone
-  (`work_step/acts/combine.rs`).
-- The logic technologies, gRPC, SOAP, HTTP API and Matter, hold the body of a
-  request and of an answer, the HTTP stream's own, as a Xmip Stream, and
-  give it the identity of the Xmip Stream whose content is inside it: one
-  identity, two contents, where a Xmip Stream is immutable. No node uses them
-  yet.
-
-Needed: the context properties kept by the Xmip Message beside its own and
-through its Xmip Journey, with those a Xmip Subscription adds; the logic
-technologies holding bytes for a body and a Xmip Stream for content
-alone; what a batch keeps of each Xmip Stream, for the owner to say; and a test
-that follows the properties from arrival to send.
-
 ## 743. The prerequisites name packages that AlmaLinux 10 does not have
 
 **At GA:** required. An operator who prepares an AlmaLinux 10 computer from the

@@ -799,7 +799,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 622851 lines of production
+Where each repository mounts and what it holds: 623616 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -829,26 +829,26 @@ hold no source to count.
 ├── module/
 │   ├── core/
 │   │   ├── capability/
-│   │   │   ├── transport                      16293
+│   │   │   ├── transport                      16342
 │   │   │   │   ├── kafka                       6932
 │   │   │   │   ├── http                        3800
-│   │   │   │   ├── smb                         3592
+│   │   │   │   ├── smb                         3606
 │   │   │   │   ├── amqp                        3374
 │   │   │   │   ├── ibm-mq                      3369
-│   │   │   │   ├── nfs                         3343
+│   │   │   │   ├── nfs                         3361
 │   │   │   │   ├── bluetooth                   3100
 │   │   │   │   ├── oracle                      2993
 │   │   │   │   ├── azure-event-hubs            2713
 │   │   │   │   ├── opc-ua                      2695
 │   │   │   │   ├── db2                         2687
-│   │   │   │   ├── sftp                        2662
+│   │   │   │   ├── sftp                        2677
 │   │   │   │   ├── lorawan                     2636
 │   │   │   │   ├── peppol                      2432
-│   │   │   │   ├── ftp                         2215
+│   │   │   │   ├── ftp                         2238
 │   │   │   │   ├── serial                      2050
 │   │   │   │   ├── mssql                       1787
 │   │   │   │   ├── wireless-m-bus              1739
-│   │   │   │   ├── file                        1681
+│   │   │   │   ├── file                        1695
 │   │   │   │   ├── nats-jetstream              1598
 │   │   │   │   ├── as4                         1562
 │   │   │   │   ├── snmp                        1557
@@ -860,20 +860,20 @@ hold no source to count.
 │   │   │   │   ├── aws-sns                     1384
 │   │   │   │   ├── s7comm                      1376
 │   │   │   │   ├── imap                        1337
-│   │   │   │   ├── webdav                      1320
+│   │   │   │   ├── webdav                      1334
 │   │   │   │   ├── secs-gem                    1309
 │   │   │   │   ├── canopen                     1258
 │   │   │   │   ├── pop3                        1211
 │   │   │   │   ├── iec-61850                   1209
 │   │   │   │   ├── redis-streams               1191
-│   │   │   │   ├── azure-blob                  1144
+│   │   │   │   ├── azure-blob                  1151
 │   │   │   │   ├── smtp                        1142
 │   │   │   │   ├── as2                         1133
 │   │   │   │   ├── aws-kinesis                 1105
 │   │   │   │   ├── m-bus                       1100
+│   │   │   │   ├── aws-s3                      1099
 │   │   │   │   ├── ethercat                    1096
-│   │   │   │   ├── aws-s3                      1092
-│   │   │   │   ├── google-cloud-storage        1085
+│   │   │   │   ├── google-cloud-storage        1094
 │   │   │   │   ├── aws-sqs                     1037
 │   │   │   │   ├── hart                        1033
 │   │   │   │   ├── j1939                       1030
@@ -966,14 +966,14 @@ hold no source to count.
 │   │   │   │   └── mac                           89
 │   │   │   ├── process                         3954
 │   │   │   │   └── bpmn                        3768
-│   │   │   ├── expression                      3899
+│   │   │   ├── expression                      3913
 │   │   │   ├── provision                       3782
 │   │   │   │   ├── internal-ca                 2514
 │   │   │   │   ├── acme                        1393
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2727
+│   │   │   ├── path                            2729
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
@@ -987,7 +987,7 @@ hold no source to count.
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
-│   │   │   ├── route                           1729
+│   │   │   ├── route                           1931
 │   │   │   ├── secret                          1283
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1019,12 +1019,12 @@ hold no source to count.
 │   │   │   ├── unit                             698
 │   │   │   ├── context-operation                407
 │   │   │   ├── schedule                         265
+│   │   │   ├── logic                            180
+│   │   │   │   ├── matter                      1256
+│   │   │   │   ├── http-api                     286
+│   │   │   │   ├── soap                         285
+│   │   │   │   └── grpc                         184
 │   │   │   ├── receive                          169
-│   │   │   ├── logic                            165
-│   │   │   │   ├── matter                      1239
-│   │   │   │   ├── soap                         280
-│   │   │   │   ├── http-api                     278
-│   │   │   │   └── grpc                         175
 │   │   │   ├── send                             108
 │   │   │   ├── retain                            40
 │   │   │   │       declared, not built 5
@@ -1047,11 +1047,11 @@ hold no source to count.
 │   │       ├── operate                        66480  C# 40812 · Rust 25668
 │   │       ├── gui                            22019
 │   │       │   └── vscode                      9634
-│   │       ├── cli                            17116
+│   │       ├── cli                            17117
 │   │       ├── observe                        12484
 │   │       │   ├── otlp                         643
 │   │       │   └── prometheus                   334
-│   │       ├── powershell                      5623  C# 5226 · PowerShell 397
+│   │       ├── powershell                      5624  C# 5227 · PowerShell 397
 │   │       ├── audit                           4416
 │   │       │   ├── file                        1112
 │   │       │   ├── windows-event-log            188
@@ -1115,7 +1115,7 @@ hold no source to count.
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
 │   │   ├── core                                5811
-│   │   ├── message                             2341
+│   │   ├── message                             2283
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
 │   │   │   ├── xml                              178
@@ -1132,19 +1132,19 @@ hold no source to count.
 │   │   │   ├── edi-tradacoms                     56
 │   │   │   └── binary                            38
 │   │   ├── node                                2044
-│   │   ├── context                             1498
+│   │   ├── context                             1609
 │   │   ├── event                               1402
-│   │   ├── journey                             1060
-│   │   ├── stream                               771
+│   │   ├── journey                             1105
+│   │   ├── stream                               779
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87839
+│       ├── runtime                            88000
 │       ├── persist                            41496
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          13053
+│       ├── configure                          13107
 │       └── cluster                             5926
 └── test/
     └── core/

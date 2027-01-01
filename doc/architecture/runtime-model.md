@@ -42,7 +42,7 @@ incoming stream    HTTP, FILE, SQL or any other, with its context properties
 Xmip Stream        the same context properties, propagated
   goes through the receive order (section 5) and becomes
 Xmip Message       the same context properties, and additional ones, as Promotion's
-  is matched by a Xmip Subscription and goes on a
+  a Xmip Subscription matches it, which is routing, and creates a
 Xmip Journey       the context properties the Xmip Subscription adds
 ```
 
@@ -52,9 +52,9 @@ Xmip Stream goes through the motions and becomes a Xmip Message, the Xmip
 Message will have additional context properties, like Promotion*; *and then the
 Xmip Subscriptions that will add context properties to the Xmip Message's
 Journey.* And: *The
-Message is on a journey and keeps its context properties.* Today a Message is given the headers, the file
-name, the content type of its payload and the encoding, and the rest of what a
-transport knows is lost: [open problem 741](../planning/open-problems.md).
+Message is on a journey and keeps its context properties.* So it is, from
+arrival to send: a Xmip Stream made of another keeps its context properties,
+and each Xmip Stream of a Batch has its own.
 
 **Xmip Message** — a processing unit over immutable content, with a message id,
 its context, and one or more Sections. An XML, JSON, CSV, EDI, HL7 or FHIR instance, or text or
@@ -66,7 +66,8 @@ and a reference to the Xmip Stream. Sections refer to the same one when content
 is unchanged.
 
 **Xmip Journey** — metadata on a Message: the history, audit events and lineage
-of its travel to one Subscription. A Subscription matches a Message by its
+of its travel to one Subscription. It is created when a Xmip Subscription matches
+a Xmip Message, which is called routing (the owner, 2027-01-01). A Subscription matches a Message by its
 context values — its Receive Location, its Receive Port, its promoted
 properties and its other Message values; the Stream, wrapped in its Message,
 is what travels (ADR-0013, amendment 2026-10-29). The owner, 2026-10-30:

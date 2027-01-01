@@ -14,7 +14,7 @@ using namespace System.Text.RegularExpressions
     cell that changes behind a shared reference. This refuses each, for the
     three and for what they are made of and tell their history by.
 
-    What is gathered before one is made, BaseStream, XmipJourneyOpening and
+    What is gathered before one is made, BaseStream, XmipJourneyCreation and
     XmipJourneyStep, is no evidence yet and is not held to it. A Context is
     given its values while it is made: with_value takes the Context itself and
     gives it back, and the one a XmipStream or a XmipMessage has is only ever

@@ -992,7 +992,48 @@ The owner, on what a node does with what arrives:
    stream if possible.* Its bytes are taken over, not copied, wherever the
    transport can hand them over. Not built yet: open problem 745.
 2. *Everything around the incoming stream becomes Xmip Stream context
-   properties.* None is dropped, whatever the transport (open problem 741).
+   properties.* None is dropped, whatever the transport (closed problem 741).
 3. A stream becoming a Xmip Stream *does not know of the concept Port. Keep
    the context where it belongs.* A Port and a Location are never among a
    Xmip Stream's context properties: they are what received it.
+
+## Amendment, 2027-01-01: routing creates a Xmip Journey, with context properties of its own
+
+The owner: *a journey is created if a subscription matches a message, it is
+called routing*. Nothing opens a Xmip Journey and no Xmip Subscription makes
+one: where the clauses above say one is opened, it is created, by routing. The code
+says so too: `XmipJourney::create`, of a `XmipJourneyCreation`.
+
+1. **A Xmip Journey is created with the context properties the Xmip Subscription
+   that matched adds**, its setting `journey`:
+
+   ```toml
+   [[xmip_applications.subscriptions]]
+   id = "billing"
+   destination = { send-port = "Billing" }
+   filter = 'message.MessageType == "Order"'
+   journey = { Region = "EU", Rank = 1 }
+   ```
+
+   Each is a text, a number or a truth under one word. What a Xmip Journey knows
+   of itself — `origin`, `subscription`, `previous`, `send_port`, `depth` — is no
+   name for one, and is refused in words.
+2. **The next Xmip Journey keeps them.** One created when a Work Process
+   publishes has those of the Xmip Journey it names as its predecessor, and those
+   of the Xmip Subscription that matched over them. The one before is not touched.
+3. **A Work Process and a Correlation's key read each by its name**,
+   `journey.Region`. A Correlation's key that reads one no Xmip Subscription of
+   the cluster adds is refused as the cluster's file is read.
+4. **A Xmip Stream made of another keeps its context properties**: a
+   Transformation's, a Preparation Step's, one rewritten by a Demotion, and each
+   part of a Debatch. In a Batch the Xmip Message has the context properties of
+   the first Xmip Message in it, and the Xmip Stream of each Section its own.
+5. **When it arrived and when a file was last written are among them**:
+   `xmip.arrival-time`, which Xmip observes, and `file.modified`, both in UTC as
+   RFC 3339 writes it, to nine decimals, so that their order as text is their
+   order in time.
+
+Provenance: the owner's words as quoted, here and in the amendments of
+2026-12-29 and 2026-12-30; the setting's name, the two properties' names and
+clauses 3 and 4 are the assistant's, decided on the owner's standing answer of
+2026-12-31, *if any question arises the answer is Yes*.

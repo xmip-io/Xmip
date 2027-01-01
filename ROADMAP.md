@@ -39,7 +39,7 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next** (the owner, 2026-12-31): 741, 745, 747, 748, 749, 737, 740 and 735, in that order.
+- **Next** (the owner, 2026-12-31): 745, 747, 748, 749, 737, 740 and 735, in that order.
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -169,7 +169,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **735.** A Schematron finding its author marked as a warning refuses the Message
 - **737.** A Message is parsed anew by each step that reads it
 - **740.** A node that validates carries every format there is
-- **741.** A Xmip Stream loses its context properties as it becomes a Xmip Message
 - **743.** The prerequisites name packages that AlmaLinux 10 does not have
 - **745.** The bytes that came in are let go, and read back from the Ledger
 - **746.** The same code stands in more than one place
