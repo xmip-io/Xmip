@@ -15,7 +15,8 @@ function Write-XmipDeployInventory {
             - linux and windows: how each machine is reached. AlmaLinux over
               SSH with the environment's own key and its known_hosts,
               checked strictly; Windows over WinRM as its Administrator,
-              PowerShell 7 its interpreter.
+              PowerShell 7 its interpreter, and on Proxmox VE over SSH as
+              AlmaLinux is.
             - xmip_nodes: each machine that runs a node, its node, its
               certificate's folder, its package and its proxy settings, in
               the order the file lists them, with what every node is given.
@@ -142,14 +143,13 @@ function Write-XmipDeployInventory {
         }
     }
     if ($Read.Hypervisor -eq 'proxmox') {
-        # Cloud-init generates unique keys. Trust only site-pinned hosts or their CA.
-        $children.linux.vars.ansible_ssh_common_args = '-o StrictHostKeyChecking=yes'
+        $children.xmip_hypervisor_host.vars.xmip_snippets = $Read.Snippets
         $children.windows.vars = [ordered] @{
             ansible_connection           = 'ssh'
             ansible_shell_type           = 'powershell'
             ansible_user                 = 'Administrator'
             ansible_ssh_private_key_file = $State.Key
-            ansible_ssh_common_args      = '-o StrictHostKeyChecking=yes'
+            ansible_ssh_common_args      = $children.linux.vars.ansible_ssh_common_args
         }
         if ($Read.Domain) {
             $children.xmip_hypervisor_host.vars.xmip_controller = $Read.Domain.controller.name

@@ -29,6 +29,9 @@ xmip_pwsh: pwsh
 xmip_definition: >-
   {{ [xmip_pwsh, '-NoLogo', '-NoProfile', '-NonInteractive', '-File',
   xmip_machine_definition, '-Hypervisor', xmip_hypervisor, '-Kind'] }}
+# The storage of a Proxmox host that holds snippets, where a Linux machine's
+# host key lies until the machine has taken it.
+xmip_snippets: local
 # The environment's private state on the controller, where a Hyper-V
 # machine's answer medium is written before it is copied to the host: it
 # holds a key or a password. A libvirt machine's is written in a folder of

@@ -35,7 +35,9 @@ function Initialize-XmipDeployState {
             kickstart and is reached with, readable by this account alone
             and with no passphrase, so a deployment runs unattended; each
             such machine's SSH host key, made here before it is installed
-            and given to it by its kickstart; and known_hosts holding
+            and given to it by its kickstart, and on Proxmox VE every
+            machine's, which are all reached over SSH there and given it as
+            they first start; and known_hosts holding
             exactly those keys, so every login checks the machine it reaches
             and none trusts on first use; and, where a machine is Windows,
             its Administrator secret, made once (New-XmipDeploySecret).
@@ -110,7 +112,8 @@ function Initialize-XmipDeployState {
     [hashtable] $hostKey = @{}
     [string[]] $known = @(
         foreach ($machine in $Read.Machines) {
-            if ($machine['image'].family -ne 'Linux') {
+            if ($machine['image'].family -ne 'Linux' -and
+                $Read['Hypervisor'] -ne 'proxmox') {
                 continue
             }
             [string] $machineName = $machine['name']

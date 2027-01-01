@@ -60,7 +60,8 @@ again. What a network, a pool, a domain, a kickstart or an answer
 medium is, is never written here: it is asked of `deploy/dsc/machine`,
 the code Microsoft DSC's machine resources use, through `machine.ps1` on the
 controller. Each AlmaLinux machine's kickstart gives it the host key made
-for it on the controller, which the inventory's `known_hosts` holds, so
+for it on the controller, which the inventory's `known_hosts` holds, and on
+Proxmox VE every machine is given its own (`proxmox.md`), so
 every login is checked strictly.
 
 The role `xmip_node` gives each node machine, in order: its account (the

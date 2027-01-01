@@ -174,8 +174,8 @@ function Get-XmipDeployMachine {
             Each machine as a machine template is given it, in either
             technology: what the cluster file says of it, with the
             technology making it, which its host's record of it names, the
-            environment's public SSH key its account is given and, for an
-            AlmaLinux machine, the host key its kickstart gives it.
+            environment's public SSH key its account is given and, for a
+            machine reached over SSH, its host key.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]

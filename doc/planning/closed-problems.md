@@ -9,6 +9,29 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 748. A machine made on Proxmox has a host key the deployment does not know — **Resolved**
+
+Whoever logs in to a node as the guide says is told that
+its host key has changed, as if somebody stood between.
+
+Found 2026-12-30 on the virtual machines of the Common Recommended
+Environment. `Deploy-XmipEnvironment` makes each AlmaLinux machine's SSH host
+key before the machine, and its state's `known_hosts` holds exactly those. A
+machine installed by a kickstart is given its key; one made on Proxmox from a
+template makes a key of its own, so every login checked against that
+`known_hosts` is refused. The deployment went through because each machine's
+key had been read by hand and held against its network card.
+
+**Resolved 2027-01-01.** Every machine on Proxmox is given the key its
+deployment made, Linux by cloud-init at its first start and Windows through its
+guest agent (ADR-0015, amendment 2027-01-01). Proved on Proxmox VE with one
+AlmaLinux 10 machine and one Windows Server Core machine made by
+`Deploy-XmipEnvironment`: each answers with the key in the state's
+`known_hosts`, and the login of `deploy/dsc/README.md` works on each with strict
+checking. Nothing of the keys was left on the Proxmox host or on the Linux
+machine's cloud-init drive. A machine made before this has its own key still, and
+is refused until it is made again.
+
 ## 747. The Firewall & Proxy Report leaves out what the machines themselves need — **Resolved**
 
 Whoever opens a network's firewall reads the Report.

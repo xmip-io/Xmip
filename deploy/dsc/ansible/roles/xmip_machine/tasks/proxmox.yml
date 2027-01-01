@@ -14,7 +14,33 @@
     machines: "{{ xmip_machines }}"
     domain: "{{ xmip_domain }}"
     public_key: "{{ lookup('ansible.builtin.file', xmip_machines[0].sshPublicKeyPath) }}"
+    host_keys: "{{ xmip_host_keys }}"
+    snippets: "{{ xmip_snippets }}"
+  # Each machine's SSH host key, made on the controller before the machine,
+  # which the state's known_hosts holds.
+  vars: &keys
+    xmip_host_keys: >-
+      {{ dict(xmip_machines | map(attribute='name') | zip(
+      query('ansible.builtin.file', *(xmip_machines | map(attribute='hostKeyPath'))))) }}
   register: xmip_provision
+
+# Asked again until its guest agent answers: Windows starts for the first time.
+- name: Give each Windows guest its host key
+  xmip_proxmox:
+    state: given
+    cluster: "{{ xmip_cluster_name }}"
+    machines: ["{{ item }}"]
+    public_key: ""
+    host_keys: "{{ xmip_host_keys }}"
+  vars: *keys
+  loop: "{{ xmip_machines | selectattr('image.family', 'equalto', 'Windows') }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: xmip_given
+  until: xmip_given is succeeded
+  retries: 90
+  delay: 10
+  when: not ansible_check_mode
 
 - name: Wait for authenticated connections before configuring guests
   ansible.builtin.wait_for_connection:
@@ -22,6 +48,16 @@
   loop: "{{ xmip_machines }}"
   loop_control:
     label: "{{ item.name }}"
+  when: not ansible_check_mode
+
+# Each has answered with its key, so what carried it there goes.
+- name: Remove the host keys from the Proxmox host
+  xmip_proxmox:
+    state: settled
+    cluster: "{{ xmip_cluster_name }}"
+    machines: "{{ xmip_machines }}"
+    public_key: ""
+    snippets: "{{ xmip_snippets }}"
   when: not ansible_check_mode
 
 - name: Configure the domain before setting the gateway and DNS records

@@ -9257,22 +9257,6 @@ copy with other names nor a rule written another way, and it failed nothing.
 Done when each has one home, the scan is part of
 `test/Duplication.Test.ps1`, and a copy in what ships fails it.
 
-## 748. A machine made on Proxmox has a host key the deployment does not know
-
-**At GA:** required. Whoever logs in to a node as the guide says is told that
-its host key has changed, as if somebody stood between.
-
-Found 2026-12-30 on the virtual machines of the Common Recommended
-Environment. `Deploy-XmipEnvironment` makes each AlmaLinux machine's SSH host
-key before the machine, and its state's `known_hosts` holds exactly those. A
-machine installed by a kickstart is given its key; one made on Proxmox from a
-template makes a key of its own, so every login checked against that
-`known_hosts` is refused. The deployment went through because each machine's
-key had been read by hand and held against its network card.
-
-Done when a machine made on Proxmox answers with the key the deployment made,
-and `deploy/dsc/README.md`'s login works on it.
-
 ## 749. The Linux node program is 516 MB, and 470 of them are for a debugger
 
 **At GA:** required. Whoever compares Xmip with what they run today sees the

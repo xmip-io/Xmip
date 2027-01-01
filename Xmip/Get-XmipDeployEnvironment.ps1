@@ -188,6 +188,7 @@ function Get-XmipDeployEnvironment {
     }
     if ($Hypervisor -eq 'proxmox') {
         $read.Host = $Facts.Proxmox.host
+        $read.Snippets = $Facts.Proxmox.snippets
     }
     Add-XmipDeployDomain -Environment $environment -Read $read
     Add-XmipDeployGateway -Environment $environment -Read $read -Uplink $Facts.Uplink

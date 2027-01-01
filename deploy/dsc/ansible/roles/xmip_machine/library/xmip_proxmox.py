@@ -1,8 +1,17 @@
 #!/usr/bin/python
-"""Provision local Proxmox VE guests from explicitly selected cloud-init templates."""
+"""Provision local Proxmox VE guests from explicitly selected cloud-init templates.
 
+Each guest answers with the SSH host key the deployment made for it. Linux
+takes it at its first boot, from cloud-init vendor data in a snippet on the
+Proxmox host, which is removed with the copy on the guest's cloud-init drive
+once the guest has answered. Windows, whose Cloudbase-Init takes none, is given
+it through its QEMU guest agent, on standard input.
+"""
+
+import base64
 import hashlib
 import json
+import os
 import re
 import socket
 import tempfile
@@ -18,6 +27,29 @@ def identity(cluster, machine, key):
         fields.extend([windows(machine), machine.get("dynamicMemory")])
     encoded = json.dumps(fields, sort_keys=True).encode()
     return "Xmip " + hashlib.sha256(encoded).hexdigest()
+
+
+# The host key given on standard input made sshd's own, where it is not.
+WINDOWS_KEY = """
+$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+$key = [Console]::In.ReadToEnd().Trim() -replace "`r", ''
+$path = Join-Path $env:ProgramData 'ssh/ssh_host_ed25519_key'
+if ((Test-Path $path) -and ((Get-Content -Raw $path).Trim() -replace "`r", '') -ceq $key) {
+    exit 0
+}
+$null = New-Item -ItemType Directory -Force (Split-Path $path)
+Stop-Service sshd
+if (Test-Path $path) { Remove-Item -Force $path }
+$null = New-Item -ItemType File $path
+$null = icacls $path /inheritance:r /grant '*S-1-5-18:F' '*S-1-5-32-544:F'
+if ($LASTEXITCODE) { throw "icacls $LASTEXITCODE" }
+[IO.File]::WriteAllText($path, "$key`n")
+$public = & (Get-Command ssh-keygen).Source -y -f $path
+if ($LASTEXITCODE) { throw "ssh-keygen $LASTEXITCODE" }
+[IO.File]::WriteAllText("$path.pub", "$public`n")
+Start-Service sshd
+"""
 
 
 def windows(machine):
@@ -117,7 +149,67 @@ def plan(cluster, machines, key, read, node):
     return actions
 
 
-def apply(actions, key, run, domain=""):
+def snippet(storage, machine):
+    """The volume holding a Linux guest's host key until it has taken it."""
+    return f"{storage}:snippets/xmip-{machine['proxmox']['vmid']}-host-key.yaml"
+
+
+def check_snippets(storage, machines, read, node):
+    """Say before any clone that a Linux guest's host key has nowhere to lie."""
+    if all(windows(machine) for machine in machines):
+        return
+    held = read(f"/nodes/{node}/storage", "--content", "snippets")
+    if not any(s["storage"] == storage and s.get("active") == 1 for s in held):
+        raise ValueError(f"The storage {storage} holds no snippets: add snippets to its content, "
+                         "or name one that does as proxmox.snippets")
+
+
+def keep(path, host_key):
+    """Write the host key as cloud-init vendor data, readable by root alone."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    data = {"ssh_keys": {"ed25519_private": host_key.strip() + "\n"}}
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
+        file.write("#cloud-config\n" + json.dumps(data) + "\n")
+
+
+def give(machine, host_key, run):
+    """Give a Windows guest its host key through its guest agent."""
+    script = base64.b64encode(WINDOWS_KEY.encode("utf-16-le")).decode()
+    answer = json.loads(run("qm", "guest", "exec", str(machine["proxmox"]["vmid"]),
+                            "--pass-stdin", "1", "--timeout", "60", "--", "pwsh", "-NoProfile",
+                            "-NonInteractive", "-EncodedCommand", script,
+                            data=host_key.strip() + "\n"))
+    if answer.get("exitcode") != 0:
+        said = answer.get("err-data", "no answer in time").strip()
+        raise ValueError(f"{machine['name']}: its host key was not taken: {said}")
+
+
+def settle(machines, storage, read, run, node, change=True):
+    """Remove each Linux guest's host key from the host and its cloud-init drive.
+
+    Vendor data is no part of Proxmox's instance ID, so the guest does not
+    configure itself anew for its going.
+    """
+    settled = []
+    for machine in machines:
+        volume = snippet(storage, machine)
+        vmid = str(machine["proxmox"]["vmid"])
+        if windows(machine):
+            continue
+        config = read(f"/nodes/{node}/qemu/{vmid}/config")
+        if config.get("cicustom") != "vendor=" + volume:
+            continue
+        settled.append(machine["name"])
+        if change:
+            run("qm", "set", vmid, "--delete", "cicustom")
+            run("qm", "cloudinit", "update", vmid)
+            Path(run("pvesm", "path", volume).strip()).unlink(missing_ok=True)
+    return settled
+
+
+def apply(actions, key, run, domain="", host_keys=None, storage="local"):
     with tempfile.TemporaryDirectory() as folder:
         public = Path(folder) / "authorized.pub"
         public.write_text(key.strip() + "\n", encoding="utf-8")
@@ -134,8 +226,13 @@ def apply(actions, key, run, domain=""):
             if size < int(machine["diskGB"]) * 1024:
                 run("qm", "resize", vmid, "scsi0", str(machine["diskGB"]) + "G")
             maximum, minimum = memory(machine)
-            guest = ["--citype", "configdrive2", "--ciuser", "Administrator"] if (
-                windows(machine)) else ["--ciuser", machine["linuxAccount"]]
+            if windows(machine):
+                guest = ["--citype", "configdrive2", "--ciuser", "Administrator"]
+            else:
+                volume = snippet(storage, machine)
+                keep(Path(run("pvesm", "path", volume).strip()), host_keys[machine["name"]])
+                guest = ["--citype", "nocloud", "--ciuser", machine["linuxAccount"],
+                         "--cicustom", "vendor=" + volume]
             if network.get("uplink"):
                 guest.extend(["--net1", "virtio,bridge=" + network["uplink"],
                               "--ipconfig1", "ip=dhcp"])
@@ -156,21 +253,37 @@ def main():
         "machines": {"type": "list", "elements": "dict", "required": True},
         "public_key": {"type": "str", "required": True},
         "domain": {"type": "str", "default": ""},
+        # present makes the guests, given gives Windows its host key, and
+        # settled removes what gave Linux its own.
+        "state": {"type": "str", "default": "present",
+                  "choices": ["present", "given", "settled"]},
+        "host_keys": {"type": "dict", "default": {}, "no_log": True},
+        "snippets": {"type": "str", "default": "local"},
     }, supports_check_mode=True)
 
-    def run(*args):
-        return module.run_command(list(args), check_rc=True,
+    def run(*args, data=None):
+        return module.run_command(list(args), check_rc=True, data=data,
                                   expand_user_and_vars=False)[1]
 
     def read(path, *args):
         return json.loads(run("pvesh", "get", path, *args, "--output-format", "json"))
 
     try:
-        key = module.params["public_key"]
-        actions = plan(module.params["cluster"], module.params["machines"], key,
-                       read, socket.gethostname().split(".")[0])
+        key, host_keys = module.params["public_key"], module.params["host_keys"]
+        machines, storage = module.params["machines"], module.params["snippets"]
+        node = socket.gethostname().split(".")[0]
+        if module.params["state"] == "given":
+            for machine in machines:
+                if windows(machine) and not module.check_mode:
+                    give(machine, host_keys[machine["name"]], run)
+            module.exit_json(changed=False)
+        if module.params["state"] == "settled":
+            settled = settle(machines, storage, read, run, node, not module.check_mode)
+            module.exit_json(changed=bool(settled), guests=settled)
+        actions = plan(module.params["cluster"], machines, key, read, node)
+        check_snippets(storage, [action[0] for action in actions], read, node)
         if actions and not module.check_mode:
-            apply(actions, key, run, module.params["domain"])
+            apply(actions, key, run, module.params["domain"], host_keys, storage)
         module.exit_json(changed=bool(actions), guests=[a[0]["name"] for a in actions])
     except (ValueError, KeyError, OSError, TypeError) as error:
         module.fail_json(msg=str(error))

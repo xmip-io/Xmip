@@ -39,7 +39,7 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next** (the owner, 2026-12-31): 748, 749, 737, 740 and 735, in that order.
+- **Next** (the owner, 2026-12-31): 749, 737, 740 and 735, in that order.
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -171,7 +171,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **740.** A node that validates carries every format there is
 - **743.** The prerequisites name packages that AlmaLinux 10 does not have
 - **746.** The same code stands in more than one place
-- **748.** A machine made on Proxmox has a host key the deployment does not know
 - **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
 
 ### D. What a buyer checks

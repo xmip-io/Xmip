@@ -28,6 +28,7 @@ host = "pve-site"
 network = "192.0.2.0/24"
 bridge = "vmbr1"
 uplink = "vmbr0"
+snippets = "local"
 
 [proxmox.templates]
 AlmaLinux10 = 9000
@@ -45,6 +46,10 @@ subsequent addresses in cluster order. A configured Windows gateway alone
 gets the second adapter, on a distinct uplink with DHCP. Its internal
 address is the default route for online machines. Other guests stay on
 the internal bridge. A configured domain controller supplies DNS.
+`snippets` names a storage of the host whose content includes snippets, and
+is `local` where it is left out. Proxmox does not enable snippets there by
+itself: add them under Datacenter, Storage, or with `pvesm set`, which takes
+the whole list. A host without them is refused before any clone.
 Omit the uplink for a cluster without a gateway. Keep the internal network
 isolated at the site, including during first boot.
 
@@ -60,13 +65,12 @@ isolated at the site, including during first boot.
 - Use generalized Windows Server Core templates with Windows OS type,
   VirtIO networking and balloon drivers, Cloudbase-Init with ConfigDrive2,
   and Windows OpenSSH with PowerShell as its default shell. The template
-  must apply the supplied SSH key to Administrator, set the requested
-  hostname and IP configuration, and generate unique host keys.
-- Trust the Proxmox SSH alias and each guest through pinned keys or the
-  site's SSH CA. Without a CA, take a Windows guest's key through its QEMU
-  guest agent, and a Linux guest's from the internal bridge only where the
-  answering adapter is the one Proxmox gave the guest. Limit the host login
-  to the required pvesh and qm access.
+  must apply the supplied SSH key to Administrator and set the requested
+  hostname and IP configuration. It needs the QEMU guest agent, started with
+  Windows and enabled on the template, and PowerShell on the machine's path.
+- Trust the Proxmox SSH alias through a pinned key or the site's SSH CA.
+  Limit the host login to the required pvesh, qm and pvesm access and the
+  storage's snippets.
   Protect all guest management keys. Never clone a host's private SSH keys.
 - For a domain, supply `xmip_recovery_password` and, for member joins,
   `xmip_join_user` and `xmip_join_password` through encrypted Ansible
@@ -80,6 +84,22 @@ checks the startup value against the minimum and maximum. Proxmox receives
 the maximum as memory and the minimum as its balloon target. The Hyper-V
 startup allocation has no independent equivalent in this mapping. Size
 the host for boot demand.
+
+## Host keys
+
+The deployment makes each guest's SSH host key before the guest and keeps it in
+its state, whose `known_hosts` holds exactly those. Every login is checked
+against it, and none trusts on first use.
+
+- **Linux** is given its key at its first boot, by cloud-init. It lies in a
+  snippet on the Proxmox host, readable by root alone, and on the guest's
+  cloud-init drive. Once the guest has answered with it, both are removed.
+- **Windows** is given its key through its QEMU guest agent, on standard input,
+  as soon as the agent answers. It is never on a command line or on the host's
+  storage.
+
+A guest made before 2027-01-02 has a key of its own and is refused: remove it
+and make it again.
 
 ## Execution and verification
 

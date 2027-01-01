@@ -420,8 +420,9 @@ not:
   at the keyboard; with sudo without a password on every AlmaLinux machine,
   whoever reads it is root on every node, so how the key is held waits on
   the owner (ADR-0015, amendment 2026-11-11).
-- A host key for each AlmaLinux machine, which its kickstart gives it, and
-  `known_hosts` holding exactly those, so every login is checked strictly
+- A host key for each AlmaLinux machine, which its kickstart gives it, on
+  Proxmox VE for every machine, given it as it first starts
+  (`ansible/proxmox.md`), and `known_hosts` holding exactly those, so every login is checked strictly
   and none trusts on first use.
 - The authority, `operator.xmip`, the certificates and the Windows
   machines' secret, above.
@@ -446,7 +447,8 @@ not:
 
 The keys are kept as long as the folder is: a person reaches a machine with
 `ssh -i <state>/ssh/id_ed25519 -o UserKnownHostsFile=<state>/known_hosts
-xmip-admin@<address>`, the address `deployed.toml` gives it.
+xmip-admin@<address>`, the address `deployed.toml` gives it, and a Windows
+machine on Proxmox VE the same way as `Administrator`.
 
 **msdsc** applies each document on its own, with the parameters it
 declares: the network and the pool; each machine, one installation at a

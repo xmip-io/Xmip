@@ -54,6 +54,16 @@ Describe 'Proxmox template selection' {
             Should-Throw -ExceptionMessage '*templates.unlisted*'
     }
 
+    It 'names the storage a host key lies in, local where the site names none' {
+        (Read-TestPlan -Site $script:site -Machines $script:machines).snippets |
+            Should-Be 'local'
+        $script:site.snippets = 'keys'
+        (Read-TestPlan -Site $script:site -Machines $script:machines).snippets | Should-Be 'keys'
+        $script:site.snippets = 'keys:iso/x'
+        { Read-TestPlan -Site $script:site -Machines $script:machines } |
+            Should-Throw -ExceptionMessage '*proxmox.snippets*'
+    }
+
     It 'refuses a guest family the provider cannot configure' {
         $script:machines[0].family = 'Other'
         { Read-TestPlan -Site $script:site -Machines $script:machines } |
@@ -80,6 +90,11 @@ Describe 'Proxmox template selection' {
         $groups = (Read-XmipTestYaml -Path $path).all.children
         $groups.windows.vars.ansible_connection | Should-Be 'ssh'
         $groups.windows.vars.ansible_shell_type | Should-Be 'powershell'
+        foreach ($family in 'linux', 'windows') {
+            $groups[$family].vars.ansible_ssh_common_args |
+                Should-Be '-o UserKnownHostsFile=known_hosts -o StrictHostKeyChecking=yes'
+        }
+        $groups.xmip_hypervisor_host.vars.xmip_snippets | Should-Be 'local'
         $groups.xmip_far_ends.hosts.Count | Should-Be $reference.FarEnds.Count
         foreach ($endpoint in $groups.xmip_far_ends.hosts.Values) {
             $endpoint.xmip_dsc.document | Should-Be 'far-end-program.dsc.yaml'

@@ -2434,3 +2434,31 @@ site owns templates, network boundaries and trust. CRE uses Standard Core
 and minimal AlmaLinux even on developer and operator machines. Operators
 use remote tools. A change to an image selection applies to new machines
 and never authorizes replacing an existing guest.
+
+## Amendment, 2027-01-01: a machine made on Proxmox VE has the host key the deployment made
+
+A machine installed by a kickstart is given the SSH host key its deployment made
+for it. One cloned on Proxmox VE made its own, so the login the guide gives was
+refused (problem 748). Now every machine of an environment on Proxmox VE has a
+key made before it, in the state's `known_hosts`, and is given it as it first
+starts:
+
+- **Linux, by cloud-init's vendor data.** Proxmox's own user data stays as it is,
+  and vendor data is merged beneath it. Proxmox takes vendor data from a snippet
+  on a storage of the host, `proxmox.snippets` in the site's file, `local` where
+  it is left out, and a host without snippets there is refused before a clone.
+  The QEMU guest agent is no way in: AlmaLinux lets it run no command.
+- **Windows, through its QEMU guest agent**, on standard input, since
+  Cloudbase-Init takes no host key.
+- **What carried the key goes.** Once the guest has answered with it, the snippet
+  and the copy on its cloud-init drive are removed. Proxmox's instance ID is made
+  of the user and network data alone, so the guest does not configure itself
+  again for that, and keeps its key.
+- **Every login is checked against the state's `known_hosts`**, Ansible's own
+  too, where it was checked against the account's.
+- **One made before this is refused**, and is made again.
+
+Provenance: that the guide's login works is the problem's, found 2026-12-30; the
+owner's word to fix it 2027-01-01; the ways in, and removing what carried the
+key, are the assistant's. Read in Proxmox's `Cloudinit.pm` and cloud-init's
+`cc_ssh.py`, 2027-01-01.

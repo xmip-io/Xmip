@@ -30,6 +30,12 @@ function Read-XmipProxmoxPlan {
     if ($bridge -and $bridge -notmatch '^[a-zA-Z][a-zA-Z0-9_.-]{0,14}$') {
         throw [System.IO.InvalidDataException]::new('REFUSED: invalid proxmox.bridge.')
     }
+    # The storage a Linux guest's host key lies in until the guest has taken it.
+    [string] $snippets = Get-TomlValue -Node $site -Name 'snippets' -Default 'local'
+    if ($snippets -notmatch '^[a-zA-Z][a-zA-Z0-9_.-]*$') {
+        throw [System.IO.InvalidDataException]::new(
+            'REFUSED: proxmox.snippets must name a storage of the Proxmox host.')
+    }
     $templates = Get-TomlValue -Node $site -Name 'templates' -Default $null
     $ids = Get-TomlValue -Node $site -Name 'vmids' -Default $null
     [hashtable] $guests = @{}
@@ -54,5 +60,5 @@ function Read-XmipProxmoxPlan {
         $guests[$name] = @{ template = $template; vmid = $id }
         if ($bridge) { $guests[$name].bridge = $bridge }
     }
-    return @{ host = $server; guests = $guests; bridge = $bridge }
+    return @{ host = $server; guests = $guests; bridge = $bridge; snippets = $snippets }
 }
