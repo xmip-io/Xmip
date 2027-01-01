@@ -160,7 +160,7 @@ fn an_audited_stream_is_kept_beside_its_record_over_the_real_engines() {
         let chunk = XmipStreamChunk {
             stream,
             index,
-            bytes: bytes.to_vec(),
+            bytes: bytes.to_vec().into(),
         };
         if index + 1 < 3 {
             node.write_chunk(&chunk).expect("written");

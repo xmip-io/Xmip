@@ -9,6 +9,99 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 745. The bytes that came in are let go, and read back from the Ledger — **Resolved**
+
+Each stream costs a read that nothing needs, on every node
+that receives.
+
+The owner, 2026-12-30: *A stream comes to Xmip, it becomes a Xmip Stream. Reuse
+the incoming stream if possible.* Found that day reading the code: the runtime
+reads an incoming stream once and writes it into the Ledger a chunk at a time,
+which is right, and then lets the bytes go (`ledger.rs`, `write_digested`). The
+first step that needs the content reads it back from Xmip Storage
+(`Chunks`), and the bytes read back are copied once more to be shared
+(`Kept::read_whole` of the module stream). A batch being split is copied too,
+where its whole content is at hand (`arrival/debatch.rs`).
+
+**Resolved 2027-01-01.** A Xmip Stream of one chunk keeps the bytes that came
+in, the same ones Xmip Storage was given and no copy of them, and every gate and
+every send of the node reads those. One that is longer, or above its Location's
+ceiling, is read back a chunk at a time as before, and so is every one where the
+node has started again. A `Vec` is taken over where it is shared
+(`xcore::SharedBytes`), so a stream read whole, a part of a Batch and what a
+Transformation made are not copied for it either.
+
+An arrival read whole by one gate, the median of 2,000 on pluto, three runs each,
+Xmip Storage in memory reached over loopback as a node reaches it:
+
+| Content | Before | After | Memory held for each, before | After |
+| --- | --- | --- | --- | --- |
+| 300 bytes | 108 µs | 91 µs | 3.3 KB | 3.5 KB |
+| 2 KB | 112 µs | 90 µs | 3.4 KB | 5.3 KB |
+| 16 KB | 151 µs | 116 µs | 4.1 KB | 20 KB |
+| 64,240 bytes, one chunk | 312 µs | 220 µs | 2.6 KB | 67 KB |
+| four chunks | 1,074 µs | 1,084 µs | 4.3 KB | 4.3 KB |
+
+With Xmip Storage in the same process it is the same within 3 µs up to 2 KB, and
+150 µs became 132 for a full chunk. What is held is bounded by the places of the
+Send pool, a chunk each at most. A send reads nothing from Xmip Storage where
+it read each chunk once. `tests/ledger/bytes_kept.rs` holds the reads and the
+memory.
+
+## 741. A Xmip Stream loses its context properties as it becomes a Xmip Message — **Resolved**
+
+What Xmip knew of where content came from is gone when a
+Xmip Subscription, a Send Location or an operator asks.
+
+The owner, 2026-12-29: *A stream can come to Xmip in many ways, HTTP, FILE, SQL
+or what not. The circumstances make stream context properties. Like folder name,
+file name. Content-Type, Media-Type*; *Any type of incoming stream becomes a
+Xmip Stream, the context properties of the incoming Stream get propagated to the
+Xmip Stream. The Xmip Stream goes through the motions and becomes a Xmip
+Message, the Xmip Message will have additional context properties, like
+Promotion.* Found that day reading the code against it:
+
+- **Done 2026-12-29:** a Xmip Stream had no context properties. It has those of
+  the incoming stream, the Ledger keeps them with it, and no secret is among
+  them, where an `Authorization` header was kept whole (ADR-0003, amendment
+  2026-12-29). Its media type is said on every arrival that says one.
+- Two things around an incoming stream are not among them: the time it arrived
+  and the time a file was last written (the owner, 2026-12-30: *Everything around
+  the incoming stream becomes Xmip Stream context properties*). Proposed,
+  for the owner to change: `xmip.arrival-time`, which Xmip itself observes, and
+  `file.modified`, beside `file.name`, both in UTC. A Port and a Location are
+  not the stream's: *keep the context where it belongs*.
+- A Xmip Journey has no context properties, so what a Xmip Subscription would
+  add has no place.
+- A batch, several Xmip Messages made one, keeps the context of the first alone
+  (`work_step/acts/combine.rs`).
+- The logic technologies, gRPC, SOAP, HTTP API and Matter, hold the body of a
+  request and of an answer, the HTTP stream's own, as a Xmip Stream, and
+  give it the identity of the Xmip Stream whose content is inside it: one
+  identity, two contents, where a Xmip Stream is immutable. No node uses them
+  yet.
+
+**Resolved 2027-01-01: none is dropped from arrival to send.** ADR-0013,
+amendment 2027-01-01, says what holds now.
+
+- When it arrived, `xmip.arrival-time`, and when a file was last written,
+  `file.modified`, are context properties of the Xmip Stream. Every technology
+  that takes files says the second: `file`, `ftp`, `sftp`, `smb`, `nfs`,
+  `webdav`, `aws-s3`, `azure-blob` and `google-cloud-storage`. `webdav` says the
+  file's name now as the others do.
+- A Xmip Stream made of another keeps its context properties, where a
+  Transformation, a Preparation Step, a Demotion, a Debatch and a change of
+  encoding each dropped them.
+- A Xmip Journey is created with the context properties its Xmip Subscription
+  adds, `journey = { Region = "EU" }`, and the next one keeps them.
+  `journey.Region` is read by a Work Process and a Correlation's key.
+- A Batch keeps the context of the first Xmip Message in it, and the Xmip Stream
+  of each Section its own context properties.
+- The logic technologies hold bytes for a body and a Xmip Stream for content
+  alone, under the one identity it is given.
+
+`context_kept.rs` follows them from arrival, through a Work Process, to the send.
+
 ## 739. A word with one meaning is written out where it is used — **Resolved**
 
 A name misspelled in one place is found by no compiler, and a
@@ -123,60 +216,6 @@ not tell a program's stream from a Xmip Stream by its name.
 `XmipMessageSection` to `XmipStreamId`, in Rust and in the C# records the
 surfaces read. What is not Xmip's keeps its own name: a protocol's message, an
 incoming stream, .NET's `Stream`. `test/Terminology.Test.ps1` holds it.
-
-## 741. A Xmip Stream loses its context properties as it becomes a Xmip Message — **Resolved**
-
-What Xmip knew of where content came from is gone when a
-Xmip Subscription, a Send Location or an operator asks.
-
-The owner, 2026-12-29: *A stream can come to Xmip in many ways, HTTP, FILE, SQL
-or what not. The circumstances make stream context properties. Like folder name,
-file name. Content-Type, Media-Type*; *Any type of incoming stream becomes a
-Xmip Stream, the context properties of the incoming Stream get propagated to the
-Xmip Stream. The Xmip Stream goes through the motions and becomes a Xmip
-Message, the Xmip Message will have additional context properties, like
-Promotion.* Found that day reading the code against it:
-
-- **Done 2026-12-29:** a Xmip Stream had no context properties. It has those of
-  the incoming stream, the Ledger keeps them with it, and no secret is among
-  them, where an `Authorization` header was kept whole (ADR-0003, amendment
-  2026-12-29). Its media type is said on every arrival that says one.
-- Two things around an incoming stream are not among them: the time it arrived
-  and the time a file was last written (the owner, 2026-12-30: *Everything around
-  the incoming stream becomes Xmip Stream context properties*). Proposed,
-  for the owner to change: `xmip.arrival-time`, which Xmip itself observes, and
-  `file.modified`, beside `file.name`, both in UTC. A Port and a Location are
-  not the stream's: *keep the context where it belongs*.
-- A Xmip Journey has no context properties, so what a Xmip Subscription would
-  add has no place.
-- A batch, several Xmip Messages made one, keeps the context of the first alone
-  (`work_step/acts/combine.rs`).
-- The logic technologies, gRPC, SOAP, HTTP API and Matter, hold the body of a
-  request and of an answer, the HTTP stream's own, as a Xmip Stream, and
-  give it the identity of the Xmip Stream whose content is inside it: one
-  identity, two contents, where a Xmip Stream is immutable. No node uses them
-  yet.
-
-**Resolved 2027-01-01: none is dropped from arrival to send.** ADR-0013,
-amendment 2027-01-01, says what holds now.
-
-- When it arrived, `xmip.arrival-time`, and when a file was last written,
-  `file.modified`, are context properties of the Xmip Stream. Every technology
-  that takes files says the second: `file`, `ftp`, `sftp`, `smb`, `nfs`,
-  `webdav`, `aws-s3`, `azure-blob` and `google-cloud-storage`. `webdav` says the
-  file's name now as the others do.
-- A Xmip Stream made of another keeps its context properties, where a
-  Transformation, a Preparation Step, a Demotion, a Debatch and a change of
-  encoding each dropped them.
-- A Xmip Journey is created with the context properties its Xmip Subscription
-  adds, `journey = { Region = "EU" }`, and the next one keeps them.
-  `journey.Region` is read by a Work Process and a Correlation's key.
-- A Batch keeps the context of the first Xmip Message in it, and the Xmip Stream
-  of each Section its own context properties.
-- The logic technologies hold bytes for a body and a Xmip Stream for content
-  alone, under the one identity it is given.
-
-`context_kept.rs` follows them from arrival, through a Work Process, to the send.
 
 ## 742. What comes in is delivered minutes late while nodes stop and start again — **Resolved**
 

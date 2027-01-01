@@ -990,7 +990,10 @@ The owner, on what a node does with what arrives:
 
 1. *A stream comes to Xmip, it becomes a Xmip Stream. Reuse the incoming
    stream if possible.* Its bytes are taken over, not copied, wherever the
-   transport can hand them over. Not built yet: open problem 745.
+   transport can hand them over. Built 2027-01-01 from the
+   first read of it (closed problem 745): what was read is what the Xmip Stream
+   has. A transport that hands over a buffer of its own is still read out of it
+   once.
 2. *Everything around the incoming stream becomes Xmip Stream context
    properties.* None is dropped, whatever the transport (closed problem 741).
 3. A stream becoming a Xmip Stream *does not know of the concept Port. Keep

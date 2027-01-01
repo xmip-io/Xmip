@@ -885,8 +885,14 @@ all of them before the transport is asked again, as the transport's contract
 has it. So a transport that hands over one arrival a receive — TCP takes one
 connection — carries one at a time, and concurrent senders share no sync
 until a transport hands over several at once. The Stream is read from the
-transport's reader into the Ledger in chunks and held as kept there, read
-back a chunk at a time. **A Receive Location's pool is calculated from the
+transport's reader into the Ledger in chunks. **One that is a single chunk is
+never read back** (the owner, 2026-12-30: *A stream comes to Xmip, it becomes a
+Xmip Stream. Reuse the incoming stream if possible*; built 2027-01-01): the
+Xmip Stream keeps the bytes that came in, the same ones that were written and
+not a copy, and every gate and every send of the node reads those
+(`ledger::Written::base`, `xcore::SharedBytes`). They are let go with it. One that is longer, or above its Location's ceiling, is held as kept
+there and read back a chunk at a time, and a node that has started again reads
+the Ledger. **A Receive Location's pool is calculated from the
 machine** as the node starts (the owner, 2026-10-03: *make a calculation
 according to CPU cores/threads*): at most twice the hardware threads the
 platform allots the process (`pool::Limits::receive`), since a receive
@@ -1117,7 +1123,10 @@ over refused in words before its sender is told, its far end told it is
 refused and the refusal audited; a Message far over the ceiling taken where
 no step holds it whole, and a 64 MiB one refused unread where one does,
 holding a few chunks; and a send that gathers taking a Message at the
-ceiling and failing one a byte over in words.
+ceiling and failing one a byte over in words. And, built 2027-01-01
+(`tests/ledger/bytes_kept.rs`): a Xmip Stream of one chunk received, read by a gate
+and sent without one read of its content from Xmip Storage, and a node holding
+for each arrival it has carried no more than that chunk beside what it says.
 
 ## 4. Actors and Communication Domains
 

@@ -9212,26 +9212,6 @@ of the estate it can read and save the first copy's map. The full path is right.
 Needed: the root resolved by PowerShell before it is used, there and in each
 command that takes one.
 
-## 745. The bytes that came in are let go, and read back from the Ledger
-
-**At GA:** required. Each stream costs a read that nothing needs, on every node
-that receives.
-
-The owner, 2026-12-30: *A stream comes to Xmip, it becomes a Xmip Stream. Reuse
-the incoming stream if possible.* Found that day reading the code: the runtime
-reads an incoming stream once and writes it into the Ledger a chunk at a time,
-which is right, and then lets the bytes go (`ledger.rs`, `write_digested`). The
-first step that needs the content reads it back from Xmip Storage
-(`Chunks`), and the bytes read back are copied once more to be shared
-(`Kept::read_whole` of the module stream). A batch being split is copied too,
-where its whole content is at hand (`arrival/debatch.rs`).
-
-Needed: a Xmip Stream that keeps the bytes that came in where they are one
-chunk, shared and not copied, and is read back from the Ledger only where it is
-longer or the node has started again; no copy where bytes are made shared; and
-the memory a node holds and the time an arrival takes, measured before and
-after.
-
 ## 746. The same code stands in more than one place
 
 **At GA:** required. Two copies come to disagree, and a cluster stops on it.
