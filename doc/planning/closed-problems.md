@@ -9,6 +9,19 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 754. An expression is not written as Rust writes it — **Resolved**
+
+Agreed 2026-12-30. An operator had to learn a language that was Xmip's alone,
+shaped like SQL, with a prefix for what it read.
+
+**Resolved 2027-01-01.** A filter, an assignment, the expressions of a
+Work Process, an authorization policy, a breakpoint and a Correlation's keys take
+Rust's forms and no other, and each name says what holds the value:
+`message.MessageType == "Order" && stream.http.header["x-channel"] == "web"`.
+The owner approved the page of old beside new, 2026-12-31. A form of SQL is
+refused with the one there is (ADR-0046, amendment 2026-12-31). Tests:
+`xmip-core-expression`'s own, and every filter and design in the estate.
+
 ## 756. What a Send Port transforms or prepares is named and not kept — **Resolved**
 
 Found 2026-12-31, solving problem 738. A Transformation at a Send Port and a

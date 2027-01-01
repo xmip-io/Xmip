@@ -72,7 +72,7 @@ fn configuration(directory: &Path, inbox: &Path, standing: &[Standing]) -> Strin
             "\n[[xmip_applications.send_ports]]\nname = {name}\n\n\
              [[xmip_applications.subscriptions]]\nid = {name}\n\
              destination = {{ send-port = {name} }}\n\
-             filter = \"xmip.transport.mechanism = 'circumstance' and file.name = '{}'\"",
+             filter = 'stream.transport.mechanism == \"circumstance\" && stream.file.name == \"{}\"'",
             one.file()
         );
         written.expect("a String takes it");
@@ -306,7 +306,7 @@ fn a_pop3_receive_location_collects_a_maildrop_through_the_node() {
          depth = \"light\"\n\n[[xmip_applications.send_ports]]\nname = \"Out\"\n\n\
          [[xmip_applications.subscriptions]]\nid = \"onward\"\n\
          destination = {{ send-port = \"Out\" }}\n\
-         filter = \"xmip.transport.mechanism = 'circumstance'\"\n\n\
+         filter = 'stream.transport.mechanism == \"circumstance\"'\n\n\
          [operate]\nlocal = {}\n",
         quoted(node),
         quoted(&format!("pop3://{at}")),

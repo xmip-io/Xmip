@@ -1043,7 +1043,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core-path", "xmip-core-contract", "xmip-core-library-codec"]
+    dependency = ["xmip-core-context", "xmip-core-path", "xmip-core-contract", "xmip-core-library-codec"]
 
     [xmip.core.prepare]
     description = "Preparation: the standard prepare units, on a Stream's bytes, streamed, at receive, process and send."
@@ -1348,31 +1348,31 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.route.content]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core-path", "xmip-core-path-edi"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-path", "xmip-core-path-edi"]
         [xmip.core.route.context]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core-path"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-path"]
         [xmip.core.route.contract]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core", "xmip-core-path"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core", "xmip-core-path"]
         [xmip.core.route.header]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core-context", "xmip-core-path"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-context", "xmip-core-path"]
         [xmip.core.route.metadata]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core-path"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-path"]
         [xmip.core.route.party]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core-context", "xmip-core-path"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-context", "xmip-core-path"]
         [xmip.core.route.regex]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-message", "xmip-core-path", "xmip-core-path-regex"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-path", "xmip-core-path-regex"]
 
     [xmip.core.process]
     description = "Work Processes: the design format trait, the compiled program, the unit and the engine."
@@ -2089,7 +2089,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Platform"
     repositoryRole = "platform-service"
     maturity = "scaffolded"
-    dependency = ["xmip-core-abi", "xmip-core-route", "xmip-core", "xmip-core-library-codec", "xmip-core-library-file", "xmip-core-library-net", "xmip-core-library-proxy", "xmip-core-node", "xmip-core-cluster", "xmip-core-context", "xmip-core-contract", "xmip-core-demote", "xmip-core-prepare", "xmip-core-process", "xmip-core-promote", "xmip-core-send", "xmip-core-transform"]
+    dependency = ["xmip-core-abi", "xmip-core-route", "xmip-core", "xmip-core-library-codec", "xmip-core-library-file", "xmip-core-library-net", "xmip-core-library-proxy", "xmip-core-node", "xmip-core-cluster", "xmip-core-context", "xmip-core-contract", "xmip-core-demote", "xmip-core-expression", "xmip-core-prepare", "xmip-core-process", "xmip-core-promote", "xmip-core-send", "xmip-core-transform"]
 
     # Platform since 2026-11-13 (ADR-0058, amendments of that date): it runs
     # the sync plane — the listener, the member links, the following — behind
@@ -2575,6 +2575,7 @@ dependency = ["xmip-core-library-codec"]
             "xmip-core-contract-wsdl",
             "xmip-core-contract-xml-schema",
             "xmip-core-event",
+            "xmip-core-expression",
             # The reference environment's firewall, enforced on the processes it
             # spawns (`external/firewall.rs`; ADR-0072, amendment 2026-12-09).
             "xmip-core-firewall",

@@ -22,6 +22,9 @@
   `xmip-core-expression`, the renamed `xmip-core-path-predicate`, which
   routing uses directly; `xmip-core-route-expression` is deleted (ADR-0066,
   amendment 2026-11-28)
+- Amended: 2026-12-31 — a filter is written as Rust writes it, and each name
+  says what holds the value, `stream`, `message`, `journey` or `workprocess`:
+  no prefix, and no form of SQL
 - Related: ADR-0013 (the journey model, publication and subscription),
   ADR-0043 (Logic is the method — the same shape of decision for another
   capability), ADR-0044 (a technology shares through its capability),
@@ -34,7 +37,7 @@
 - Subject: What the seven route technologies are, and the trait they implement
 - Name: A route technology is a source the filter reads
 - Order: 7
-- Concepts: Source; promoted property; the prefix; route technology
+- Concepts: Source; promoted property; the name; route technology
 
 **A Subscription's filter names properties. Each property is read from one
 source, and a route technology is one source: `context` reads a context value,
@@ -42,10 +45,11 @@ source, and a route technology is one source: `context` reads a context value,
 content is bound to and the type it announces, `header` reads what the
 transport delivered beside the bytes, `metadata` reads what the Message knows
 about itself, `party` reads who sent or will receive it, and `regex` extracts a
-capture from any text value. The prefix on a property names its source; no
-prefix is context, which is what routing has always read. The capability owns
-the split and the gathering; a technology owns one reading. A filter is itself
-one line of Xmip's expression language (ADR-0066).**
+capture from any text value. A name says what holds the value,
+`stream.file.name` or `message.Amount`, and the technology that knows the name
+reads it. The capability owns the name and the gathering; a technology owns one
+reading. A filter is itself one line of Xmip's expression language (ADR-0066),
+written as Rust writes it.**
 
 ## Context
 
@@ -508,3 +512,61 @@ what is unknown does not match; nobody unwraps a value first. One page, the old
 form beside the new, is shown to the owner before it is built. The language's
 home stays `xmip-core-expression`, for filters, assignments and the
 expressions of a Work Process (ADR-0066) alike.
+
+## Amendment, 2026-12-31: each context property is named on what it belongs to
+
+The amendment of 2026-12-30 is built, for filters, assignments, a
+Work Process, an authorization policy, a breakpoint and a Correlation's keys alike,
+and the form before it is read nowhere: each of its words is refused, saying
+the new one. The owner approved the page of old beside new, and settled what
+holds a value: *it should be stream, message, journey. Context properties
+belong where they belong.* So:
+
+- **`stream`** is how it came and from whom: `stream.file.name`,
+  `stream.http.header["x-channel"]`, `stream.party.sender`,
+  `stream.transport.identity`, `stream.media_type`, `stream.encoding`. What
+  Xmip concluded of the arrival is the Xmip Stream's too. A protocol's own
+  word with a hyphen is written with `_`: `stream.smtp.mail_from`.
+- **`message`** is what it says and what it is: what Promotion added,
+  `message.Amount`, or `message["Ship To"]` where the property is no word; a
+  path into its content, `message.edi("UNH/2/1")`, or another section's,
+  `message.section[1].xpath("…")`; and what it knows of itself,
+  `message.size`, `message.generation`, `message.section.len()`,
+  `message.section[0].contract`.
+- **`journey`** is where it is going and why: `journey.origin`,
+  `journey.subscription`, `journey.previous`, `journey.send_port` and
+  `journey.depth`. A Work Process and a Correlation's key read it. A
+  Xmip Subscription's filter cannot, since the Xmip Journey is opened once the
+  filter has matched, and is refused in words.
+- **`workprocess`** is a value the Instance keeps, `workprocess.Delivered`.
+
+`port` and `location`, which the amendment before named, are not roots: what
+they said of an arrival is the Xmip Stream's.
+
+**No prefix.** A route technology no longer owns a prefix: it says which names
+it reads (`Source::reads`), and one that reads of what another reads, as
+`regex` does, is handed the others. A Xmip Message's own properties need none, so a
+build without a technology routes by them.
+
+Settled as it was built:
+
+- A word alone is no name, and a boolean is compared: `message.Urgent == true`.
+- A comparison that reads nothing of a Xmip Message is refused; `true` and `false`
+  alone are a whole filter.
+- `matches!` takes literals. A whole number and a decimal written as literals
+  do not meet, as in Rust; a value read as `12.5` does compare with `10`.
+- `.regex(r"…")` follows any name, and reads its first capture.
+- Every assignment of one step reads the Xmip Message as it came to the step, never
+  what an earlier assignment of the step set. One that computes from what is
+  missing throws `no-value`; one that copies what is missing assigns nothing.
+- An authorization policy reads `identity.…`, a claim as
+  `identity.evidence["department"]`, and `attempt.…`.
+- `xmip-service` links `metadata`, `contract` and `regex` where the site names
+  them, as it does `content`.
+
+What it costs is written where it is measured, in `xmip-core-route`'s timing
+program.
+
+Provenance: the owner's word is quoted; what is settled as it was built, and
+the drafting, are the assistant's, on the owner's word of 2026-12-31: *If any
+question arises the answer is Yes*.

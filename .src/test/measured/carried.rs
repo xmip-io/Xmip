@@ -68,7 +68,7 @@ const CARRY: Duration = Duration::from_secs(10);
 
 /// What the Loopback Application's Subscription onward reads: the context
 /// alone.
-const BY_CONTEXT: &str = "filter = \"xmip.transport.mechanism = 'circumstance'\"";
+const BY_CONTEXT: &str = "filter = 'stream.transport.mechanism == \"circumstance\"'";
 
 /// The getting-started node in `directory`: a file Receive Location over
 /// `in`, accepting the circumstance; the Loopback Application's
@@ -144,7 +144,7 @@ fn a_file_dropped_in_arrives_whole_in_the_send_directory_under_its_name() {
 #[cfg(all(feature = "route-content", feature = "path-edi"))]
 #[test]
 fn an_edifact_order_routed_by_its_content_keeps_xmip_s_own_share_under_its_bound() {
-    let filter = "filter = \"\\\"content:edi:UNH/2/1\\\" = 'ORDERS'\"";
+    let filter = "filter = 'message.edi(\"UNH/2/1\") == \"ORDERS\"'";
     carried("carried-edifact", filter, |round| {
         format!(
             "UNB+UNOC:3+PARTY-A:ZZZ+SYSTEM-TEST:ZZZ+261111:0905+A{round}'\n\

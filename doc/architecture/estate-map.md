@@ -799,7 +799,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 620824 lines of production
+Where each repository mounts and what it holds: 622767 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -934,9 +934,9 @@ hold no source to count.
 │   │   │   │   ├── windows                      545
 │   │   │   │   ├── digest                       523
 │   │   │   │   ├── location                     432
+│   │   │   │   ├── abac                         415
 │   │   │   │   ├── api-key                      410
 │   │   │   │   ├── jwt                          380
-│   │   │   │   ├── abac                         379
 │   │   │   │   ├── oidc                         379
 │   │   │   │   ├── transport                    369
 │   │   │   │   ├── mysql-native-password        334
@@ -964,8 +964,9 @@ hold no source to count.
 │   │   │   │   ├── endpoint                      97
 │   │   │   │   ├── stream                        95
 │   │   │   │   └── mac                           89
-│   │   │   ├── process                         3834
-│   │   │   │   └── bpmn                        3736
+│   │   │   ├── process                         3954
+│   │   │   │   └── bpmn                        3768
+│   │   │   ├── expression                      3871
 │   │   │   ├── provision                       3782
 │   │   │   │   ├── internal-ca                 2514
 │   │   │   │   ├── acme                        1393
@@ -986,8 +987,7 @@ hold no source to count.
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
-│   │   │   ├── expression                      2325
-│   │   │   ├── route                           1613
+│   │   │   ├── route                           1729
 │   │   │   ├── secret                          1266
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1017,7 +1017,7 @@ hold no source to count.
 │   │   │   │   └── regex                        235
 │   │   │   ├── resilience                       718
 │   │   │   ├── unit                             698
-│   │   │   ├── context-operation                391
+│   │   │   ├── context-operation                407
 │   │   │   ├── schedule                         265
 │   │   │   ├── receive                          178
 │   │   │   ├── logic                            165
@@ -1044,9 +1044,9 @@ hold no source to count.
 │   │   │   ├── file                             833
 │   │   │   └── asn1                             724
 │   │   └── operation/
-│   │       ├── operate                        66494  C# 40812 · Rust 25682
-│   │       ├── gui                            22015
-│   │       │   └── vscode                      9629
+│   │       ├── operate                        66480  C# 40812 · Rust 25668
+│   │       ├── gui                            22019
+│   │       │   └── vscode                      9634
 │   │       ├── cli                            17116
 │   │       ├── observe                        12484
 │   │       │   ├── otlp                         643
@@ -1138,17 +1138,17 @@ hold no source to count.
 │   │   ├── stream                               771
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            87796
+│       ├── runtime                            87834
 │       ├── persist                            41477
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          13015
+│       ├── configure                          13053
 │       └── cluster                             5926
 └── test/
     └── core/
-        ├── system-test                        26791
+        ├── system-test                        26797
         └── module                                83
 ```
 

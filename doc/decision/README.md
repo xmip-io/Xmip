@@ -516,10 +516,11 @@ source, and a route technology is one source: `context` reads a context value,
 content is bound to and the type it announces, `header` reads what the
 transport delivered beside the bytes, `metadata` reads what the Message knows
 about itself, `party` reads who sent or will receive it, and `regex` extracts a
-capture from any text value. The prefix on a property names its source; no
-prefix is context, which is what routing has always read. The capability owns
-the split and the gathering; a technology owns one reading. A filter is itself
-one line of Xmip's expression language (ADR-0066).**
+capture from any text value. A name says what holds the value,
+`stream.file.name` or `message.Amount`, and the technology that knows the name
+reads it. The capability owns the name and the gathering; a technology owns one
+reading. A filter is itself one line of Xmip's expression language (ADR-0066),
+written as Rust writes it.**
 
 → [A route technology is a source the filter reads, in full](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md)
 
@@ -1494,9 +1495,9 @@ You have a word. This gives you the decision that governs it.
 | the key home | [Xmip encrypts its own traffic and its own storage](ADR-0063-xmip-encrypts-its-traffic-and-its-storage.md) |
 | the loader | [A vtable is a promise; only a loader is a saving](ADR-0057-a-vtable-is-a-promise-only-a-loader-is-a-saving.md) |
 | the method axis | [Logic is the method](ADR-0043-logic-is-the-method.md) |
+| the name | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | the one adapter | [A transport brings its own far end](ADR-0051-a-transport-brings-its-own-far-end.md) |
 | the operating system's log | [Every Xmip tool audits](ADR-0062-every-xmip-tool-audits.md) |
-| the prefix | [A route technology is a source the filter reads](ADR-0046-a-route-technology-is-a-source-the-filter-reads.md) |
 | the Regulation Quest | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the Resilience Report, a single point of failure | [A Quest probes, and the regulation is a parameter](ADR-0072-a-quest-probes-and-the-regulation-is-a-parameter.md) |
 | the scope tree | [The operator surfaces share one model](ADR-0052-the-operator-surfaces-share-one-model.md) |

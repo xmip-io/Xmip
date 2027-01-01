@@ -9410,16 +9410,6 @@ and the deployment has made one.
 Done when the Web and Desktop checks reach the monitoring node at the address
 and with the certificate `deployed.toml` names, and pass on virtual machines.
 
-## 754. An expression is not written as Rust writes it
-
-**At GA:** required. An operator learns a language that is Xmip's alone.
-
-Agreed 2026-12-30 (ADR-0046, amendment that day, which has the list).
-
-Done when filters, assignments and the expressions of a Work Process take
-Rust's forms and no other, every example, template and designer writes them,
-and the owner has seen the page of old beside new first.
-
 ## 755. The files waiting in a folder are not taken oldest first
 
 **At GA:** after GA. The order files are taken in from a folder is promised
@@ -9436,3 +9426,20 @@ Needed: the owner's word on whether the oldest goes first. If so, the finished
 files of a listing taken by their time of change and then their name, and what
 that costs on Linux, where the time is a question for each file, measured before
 and after (ADR-0024, amendment 2026-12-05).
+
+## 757. Who may see and do what in a cluster several teams share is not decided
+
+**At GA:** after GA. One organization running its own clusters has what it
+needs: a security role is granted for the whole Xmip domain or a Xmip
+subdomain (ADR-0077).
+
+The owner, 2026-12-31, a thought for later: *runtime governance. Shall each role
+be able to see and do everything in a cluster? Shall we separate governance
+between clusters, easy way. Separate within a cluster or let multiple clusters
+run on shared nodes.*
+
+Three ways, from the least to the most: each team its own clusters, which the
+grants carry today; a grant that reaches part of a cluster, an Xmip Application
+or its Locations; and several clusters on the same nodes, each apart.
+
+Done when the owner has chosen, and ADR-0077 says which a grant may reach.

@@ -879,9 +879,11 @@ there is none, and writes `cli.toml`, stating that node for `xmip`, beside the p
 names, by feature; a Location naming another transport is refused
 when the node starts. It links the route technologies its site names the
 same way: `route-content` with `path-edi` lets a Subscription route by what
-an EDIFACT or X12 document says, `"content:edi:UNH/2/1" = 'ORDERS'`, and a
-filter naming a source or a path language the build left out is refused as
-the node starts (ADR-0046, amendment 2026-11-11). A node declaring the `storage` role — its cluster's
+an EDIFACT or X12 document says, `message.edi("UNH/2/1") == "ORDERS"`;
+`route-metadata` reads what a Xmip Message knows of itself, `message.size`,
+`route-contract` the contract a section is bound to, and `route-regex` a
+pattern over any of them. A filter naming what the build left out is refused
+as the node starts (ADR-0046, amendments 2026-11-11 and 2026-12-31). A node declaring the `storage` role — its cluster's
 `[nodes.<node>] roles`, which the slice gives it — is its own embedded
 Storage node, under its
 data directory — `data/storage`, RocksDB for the runtime database and

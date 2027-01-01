@@ -42,7 +42,7 @@
 //! the Message's first section in the path languages the build links —
 //! `edi`, a segment, element and component of an EDIFACT or X12
 //! interchange — so a filter routes by what the document says,
-//! `"content:edi:UNH/2/1" = 'ORDERS'`, as the real world does (the owner,
+//! `"message.edi(\"UNH/2/1\")" = 'ORDERS'`, as the real world does (the owner,
 //! 2026-11-10; ADR-0046, amendment 2026-11-11). A property with no prefix is
 //! the context's, which every node reads.
 //!
@@ -134,14 +134,21 @@ fn location(started: runtime::linked::Started<'_>) -> Box<dyn identity::authoriz
     )
 }
 
-/// The route technologies this build carries: `content` where the site
-/// links it, over the path languages the build links — the source and its
+/// The route technologies this build carries, each where the site links it:
+/// what a Message knows of itself, the contract it is held to, a pattern
+/// over what is read, and `content`, over the path languages the build links — the source and its
 /// languages made where they are made once,
 /// `route_content::ContentSource::linked`.
 pub(crate) fn sources() -> Vec<Box<dyn route::Source>> {
     vec![
         #[cfg(feature = "route-content")]
         Box::new(route_content::ContentSource::linked()),
+        #[cfg(feature = "route-contract")]
+        Box::new(route_contract::ContractSource),
+        #[cfg(feature = "route-metadata")]
+        Box::new(route_metadata::MetadataSource),
+        #[cfg(feature = "route-regex")]
+        Box::new(route_regex::RegexSource),
     ]
 }
 
@@ -480,13 +487,15 @@ mod tests {
     fn a_filter_reads_what_an_edifact_document_says_where_the_build_links_content() {
         let sources = sources();
         let names: Vec<&str> = sources.iter().map(|source| source.technology()).collect();
-        assert_eq!(names, ["content"]);
+        assert_eq!(names[0], "content");
+        let compiled = |name: &str| {
+            let name = expression::Name::parse(name).expect("a name");
+            let sources: Vec<&dyn route::Source> = sources.iter().map(AsRef::as_ref).collect();
+            route::compile(&name, &sources).is_ok()
+        };
+        assert!(compiled("message.edi(\"UNH/2/1\")"), "the message type");
         assert!(
-            sources[0].compile("edi:UNH/2/1").is_ok(),
-            "the message type"
-        );
-        assert!(
-            sources[0].compile("dot:order.id").is_err(),
+            !compiled("message.dot(\"order.id\")"),
             "a language the build left out is refused"
         );
     }

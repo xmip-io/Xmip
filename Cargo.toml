@@ -866,18 +866,23 @@ transport-wireless-m-bus = ["dep:transport-wireless-m-bus"]
 transport-zigbee = ["dep:transport-zigbee"]
 
 # The route technologies xmip-service links and hands to the node it starts
-# (`runtime::linked::Linked::sources`): each the source a Subscription
-# filter's prefix names (ADR-0046). A property with no prefix is the
-# context's, which every node reads. `content` follows a path into the
-# Message's first section, `content:<language>:<expression>`, in the path
-# languages this build links: `edi`, a segment, element and component of an
-# EDIFACT or X12 interchange (`content:edi:UNH/2/1`, the message type). A
-# filter naming a source or a language the build left out is refused as the
-# node starts. A site links those it names (deploy/site). The source and the
+# (`runtime::linked::Linked::sources`): each reads the names it knows in a
+# Subscription's filter (ADR-0046, amendment 2026-12-31). A property of the
+# Message or its Stream, `message.Customer`, every node reads. `content`
+# follows a path into the Message's first section, in the path languages
+# this build links: `edi`, a segment, element and component of an EDIFACT or
+# X12 interchange (`message.edi("UNH/2/1")`, the message type). `metadata`
+# reads what a Message knows of itself (`message.size`), `contract` the
+# contract a section is held to (`message.section[0].contract`), and
+# `regex` a pattern over any of them (`message.Customer.regex(r"^\d+")`). A
+# filter naming what the build left out is refused as the node starts. A site links those it names (deploy/site). The source and the
 # list of the languages it carries are made in one place,
 # `route_content::ContentSource::linked`, by the route technology's own
 # features, which a language's feature here turns on.
 route-content = ["dep:route_content"]
+route-contract = ["dep:route_contract"]
+route-metadata = ["dep:route_metadata"]
+route-regex = ["dep:route_regex"]
 path-edi = ["dep:path_edi", "route-content", "route_content/edi"]
 
 # The cluster's authority, served by the node whose `[provision.node]` names
@@ -963,6 +968,9 @@ retry = { workspace = true, optional = true }
 rocksdb = { workspace = true, optional = true }
 route = { workspace = true }
 route_content = { workspace = true, optional = true }
+route_contract = { workspace = true, optional = true }
+route_metadata = { workspace = true, optional = true }
+route_regex = { workspace = true, optional = true }
 # Opening Modules from their libraries, a compiled Work Process unit among
 # them (ADR-0066, amendment 2026-10-22).
 runtime = { workspace = true, features = ["dynamic-loading"] }
@@ -1071,6 +1079,8 @@ codec = { workspace = true }
 # The test cluster's names, from its `cluster.xmip` (`configure::fixture`;
 # ADR-0056, amendment 2026-10-03): no test writes a cluster or node name.
 configure = { workspace = true, features = ["test-support"] }
+# A name as a filter writes it, for what the linked route technologies read.
+expression = { workspace = true }
 # A test's own temporary folder (`file::temporary`); for the tests only.
 file = { workspace = true, features = ["test-support"] }
 # A loopback address no one holds, for the service a test starts to bind
@@ -1402,6 +1412,9 @@ rocksdb = { package = "xmip-core-persist-rocksdb", path = "module/platform/persi
 route = { package = "xmip-core-route", path = "module/core/capability/route" }
 route-party = { package = "xmip-core-route-party", path = "module/core/capability/route/party" }
 route_content = { package = "xmip-core-route-content", path = "module/core/capability/route/content" }
+route_contract = { package = "xmip-core-route-contract", path = "module/core/capability/route/contract" }
+route_metadata = { package = "xmip-core-route-metadata", path = "module/core/capability/route/metadata" }
+route_regex = { package = "xmip-core-route-regex", path = "module/core/capability/route/regex" }
 rpgp = { package = "xmip-core-prepare-rpgp", path = "module/core/capability/prepare/rpgp" }
 runtime = { package = "xmip-core-runtime", path = "module/platform/runtime" }
 schedule = { package = "xmip-core-schedule", path = "module/core/capability/schedule" }

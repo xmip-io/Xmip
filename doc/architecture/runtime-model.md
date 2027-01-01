@@ -1612,10 +1612,10 @@ target a Work Process, a Send Port or a Send Port Group.
 
 A Subscription's **filter** is one line of Xmip's expression language
 (ADR-0066, `xmip-core-expression`, which routing uses directly; amendment
-2026-11-28) — `MessageType = 'Order' and not
-Amount > 1000` — compiled once, when the Application holding it is read, and
+2026-11-28) — `message.MessageType == "Order" &&
+!(message.Amount > 1000)` — compiled once, when the Application holding it is read, and
 decided from the compiled tree for every Publication. A property it names is
-read by the route technology its prefix names (ADR-0046); a value that is
+read by the one route technology that reads it (ADR-0046); a value that is
 not there is *unknown*, with its reason, never a silent false, and only a
 filter that holds matches.
 
@@ -3113,7 +3113,7 @@ ADR-0066, amendments 2026-10-22):
 ```toml
 [[correlations]]
 name       = "PerParty"
-keys       = ["context:Party"]   # receive-location | receive-port | work-process |
+keys       = ["message.Party"]   # receive-location | receive-port | work-process |
                                  # send-port | context:<name>, in order
 on_failure = "block"            # block where it says nothing | skip
 ```

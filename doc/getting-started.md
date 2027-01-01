@@ -116,7 +116,7 @@ name = "Out"
 [[xmip_applications.subscriptions]]
 id = "every-dropped-file"
 destination = { send-port = "Out" }
-filter = "xmip.transport.mechanism = 'circumstance'"
+filter = 'stream.transport.mechanism == "circumstance"'
 
 [nodes.first]
 roles = "receiving, work-processing, sending, storage"

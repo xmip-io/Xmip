@@ -1,7 +1,8 @@
 //! A node routes by what the document says (the owner, 2026-11-10: *the
 //! [System Tests] test, promotion thing*; ADR-0046, amendment 2026-11-11): its
 //! Subscriptions read the message type and the recipient an EDIFACT
-//! interchange carries, `content:edi:UNH/2/1` and `content:edi:UNB/3/1`,
+//! interchange carries, `message.edi("UNH/2/1")` and
+//! `message.edi("UNB/3/1")`,
 //! through the `content` route technology and the `edi` path language this
 //! build links. An order dropped into its file Receive Location goes to the
 //! Send Port the orders Subscription names, an invoice to the invoices one,
@@ -94,12 +95,12 @@ name = "Invoices"
 [[xmip_applications.subscriptions]]
 id = "Sales orders"
 destination = {{ send-port = "Orders" }}
-filter = "\"content:edi:UNH/2/1\" = 'ORDERS' and \"content:edi:UNB/3/1\" = 'SYSTEM-TEST'"
+filter = 'message.edi("UNH/2/1") == "ORDERS" && message.edi("UNB/3/1") == "SYSTEM-TEST"'
 
 [[xmip_applications.subscriptions]]
 id = "Invoices"
 destination = {{ send-port = "Invoices" }}
-filter = "\"content:edi:UNH/2/1\" = 'INVOIC' and \"content:edi:UNB/3/1\" = 'PARTY-A'"
+filter = 'message.edi("UNH/2/1") == "INVOIC" && message.edi("UNB/3/1") == "PARTY-A"'
 
 [operate]
 local = "{local}"

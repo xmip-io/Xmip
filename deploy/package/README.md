@@ -101,6 +101,9 @@ technologies = [
   "xmip-core-transport-imap",
   "xmip-core-identity-location",
   "xmip-core-route-content",
+  "xmip-core-route-contract",
+  "xmip-core-route-metadata",
+  "xmip-core-route-regex",
   "xmip-core-path-edi",
 ]
 ```

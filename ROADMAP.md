@@ -39,7 +39,7 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next** (the owner, 2026-12-31): expressions as Rust writes them (754).
+- **Next** (the owner, 2026-12-31): 739, 741, 745, 747, 748, 749, 737, 740 and 735, in that order.
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -177,7 +177,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **747.** The Firewall & Proxy Report leaves out what the machines themselves need
 - **748.** A machine made on Proxmox has a host key the deployment does not know
 - **749.** The Linux node program is 516 MB, and 470 of them are for a debugger
-- **754.** An expression is not written as Rust writes it
 
 ### D. What a buyer checks
 
