@@ -110,6 +110,9 @@ fn rule(
             ));
         }
         Place::Path(path) => path,
+        // No opening is one: the firewall's file opens a range only to what
+        // a node's machine needs.
+        Place::Ports(..) => return None,
     };
     let node = document.service.node_name.as_str();
     let placed = match opening.direction {

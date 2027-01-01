@@ -9,6 +9,26 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 747. The Firewall & Proxy Report leaves out what the machines themselves need — **Resolved**
+
+Whoever opens a network's firewall reads the Report.
+
+The owner, 2026-12-30: *If you are dealing with firewall ports, bring the
+knowledge back to the Xmip proxy and firewall report.* The Report says every
+port the nodes open to each other, the witness's and the cluster authority's
+among them, and every far end's. Deploying the Common Recommended Environment
+on Proxmox showed what else a node cannot do without: its name server, port
+53 over UDP and TCP, where the far ends' names come from; for a Windows
+machine its domain controller; and the way out through the gateway. The
+cluster's file names all three in `[environment]`, and the Report says none.
+
+**Resolved 2027-01-01.** The Report has a row for each: every node's name server
+at port 53 over UDP and TCP, a Windows machine's domain controller at each port
+Microsoft lists for a member, and the way out through the gateway for a node
+that is online. Each is open or blocked as the firewall's file says in
+`[[infrastructure]]`, which the Common Recommended Environment's now has
+(ADR-0072, amendment 2027-01-01).
+
 ## 745. The bytes that came in are let go, and read back from the Ledger — **Resolved**
 
 Each stream costs a read that nothing needs, on every node

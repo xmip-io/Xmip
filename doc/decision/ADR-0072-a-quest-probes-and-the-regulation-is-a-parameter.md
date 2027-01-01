@@ -1775,3 +1775,39 @@ Provenance: that a window at least as long as asked is evidence and a shorter
 one or none a gap is the problem's own record, which the owner asked to be
 fixed on 2026-12-28; the days, and leaving Bokföringslagen a duty, are the
 assistant's.
+
+## Amendment, 2027-01-01: what the machines themselves need is in the Report
+
+The owner, 2026-12-30: *If you are dealing with firewall ports, bring the
+knowledge back to the Xmip proxy and firewall report.* The Permission, Firewall &
+Proxy Report said every port the nodes open to each other and every far end's,
+and nothing of what a node's machine cannot do without (problem 747). Each node
+now has these crossings too, all outbound:
+
+| To | Which nodes | Where |
+| --- | --- | --- |
+| Its name server, the machine `[environment] domain_controller` names | every node | 53 over UDP and TCP |
+| Its domain controller, the same machine | those whose machine runs Windows | TCP 88, 135, 389, 445, 464, 3268 and 49152-65535; UDP 88, 123, 389 and 464 |
+| The way out, through the machine `[environment] gateway` names | those that declare `online` | any port |
+
+- **Open or blocked as the others are.** The firewall's file opens them in
+  `[[infrastructure]]`: `to` a machine and its `ports`, or `through` one, to
+  every node or to those `from` names. They are not `[[openings]]`, for an
+  opening is a Node capability that places a Location, and its far end is one
+  every Location is tried against.
+- **The two files are held to each other.** An infrastructure naming a machine
+  `[environment]` does not name, or a node the cluster does not have, is refused
+  as an opening is.
+- **No proxy carries them**, so none is said to block them, and nothing is
+  counted across them: the runtime counts at its Locations.
+- **LDAP over TLS, 636 and 3269, is left out.** Microsoft says it is opened only
+  where it is used, and Xmip's machines do not.
+- **A cluster whose file names neither machine has none of these rows.**
+
+The ports are Microsoft's: *How to configure a firewall for Active Directory
+domains and trusts*, its table for Windows Server 2008 and later, read 2027-01-01
+(<https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/config-firewall-for-ad-domains-and-trusts>).
+
+Provenance: that the Report says them, and the three it was to say, are the
+owner's and the problem's; the table of the file, its words and the choice of
+ports are the assistant's.

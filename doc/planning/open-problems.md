@@ -9257,22 +9257,6 @@ copy with other names nor a rule written another way, and it failed nothing.
 Done when each has one home, the scan is part of
 `test/Duplication.Test.ps1`, and a copy in what ships fails it.
 
-## 747. The Firewall & Proxy Report leaves out what the machines themselves need
-
-**At GA:** required. Whoever opens a network's firewall reads the Report.
-
-The owner, 2026-12-30: *If you are dealing with firewall ports, bring the
-knowledge back to the Xmip proxy and firewall report.* The Report says every
-port the nodes open to each other, the witness's and the cluster authority's
-among them, and every far end's. Deploying the Common Recommended Environment
-on Proxmox showed what else a node cannot do without: its name server, port
-53 over UDP and TCP, where the far ends' names come from; for a Windows
-machine its domain controller; and the way out through the gateway. The
-cluster's file names all three in `[environment]`, and the Report says none.
-
-Done when each node's crossings to them are in the Report, open or closed as
-the others are.
-
 ## 748. A machine made on Proxmox has a host key the deployment does not know
 
 **At GA:** required. Whoever logs in to a node as the guide says is told that

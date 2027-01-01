@@ -799,7 +799,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 623963 lines of production
+Where each repository mounts and what it holds: 624510 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -1060,7 +1060,7 @@ hold no source to count.
 │   │       │       elasticsearch  kafka  mssql  opensearch  otlp  postgres
 │   │       │       sqlite
 │   │       ├── report                          3511
-│   │       │   ├── firewall                    1275
+│   │       │   ├── firewall                    1335
 │   │       │   ├── resilience                   617
 │   │       │   ├── safeguard                    574
 │   │       │   ├── application-dependency       567
@@ -1107,9 +1107,9 @@ hold no source to count.
 │   │       │   ├── postgresql                    73
 │   │       │   └── mssql                         66
 │   │       ├── action                          1206
-│   │       ├── proxy                            917
+│   │       ├── firewall                        1160
+│   │       ├── proxy                            928
 │   │       ├── debugger                         749
-│   │       ├── firewall                         731
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
@@ -1144,7 +1144,7 @@ hold no source to count.
 │       │   ├── rocksdb                          448
 │       │       declared, not built 1
 │       │       postgresql
-│       ├── configure                          13107
+│       ├── configure                          13154
 │       └── cluster                             5926
 └── test/
     └── core/
