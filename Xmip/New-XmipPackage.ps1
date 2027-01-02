@@ -126,7 +126,12 @@ function New-XmipPackage {
     [string] $from = Join-Path -Path $built.Target -ChildPath $built.Folder
 
     foreach ($one in $program) {
-        Copy-Item -LiteralPath (Join-Path -Path $from -ChildPath $one.File) -Destination $bin
+        [string] $file = Join-Path -Path $from -ChildPath $one.File
+
+        if ($built.Folder -like '*release') {
+            Assert-XmipProgramSize -Path $file -Most $one.Most
+        }
+        Copy-Item -LiteralPath $file -Destination $bin
     }
 
     [hashtable] $made = @{
@@ -156,8 +161,8 @@ function Get-XmipPackageProgram {
             The three programs every package carries, and the one list of
             them: xmip-service, the runtime library the operator surfaces
             load, and xmip, the command line. Each as System names its File,
-            with the Folder of the estate cargo builds it in and what cargo
-            Builds there.
+            with the Folder of the estate cargo builds it in, what cargo
+            Builds there, and the Most megabytes it ships at.
 
         .DESCRIPTION
             xmip-service is built at the estate root by Build-XmipService
@@ -190,18 +195,21 @@ function Get-XmipPackageProgram {
         File   = "xmip-service$program"
         Folder = '.'
         Build  = @()
+        Most   = 50
     }
     [pscustomobject] @{
         Kind   = 'Library'
         File   = $library
         Folder = 'module/core/operation/operate'
         Build  = @('build', '--lib')
+        Most   = 25
     }
     [pscustomobject] @{
         Kind   = 'Command'
         File   = "xmip$program"
         Folder = 'module/core/operation/cli'
         Build  = @('build', '--bin', 'xmip')
+        Most   = 20
     }
 }
 

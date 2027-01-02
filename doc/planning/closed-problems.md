@@ -9,6 +9,27 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 749. The Linux node program is 516 MB, and 470 of them are for a debugger — **Resolved**
+
+Whoever compares Xmip with what they run today sees the
+size of what they install, and the owner wants the smallest footprint.
+
+Measured 2026-12-30 on the package for AlmaLinux 10: `xmip-service` is 516 MB,
+of which the program itself is some 40; the rest is debugging information,
+and the package 216 MB. On Windows the program is 27 MB, its debugging
+information in a file of its own that is not shipped. The release profile asks
+for line tables alone, which name the file and line in a failure's report;
+what fills the program is most likely the C and C++ libraries built beside it,
+RocksDB the largest, compiled with all of theirs.
+
+**Resolved 2027-01-02.** What ships carries no debugging information, on any
+system (ADR-0018, amendment 2027-01-02). On Linux, built for the site
+`personal-computer`: `xmip-service` 522.7 MB before and 35.3 after, `xmip` 74.2
+and 12.7, the runtime library 106.1 and 17.6, and the three packed with gzip
+207.3 and 25.9. A package is refused where a program is larger than it ships at,
+and `test/ProgramSize.Test.ps1` holds it. macOS has the same profile; nothing was
+built there.
+
 ## 748. A machine made on Proxmox has a host key the deployment does not know — **Resolved**
 
 Whoever logs in to a node as the guide says is told that

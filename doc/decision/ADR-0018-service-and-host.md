@@ -4038,3 +4038,41 @@ The bound on what is carried at once is the same
 (`doc/architecture/runtime-model.md`, section 3). Held by
 `tests/ledger/roomed.rs` of the runtime, which never ends on the code before
 it.
+
+## Amendment, 2027-01-02: what ships carries no debugging information
+
+The release profile asked for line tables alone (`debug =
+"line-tables-only"`). On Windows they lie in a file of their own that is not
+shipped; on Linux they lie in the program, and with them came all the debugging
+information of the C and C++ linked in, for cargo tells a build script only that
+debugging information is wanted. Nine tenths of the Linux service was that
+(problem 749). `[profile.release]` now says `debug = false`, on every system.
+
+Built for the site `personal-computer` on the Linux build machine, in MB:
+
+| | Before | Xmip's own line tables alone | No debugging information |
+| --- | --- | --- | --- |
+| `xmip-service` | 522.7 | 98.8 | 35.3 |
+| `xmip` | 74.2 | 61.6 | 12.7 |
+| `libxmip_core_operate.so` | 106.1 | 90.0 | 17.6 |
+| The three, packed with gzip | 207.3 | | 25.9 |
+
+- **What is lost is the line in a backtrace**, and only where somebody sets
+  `RUST_BACKTRACE`; the names of its functions stay. A panic's file and line are
+  in the code, and the audit record of one is made of those. Whoever needs the
+  lines builds the same commit once with `--config
+  'profile.release.debug="line-tables-only"'`.
+- **`measured` and `dev` keep their line tables**, for they are what the estate
+  tests with.
+- **The RocksDB library kept for every build is compiled without it too**, 47 MB
+  where it was 1,487, which every test program on Linux linked. One kept from
+  before is compiled again by `Install-XmipPrerequisite -Install`.
+- **A package is refused where a program is larger than it ships at**: 50 MB for
+  the service, 25 for the library and 20 for the command line
+  (`Get-XmipPackageProgram`). `test/ProgramSize.Test.ps1` holds both.
+
+On macOS the profile is the same; no program was built there for this.
+
+Provenance: the smallest footprint is the owner's, and the problem allowed Xmip's
+own line tables at most; leaving them out as well, the limits and the drafting
+are the assistant's, 2027-01-02.

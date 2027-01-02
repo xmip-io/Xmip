@@ -48,12 +48,14 @@ function Get-XmipNativeLibrary {
     [string] $file = $IsWindows ? 'rocksdb.lib' : 'librocksdb.a'
     [string] $library = Join-Path -Path $directory -ChildPath $file
     # On Windows the library is the one compiled with the C runtime linked
-    # in (.cargo/config.toml, crt-static), which Install-XmipNativeLibrary
-    # marks beside it; one compiled before, against the runtime's DLLs, is
+    # in (.cargo/config.toml, crt-static); elsewhere the one without debugging
+    # information, 1.4 GB of it, which Linux carries in every test program linked
+    # with it (problem 749) and Windows keeps in a file of its own.
+    # Install-XmipNativeLibrary marks each beside it, and one without its mark is
     # compiled again.
-    [string] $marked = Join-Path -Path $directory -ChildPath 'rocksdb.crt-static'
-    [bool] $present = [System.IO.File]::Exists($library) -and (
-        -not $IsWindows -or [System.IO.File]::Exists($marked))
+    [string] $mark = $IsWindows ? 'rocksdb.crt-static' : 'rocksdb.no-debug'
+    [string] $marked = Join-Path -Path $directory -ChildPath $mark
+    [bool] $present = [System.IO.File]::Exists($library) -and [System.IO.File]::Exists($marked)
 
     return [pscustomobject]@{
         Kept      = $kept
@@ -156,7 +158,9 @@ function Install-XmipNativeLibrary {
             Root            = $root
             Folder          = 'module/platform/persist/rocksdb'
             TargetDirectory = $build
-            Argument        = @('build')
+            # Without debugging information (Get-XmipNativeLibrary).
+            Argument        = @(
+                'build', '--config', 'profile.dev.package.librocksdb-sys.debug=false')
         }
         if ($Offline) {
             $building.Argument += '--offline'
@@ -184,8 +188,6 @@ function Install-XmipNativeLibrary {
 
     $null = New-Item -ItemType Directory -Path $native.Directory -Force
     Copy-Item -LiteralPath $compiled.FullName -Destination $native.Library -Force
-    if ($IsWindows) {
-        Set-Content -LiteralPath $native.Marked -Value 'compiled with crt-static'
-    }
+    Set-Content -LiteralPath $native.Marked -Value 'compiled as Get-XmipNativeLibrary asks'
     return New-XmipPrerequisiteResult -Name $name -Status 'installed' -Detail $native.Library
 }

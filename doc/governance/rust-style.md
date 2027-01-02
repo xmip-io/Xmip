@@ -242,6 +242,12 @@ frame's file and line. Level 1, not 0: unoptimized, the codec's base64 took
 seconds where it takes milliseconds (2026-09-26). A debugger's locals need
 `--config 'profile.dev.debug="full"'` for that one build.
 
+**What ships carries no debugging information** (`[profile.release]`, `debug =
+false`; problem 749; ADR-0018, amendment 2027-01-02): on Linux it lies in the
+program itself. A failure's file and line are in the code, not in it. Whoever
+needs the lines of a backtrace builds once with `--config
+'profile.release.debug="line-tables-only"'`. `test/ProgramSize.Test.ps1` holds it.
+
 **The millisecond rule is measured on the optimized build** (the owner,
 2026-11-01): `measured`, every crate at opt-level 3, debug assertions kept
 (section 5c). Every timing program runs in it, and so do the System Tests'

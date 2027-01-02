@@ -9257,22 +9257,6 @@ copy with other names nor a rule written another way, and it failed nothing.
 Done when each has one home, the scan is part of
 `test/Duplication.Test.ps1`, and a copy in what ships fails it.
 
-## 749. The Linux node program is 516 MB, and 470 of them are for a debugger
-
-**At GA:** required. Whoever compares Xmip with what they run today sees the
-size of what they install, and the owner wants the smallest footprint.
-
-Measured 2026-12-30 on the package for AlmaLinux 10: `xmip-service` is 516 MB,
-of which the program itself is some 40; the rest is debugging information,
-and the package 216 MB. On Windows the program is 27 MB, its debugging
-information in a file of its own that is not shipped. The release profile asks
-for line tables alone, which name the file and line in a failure's report;
-what fills the program is most likely the C and C++ libraries built beside it,
-RocksDB the largest, compiled with all of theirs.
-
-Done when the Linux and macOS programs ship with line tables of Xmip's own
-code at most, a test holds the size, and before and after are recorded here.
-
 ## 750. The Web check cannot reach a node on another machine
 
 **At GA:** after GA. Only whoever tests Xmip on virtual machines meets it.
