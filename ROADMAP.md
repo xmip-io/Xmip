@@ -202,7 +202,7 @@ from BizTalk.
 - **433.** Refresh and verify provisioned directory membership
 - **444.** Where no directory is present, no TOML directory file signs the
   current user in; asked of the owner 2026-12-08: before the demo or after
-- **758.** Context properties are arrays too, reached by index and name, and read by
+- **758.** A value is a base type or an array with numbered or named index, read by
   Work Processes and Transformations
 
 - **446.** No Receive Location, Send Port or Party names whom to ask

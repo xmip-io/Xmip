@@ -9292,7 +9292,7 @@ or its Locations; and several clusters on the same nodes, each apart.
 
 Done when the owner has chosen, and ADR-0077 says which a grant may reach.
 
-## 758. Context properties are arrays too, reached by index and name, and read by Work Processes and Transformations
+## 758. A value is a base type or an array with numbered or named index, read by Work Processes and Transformations
 
 **At GA:** required. A value of a repeating element is what a Xmip Message with
 several order lines is routed and processed by, and the C ABI hands a property
@@ -9314,18 +9314,22 @@ Xmip Subscription and of a Work Process read the properties. A transform unit is
 handed the Xmip Message with its Context, and the `Stylesheet` unit ignores it.
 There are no distinguished fields, and there are to be none.
 
+He said it again that day: *a value of a base type or an array that can handle
+numbered or named index*.
+
 Needed:
 
 1. **Only promoted fields.** They do what BizTalk's distinguished fields do as
    well, and there are no distinguished fields.
-2. **A Context property is a base type or a named array of one.** So is what an
-   expression results in, on every surface and through the C ABI. Promote takes
-   every value a path finds where its promotion says array.
-3. **A value in an array is reached by number and by name**, in Context properties
-   and in expressions, in the dot notation the `dot` paths have:
-   `message.OrderLine[0]`, counted from 0, and `message.Address['Delivery']`. One
-   that is not there is absent, as a missing property is. A filter comparing a
-   whole array matches where one of its values does, unless it says all.
+2. **A value is a base type, or an array of a base type whose index is a number or
+   a name.** That holds for a Context property and for what an expression results
+   in, on every surface and through the C ABI. Promote takes every value a path
+   finds where its promotion says array.
+3. **The index is written as the `dot` paths write it**, in Context properties and
+   in expressions: `message.OrderLine[0]`, counted from 0, and
+   `message.Address['Delivery']`. One that is not there is absent, as a missing
+   property is. A filter comparing a whole array matches where one of its values
+   does, unless it says all.
 4. **Work Processes read the Context properties**, arrays among them, in every
    place they take a value.
 5. **Transformations read the Context properties**, arrays among them: every
