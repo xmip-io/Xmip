@@ -565,7 +565,6 @@ assign = ["dep:assign"]
 audit = ["dep:audit", "dep:audit-file", "dep:audit-syslog", "dep:audit-windows-event-log"]
 cluster = ["dep:xcluster"]
 contract = ["dep:contract"]
-receive-contracts = ["dep:standard_units"]
 demote = ["dep:demote"]
 event = ["dep:event"]
 identity = ["dep:identity"]
@@ -575,7 +574,7 @@ identity = ["dep:identity"]
 # (`registration::control_manager`). A build that leaves the program out
 # links neither, which cargo refuses as unused dependencies
 # (unused_dependencies, Cargo 1.100).
-node = ["dep:node", "dep:ctrlc", "dep:operate"]
+node = ["dep:node", "dep:ctrlc", "dep:operate", "dep:standard_units"]
 observe = ["dep:observe"]
 party = ["dep:party"]
 path = ["dep:path"]
@@ -870,20 +869,57 @@ transport-zigbee = ["dep:transport-zigbee"]
 # Subscription's filter (ADR-0046, amendment 2026-12-31). A property of the
 # Message or its Stream, `message.Customer`, every node reads. `content`
 # follows a path into the Message's first section, in the path languages
-# this build links: `edi`, a segment, element and component of an EDIFACT or
+# this build links, `edi` say, a segment, element and component of an EDIFACT or
 # X12 interchange (`message.edi("UNH/2/1")`, the message type). `metadata`
 # reads what a Message knows of itself (`message.size`), `contract` the
 # contract a section is held to (`message.section[0].contract`), and
 # `regex` a pattern over any of them (`message.Customer.regex(r"^\d+")`). A
-# filter naming what the build left out is refused as the node starts. A site links those it names (deploy/site). The source and the
-# list of the languages it carries are made in one place,
-# `route_content::ContentSource::linked`, by the route technology's own
-# features, which a language's feature here turns on.
+# filter naming what the build left out is refused as the node starts. A
+# site links those it names (deploy/site). The languages `content` carries
+# are those Promote has, `path-` below (`standard_units::paths::languages`).
 route-content = ["dep:route_content"]
 route-contract = ["dep:route_contract"]
 route-metadata = ["dep:route_metadata"]
 route-regex = ["dep:route_regex"]
-path-edi = ["dep:path_edi", "route-content", "route_content/edi"]
+
+# The technologies the standard units choose among (`xmip-core-unit`), which a
+# site names one by one (problem 740): the contracts a Location or a Port holds
+# its Messages to, the path languages Promote, Demote and a Subscription's
+# filter read by, the OpenPGP engine of Encryption and Signature, and the XSLT
+# engines of Stylesheet. A configuration naming one the build left out is
+# refused as the node starts, in words that say what it has.
+contract-asyncapi = ["standard_units/contract-asyncapi"]
+contract-avro = ["standard_units/contract-avro"]
+contract-csv = ["standard_units/contract-csv"]
+contract-edi-edifact = ["standard_units/contract-edi-edifact"]
+contract-edi-x12 = ["standard_units/contract-edi-x12"]
+contract-fhir = ["standard_units/contract-fhir"]
+contract-fixed-width = ["standard_units/contract-fixed-width"]
+contract-graphql-schema = ["standard_units/contract-graphql-schema"]
+contract-hl7-v2 = ["standard_units/contract-hl7-v2"]
+contract-json-schema = ["standard_units/contract-json-schema"]
+contract-openapi = ["standard_units/contract-openapi"]
+contract-protobuf = ["standard_units/contract-protobuf"]
+contract-regex = ["standard_units/contract-regex"]
+contract-schematron = ["standard_units/contract-schematron"]
+contract-sql = ["standard_units/contract-sql"]
+contract-toml = ["standard_units/contract-toml"]
+contract-toon = ["standard_units/contract-toon"]
+contract-wsdl = ["standard_units/contract-wsdl"]
+contract-xml-schema = ["standard_units/contract-xml-schema"]
+contract-yaml = ["standard_units/contract-yaml"]
+path-xpath = ["standard_units/path-xpath"]
+path-jsonpath = ["standard_units/path-jsonpath"]
+path-dot = ["standard_units/path-dot"]
+path-json-pointer = ["standard_units/path-json-pointer"]
+path-index = ["standard_units/path-index"]
+path-edi = ["standard_units/path-edi"]
+path-hl7-v2 = ["standard_units/path-hl7-v2"]
+path-regex = ["standard_units/path-regex"]
+path-fhirpath = ["standard_units/path-fhirpath"]
+prepare-rpgp = ["standard_units/prepare-rpgp"]
+transform-xrust = ["standard_units/transform-xrust"]
+transform-xslt = ["standard_units/transform-xslt"]
 
 # The cluster's authority, served by the node whose `[provision.node]` names
 # it with `serve`: the premises' own ACME service, with renewal information
@@ -936,7 +972,7 @@ identity-password = { workspace = true, optional = true }
 identity-scram = { workspace = true, optional = true }
 identity-ssh-key = { workspace = true, default-features = false, features = ["authenticate"], optional = true }
 identity-username = { workspace = true, optional = true }
-standard_units = { workspace = true, optional = true }
+standard_units = { workspace = true, default-features = false, optional = true }
 # xmip-service's console stop on every platform: Ctrl+C and Ctrl+Break in a
 # Windows console, SIGINT, SIGTERM and SIGHUP on Linux and macOS, which is how
 # systemd and launchd stop a service. Its unsafe is its own; this crate has none.
@@ -953,7 +989,6 @@ observe = { workspace = true, optional = true }
 operate = { workspace = true, default-features = false, features = ["remote"], optional = true }
 party = { workspace = true, optional = true }
 path = { workspace = true, optional = true }
-path_edi = { workspace = true, optional = true }
 persist = { workspace = true, optional = true }
 prepare = { workspace = true, optional = true }
 process = { workspace = true, optional = true }

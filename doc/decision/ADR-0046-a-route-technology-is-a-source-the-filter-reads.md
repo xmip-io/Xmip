@@ -575,3 +575,13 @@ program.
 Provenance: the owner's word is quoted; what is settled as it was built, and
 the drafting, are the assistant's, on the owner's word of 2026-12-31: *If any
 question arises the answer is Yes*.
+
+## Amendment, 2027-01-02: the path languages a node has are listed once
+
+The amendment of 2026-11-11 kept the list of path languages in the content route
+technology, and the standard units kept another for Promote and Demote. There is
+one, `standard_units::paths::languages`: what a site names, a filter, Promote and
+Demote all read by. `ContentSource::linked` and its feature `edi` are gone;
+`ContentSource::over` is handed the list, by `xmip-service` and by the System
+Tests alike. A path language therefore no longer brings the content route
+technology with it: a site that routes by content names both (problem 740).

@@ -2462,3 +2462,35 @@ Provenance: that the guide's login works is the problem's, found 2026-12-30; the
 owner's word to fix it 2027-01-01; the ways in, and removing what carried the
 key, are the assistant's. Read in Proxmox's `Cloudinit.pm` and cloud-init's
 `cc_ssh.py`, 2027-01-01.
+
+## Amendment, 2027-01-02: a site names its contracts, paths, transformation engines and OpenPGP
+
+One switch of the root crate, `receive-contracts`, linked the standard units and
+with them every contract, every path language, both XSLT engines and OpenPGP
+(problem 740). No site turned it on, so a node built for any site could neither
+hold a document to its schema, promote by a path nor apply a stylesheet; with it,
+the program for `personal-computer` was larger than a package may ship.
+
+- **The switch is gone.** Every node has the standard units. Each contract, path
+  language, transformation engine and OpenPGP is a technology with a feature of
+  its own, `contract-json-schema`, `path-xpath`, `transform-xslt`,
+  `prepare-rpgp`, and a site names it by its repository's name, as it names a
+  transport.
+- **What is not named is not linked**, and a design that names it is refused as the
+  node starts, by name and with those the node has.
+- **The example sites name theirs.** `personal-computer` holds XML and JSON to a
+  schema, reads them by `xpath` and `dot`, and transforms by `xslt`;
+  `hospital-interface` reads by `hl7-v2` and `fhirpath`; `b2b-exchange` by `edi`.
+- **A site may say how large its program is**, `[size]`, by platform, in megabytes of
+  a million bytes. Xmip.Test.Module builds each that does, as it ships, and fails
+  where the program is a quarter of a megabyte from it, either way, so what a change
+  adds is seen in that change, and the number raised or lowered in it.
+
+Measured on Linux, as it ships: `personal-computer` 54.9 MB with everything linked,
+35.3 MB with nothing to validate with, and 46.4 MB with the five it now names;
+`hospital-interface`, with HL7 v2 and FHIR, 32.2 MB.
+
+Provenance: the smallest footprint and naming these as the transports are named are
+the owner's (2026-12-29, problem 740), and the word to build it 2027-01-02; what
+each example site names, the quarter of a megabyte and where the size is written
+are the assistant's.

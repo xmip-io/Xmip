@@ -38,6 +38,9 @@
     said (Get-XmipToolFailure). The timing programs run after every part of
     the landing, alone (Test-XmipMeasuredProgram, rust-style.md section 5c).
 
+    The root crate is the program that ships, so where it is verified alone,
+    by Xmip.Test.Module, its size is held too (Test-XmipSiteSize).
+
     Style: doc/governance/powershell-style.md
 #>
 
@@ -134,6 +137,10 @@ function Test-XmipRustChange {
         if (-not $Alone) {
             return
         }
+    }
+
+    if ($Alone -and '.' -in $crates) {
+        Test-XmipSiteSize -RepositoryRoot $RepositoryRoot
     }
 }
 

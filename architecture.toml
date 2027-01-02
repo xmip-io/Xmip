@@ -151,8 +151,8 @@ record = ["ADR-0015 (amendments 2026-11-24, 2026-11-25, 2026-11-27 and 2026-12-0
 [implementation.arrival-validation]
 name = "Validating bounded Messages at a Receive Location and its Port"
 state = "assembled"
-note = "With `receive-contracts`, `xmip-service` links the standard validators and path units. Startup opens each configured Contract once per active Location. After identity checks, the Location validates the external format. The Port validates the result of the Location's steps. Failure stops publication. Decoding without validation, large-message Contracts and Send Location Contracts still block startup."
-record = ["ADR-0042", "ADR-0031 (amendment 2026-10-05)"]
+note = "`xmip-service` links the contracts and paths its site names, each a `contract-<technology>` or `path-<technology>` feature of the root crate. Startup opens each configured Contract once per active Location. After identity checks, the Location validates the external format. The Port validates the result of the Location's steps. Failure stops publication. Decoding without validation, large-message Contracts and Send Location Contracts still block startup."
+record = ["ADR-0042", "ADR-0031 (amendment 2026-10-05)", "ADR-0015 (amendment 2027-01-02)"]
 
 [implementation.security-profile]
 name = "Security profiles: standard, enterprise, regulated"
@@ -1348,7 +1348,7 @@ dependency = ["xmip-core-library-codec"]
         [xmip.core.route.content]
         inParentRepository = true
         maturity = "scaffolded"
-        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-path", "xmip-core-path-edi"]
+        dependency = ["xmip-core-expression", "xmip-core-message", "xmip-core-path"]
         [xmip.core.route.context]
         inParentRepository = true
         maturity = "scaffolded"
@@ -2704,6 +2704,8 @@ dependency = ["xmip-core-library-codec"]
             "xmip-core-transport-wireless-hart",
             "xmip-core-transport-wireless-m-bus",
             "xmip-core-transport-zigbee",
+            # Its path languages: a node routes by the same list (`incoming.rs`).
+            "xmip-core-unit",
         ]
 
         [xmip.core.test.module]

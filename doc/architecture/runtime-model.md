@@ -1327,8 +1327,9 @@ transport identification, authentication, authorization
 
 Each step at each level is optional and configured on its artifact
 (section 20, *Prepare, Contract, Promote, Transform and Demote at both
-levels*). A node built with `receive-contracts` opens the standard Contract
-validators selected by its started Receive Locations and their Ports at startup.
+levels*). A node opens the Contract validators selected by its started Receive
+Locations and their Ports at startup, of those its site named, and refuses to
+start where one names another.
 After both identity gates, the Location validates first. The Port validates
 the result of the Location's steps. Failure at either level stops publication and names the
 failing artifact in the refusal. No Journey has started at that point.

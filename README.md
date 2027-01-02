@@ -244,8 +244,8 @@ or a Send Port Group.
   order and the values it contains. A Work Process can look up an article
   in the product catalogue or check whether a service is available at the
   customer's site.
-  Builds with `receive-contracts` validate bounded Messages at the Receive
-  Location and its Port
+  A node validates bounded Messages at the Receive Location and its Port,
+  with the Contract technologies its site names
   ([built, in the assembled service](doc/architecture/estate-map.md#arrival-validation)).
   Large-message Contracts still prevent startup.
   *Audited: the validation, and the refusal with its place and reason.*
@@ -883,7 +883,12 @@ an EDIFACT or X12 document says, `message.edi("UNH/2/1") == "ORDERS"`;
 `route-metadata` reads what a Xmip Message knows of itself, `message.size`,
 `route-contract` the contract a section is bound to, and `route-regex` a
 pattern over any of them. A filter naming what the build left out is refused
-as the node starts (ADR-0046, amendments 2026-11-11 and 2026-12-31). A node declaring the `storage` role — its cluster's
+as the node starts (ADR-0046, amendments 2026-11-11 and 2026-12-31). The
+contracts a node validates against, the paths it promotes by, the engines it
+transforms with and OpenPGP are named the same way, `contract-xml-schema`,
+`path-xpath`, `transform-xslt` and `prepare-rpgp` among them, and a design
+naming one the node was not built with is refused as it starts (ADR-0015,
+amendment 2027-01-02). A node declaring the `storage` role — its cluster's
 `[nodes.<node>] roles`, which the slice gives it — is its own embedded
 Storage node, under its
 data directory — `data/storage`, RocksDB for the runtime database and

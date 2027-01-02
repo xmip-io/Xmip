@@ -9,6 +9,29 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 740. A node that validates carries every format there is — **Resolved**
+
+Xmip's footprint is to be as small as possible, and a node that
+reads one format carries twenty.
+
+The owner, 2026-12-29: *Xmip's footprint shall be as small as possible. That is
+why we are in Rust.* `receive-contracts` is one switch: it links
+`xmip-core-unit`, and with it every contract, every path language, both XSLT
+engines and OpenPGP. A site names its transports and its routes one by one
+(`technologies`), and these it cannot. Measured that day, a personal computer's
+node built for release with the switch on, stripped: 37.6 MB before XPath 3.1,
+XSLT 3.0, XML Schema 1.1 and Schematron, 46.8 MB with them, 44.8 MB without the
+`xrust` engine beside Xmip's own. Built for size, the XML engine takes 2.0 MB
+less and checks Schematron's rules 37 percent slower, so it is built for speed.
+
+**Resolved 2027-01-02.** A site names its contracts, paths, transformation engines and
+OpenPGP as it names its transports, and the node links those alone (ADR-0015,
+amendment 2027-01-02). The switch was worse than it looked: no site turned it on, so
+a node built for one could validate nothing. On Linux, as it ships, the program for
+`personal-computer` is 54.9 MB with everything and 46.4 MB with what it names. A
+design naming what the node was not built with is refused in words, and
+Xmip.Test.Module builds the site and holds it to the size its file says.
+
 ## 737. A Message is parsed anew by each step that reads it — **Resolved**
 
 A Message with ten promoted properties is parsed ten

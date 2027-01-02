@@ -65,15 +65,10 @@ use runtime::linked::{
 pub(crate) fn linked(audit: &ProgramAudit) -> Linked {
     authenticate::authenticating(Linked {
         transports: transports(),
-        #[cfg(feature = "receive-contracts")]
         contracts: standard_units::validate::FACTORIES,
-        #[cfg(feature = "receive-contracts")]
         promotion: Some(&standard_units::paths::PROMOTE_UNIT),
-        #[cfg(feature = "receive-contracts")]
         demotion: Some(&standard_units::paths::DEMOTE_UNIT),
-        #[cfg(feature = "receive-contracts")]
         prepares: standard_units::protection::UNITS,
-        #[cfg(feature = "receive-contracts")]
         transforms: standard_units::stylesheet::UNITS,
         sources: sources(),
         engine: engine(),
@@ -136,13 +131,14 @@ fn location(started: runtime::linked::Started<'_>) -> Box<dyn identity::authoriz
 
 /// The route technologies this build carries, each where the site links it:
 /// what a Message knows of itself, the contract it is held to, a pattern
-/// over what is read, and `content`, over the path languages the build links — the source and its
-/// languages made where they are made once,
-/// `route_content::ContentSource::linked`.
+/// over what is read, and `content`, over the path languages the build links, the
+/// ones Promote reads by (`standard_units::paths::languages`).
 pub(crate) fn sources() -> Vec<Box<dyn route::Source>> {
     vec![
         #[cfg(feature = "route-content")]
-        Box::new(route_content::ContentSource::linked()),
+        Box::new(route_content::ContentSource::over(
+            standard_units::paths::languages(),
+        )),
         #[cfg(feature = "route-contract")]
         Box::new(route_contract::ContractSource),
         #[cfg(feature = "route-metadata")]
@@ -495,8 +491,8 @@ mod tests {
         };
         assert!(compiled("message.edi(\"UNH/2/1\")"), "the message type");
         assert!(
-            !compiled("message.dot(\"order.id\")"),
-            "a language the build left out is refused"
+            !compiled("message.telescope(\"order.id\")"),
+            "a language this build does not carry is refused"
         );
     }
 

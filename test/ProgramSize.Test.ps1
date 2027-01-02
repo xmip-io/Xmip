@@ -52,6 +52,40 @@ Describe 'A released program carries no debugging information' {
         }
     }
 
+    It 'holds a node of <Built> MB to the 40 its site says: <Wrong>' -ForEach @(
+        @{ Built = 40.2; Wrong = '' }
+        @{ Built = 39.8; Wrong = '' }
+        @{ Built = 40.4; Wrong = '*40.4 MB, and its site says 40.0*' }
+        @{ Built = 39.6; Wrong = '*39.6 MB, smaller than the 40.0*' }
+    ) {
+        [string] $said = InModuleScope Xmip -Parameters @{ Built = $Built } {
+            param([double] $Built)
+            Get-XmipSiteSizeWrong -Said 40 -Built $Built
+        }
+
+        if ($Wrong) { $said | Should-BeLikeString $Wrong } else { $said | Should-Be '' }
+    }
+
+    It 'builds, as they ship, the sites that say their size, one at least on Linux' {
+        Mock -ModuleName Xmip Invoke-XmipTool {
+            [pscustomobject] @{ Passed = $false; Telling = @('not built here') }
+        }
+        Mock -ModuleName Xmip Get-XmipPackageBinary {
+            [pscustomobject] @{ Target = $TestDrive; Folder = 'release'; Architecture = 'x64' }
+        }
+
+        [object[]] $wrong = @(InModuleScope Xmip -Parameters @{ Root = $script:Root } {
+                param([string] $Root)
+                Test-XmipSiteSize -RepositoryRoot $Root 6> $null
+            })
+
+        if ($IsLinux) { $wrong.Count | Should-BeGreaterThan 0 }
+        foreach ($one in $wrong) { $one.Message | Should-BeLikeString '*not built here*' }
+        Should-Invoke -ModuleName Xmip Invoke-XmipTool -Exactly $wrong.Count -ParameterFilter {
+            $Argument -contains '--release' -and $Argument -contains '--no-default-features'
+        }
+    }
+
     It 'names, for every program of a package on <_>, the most it ships at' -ForEach @(
         'windows', 'linux', 'macos'
     ) {

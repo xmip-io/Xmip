@@ -142,14 +142,15 @@ Records: ADR-0019 (amendments 2026-10-19 and 2026-10-20), ADR-0024 (amendment
 
 #### `arrival-validation`
 
-**Validating bounded Messages at a Receive Location and its Port.** With
-`receive-contracts`, `xmip-service` links the standard validators and path
-units. Startup opens each configured Contract once per active Location. After
+**Validating bounded Messages at a Receive Location and its Port.**
+`xmip-service` links the contracts and paths its site names, each a
+`contract-<technology>` or `path-<technology>` feature of the root crate.
+Startup opens each configured Contract once per active Location. After
 identity checks, the Location validates the external format. The Port
 validates the result of the Location's steps. Failure stops publication.
 Decoding without validation, large-message Contracts and Send Location
 Contracts still block startup. Records: ADR-0042, ADR-0031 (amendment
-2026-10-05).
+2026-10-05), ADR-0015 (amendment 2027-01-02).
 
 #### `artifact-scope`
 
@@ -799,7 +800,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 624914 lines of production
+Where each repository mounts and what it holds: 624934 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -973,21 +974,21 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2742
+│   │   │   ├── path                            2737
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
-│   │   │   ├── transform                       2703
+│   │   │   ├── transform                       2698
 │   │   │   │   ├── xrust                        646
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
 │   │   │   │       xquery
-│   │   │   ├── prepare                         2388
+│   │   │   ├── prepare                         2380
 │   │   │   │   ├── rpgp                         286
 │   │   │   │       declared, not built 9
 │   │   │   │       bzip2  canonicalize  checksum  chunking  envelope  framing
 │   │   │   │        hash  quoted-printable  tar
-│   │   │   ├── route                           1931
+│   │   │   ├── route                           1923
 │   │   │   ├── secret                          1283
 │   │   │   │   ├── dpapi                        254
 │   │   │   │   ├── file                         119
@@ -1015,8 +1016,8 @@ hold no source to count.
 │   │   │   │   ├── csv                          290
 │   │   │   │   ├── asyncapi                     284
 │   │   │   │   └── regex                        235
+│   │   │   ├── unit                             726
 │   │   │   ├── resilience                       718
-│   │   │   ├── unit                             698
 │   │   │   ├── context-operation                407
 │   │   │   ├── schedule                         265
 │   │   │   ├── logic                            180
@@ -1114,7 +1115,7 @@ hold no source to count.
 │   │       └── diagnose                           9
 │   ├── foundation/
 │   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
-│   │   ├── core                                5897
+│   │   ├── core                                5913
 │   │   ├── message                             2283
 │   │   │   ├── avro                             305
 │   │   │   ├── json                             255
@@ -1138,7 +1139,7 @@ hold no source to count.
 │   │   ├── stream                               940
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            88408
+│       ├── runtime                            88410
 │       ├── persist                            41503
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448

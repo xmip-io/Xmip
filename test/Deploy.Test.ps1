@@ -473,6 +473,38 @@ Describe 'Every site becomes a build, or is refused where its target says' {
         $plan.Unlinked | Should-BeCollection @('xmip-core-transport-aws')
     }
 
+    # A contract, a path, an engine and OpenPGP are chosen as a transport is
+    # (ADR-0015, amendment 2027-01-02; problem 740): what the site names and
+    # nothing beside it.
+    It 'links the contracts, paths and engines its site names, and no other' {
+        [string] $path = Join-Path -Path $TestDrive -ChildPath 'validating.xmip'
+        Set-Content -LiteralPath $path -Value @(
+            'target = "server"'
+            'roles = ["receiving"]'
+            'technologies = ["xmip-core-contract-json-schema", "xmip-core-path-dot",'
+            '    "xmip-core-transform-xslt", "xmip-core-prepare-rpgp"]'
+        )
+
+        $plan = Resolve-XmipTestSite -Site $path
+
+        $plan.Unlinked | Should-BeCollection -Count 0
+        @($plan.Features -match '^(contract|path|transform|prepare)-') | Should-BeCollection @(
+            'contract-json-schema', 'path-dot', 'prepare-rpgp', 'transform-xslt')
+    }
+
+    It 'has a feature for every contract, path and engine the units can carry' {
+        [string] $unit = [System.IO.File]::ReadAllText((Join-Path -Path $script:Root -ChildPath (
+                    'module/core/capability/unit/Cargo.toml')))
+        [string[]] $carried = @(
+            [regex]::Matches($unit, '(?m)^((?:contract|path|transform|prepare)-[a-z0-9-]+) = ') |
+                ForEach-Object -Process { $_.Groups[1].Value })
+
+        $carried.Count | Should-BeGreaterThan 20
+        foreach ($feature in $carried) {
+            $script:Read.Cargo.Linked["xmip-core-$feature"] | Should-Be $feature
+        }
+    }
+
     # Site chooses (the owner, 2026-10-20; ADR-0015, amendment 2026-10-20):
     # an archive target is a technology like every other, and the role that
     # archives brings the archive feature, not the targets.

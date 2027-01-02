@@ -72,7 +72,6 @@ BeforeAll {
         'xmip-core-path-edi -> xmip-core-contract-edi-edifact'   = $waveC
         'xmip-core-path-edi -> xmip-core-contract-edi-x12'       = $waveC
         'xmip-core-path-hl7-v2 -> xmip-core-contract-hl7-v2'     = $waveC
-        'xmip-core-route-content -> xmip-core-path-edi'          = $waveC
         'xmip-core-route-regex -> xmip-core-path-regex'          = $waveC
         'xmip-core-transport-mllp -> xmip-core-contract-hl7-v2'  = $waveC
     }

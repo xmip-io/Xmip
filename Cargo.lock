@@ -4792,7 +4792,6 @@ dependencies = [
  "xmip-core-operate",
  "xmip-core-party",
  "xmip-core-path",
- "xmip-core-path-edi",
  "xmip-core-persist",
  "xmip-core-persist-rocksdb",
  "xmip-core-persist-sqlite",
@@ -7692,6 +7691,7 @@ dependencies = [
  "xmip-core-transport-wireless-hart",
  "xmip-core-transport-wireless-m-bus",
  "xmip-core-transport-zigbee",
+ "xmip-core-unit",
 ]
 
 [[package]]

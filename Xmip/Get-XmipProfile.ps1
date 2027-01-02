@@ -140,7 +140,10 @@ function Get-XmipRootCargo {
             under <alias>, through the root's [workspace.dependencies]
             (Resolve-XmipCargoPackage; transport-tcp links
             xmip-core-transport-tcp; audit links xmip-core-audit-syslog on
-            Unix).
+            Unix). A feature that only passes one on, `<alias>/<feature>`, links
+            what the crate passed to links by it: path-edi turns on
+            `standard_units/path-edi`, by which xmip-core-unit links
+            xmip-core-path-edi (Get-XmipPassedTechnology).
             Required is xmip-service's [[bin]] required-features, the one
             place that says what the program cannot be built without.
             Enables maps each feature to what it turns on, as [features]
@@ -158,8 +161,9 @@ function Get-XmipRootCargo {
     $features = Get-TomlValue -Node $cargo -Name 'features' -Default @{}
     [hashtable] $workspace = Get-XmipWorkspaceDependency -RepositoryRoot $Root
     [hashtable] $packageOf = @{}
+    [object[]] $entries = @(Read-XmipCargoDependency -Path $manifest)
 
-    foreach ($entry in @(Read-XmipCargoDependency -Path $manifest)) {
+    foreach ($entry in $entries) {
         if ($entry.Table -match '^(target\..+\.)?dependencies$') {
             [hashtable] $named = @{ Key = $entry.Key; Pair = $entry.Pair; Workspace = $workspace }
             $packageOf[$entry.Key] = Resolve-XmipCargoPackage @named
@@ -180,6 +184,16 @@ function Get-XmipRootCargo {
         }
     }
 
+    [hashtable] $passing = @{
+        Root = $Root; Entry = $entries; Workspace = $workspace; Enables = $enables
+    }
+
+    foreach ($passed in @(Get-XmipPassedTechnology @passing)) {
+        if (-not $linked.ContainsKey($passed.Technology)) {
+            $linked[$passed.Technology] = $passed.Feature
+        }
+    }
+
     $service = @(Get-TomlValue -Node $cargo -Name 'bin' -Default @()) |
         Where-Object { (Get-TomlValue -Node $_ -Name 'name') -ceq 'xmip-service' }
 
@@ -188,5 +202,83 @@ function Get-XmipRootCargo {
         Linked   = $linked
         Required = @(Get-TomlValue -Node $service -Name 'required-features' -Default @())
         Enables  = $enables
+    }
+}
+
+
+function Get-XmipPassedTechnology {
+    <#
+        .SYNOPSIS
+            Each technology a feature of the root links through another crate
+            of the estate, and that feature: Technology and Feature.
+
+        .DESCRIPTION
+            Only a feature that links nothing of its own, no `dep:`, is read
+            so: transport-http turns on a presenter of its transport's too,
+            and is the transport's feature, not the presenter's.
+
+        .PARAMETER Entry
+            The root manifest's dependency entries, as read
+            (Read-XmipCargoDependency).
+
+        .PARAMETER Workspace
+            The root's [workspace.dependencies], each key to its package.
+
+        .PARAMETER Enables
+            Each feature of the root to what it turns on.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory)]
+        [string] $Root,
+
+        [Parameter(Mandatory)]
+        [object[]] $Entry,
+
+        [Parameter(Mandatory)]
+        [hashtable] $Workspace,
+
+        [Parameter(Mandatory)]
+        [hashtable] $Enables
+    )
+
+    [hashtable] $mount = @{}
+    [hashtable] $read = @{}
+
+    foreach ($one in $Entry) {
+        if ($one.Table -eq 'workspace.dependencies') {
+            $mount[$one.Key] = Get-XmipCargoValue -Pair $one.Pair -Name 'path'
+        }
+    }
+
+    foreach ($feature in $Enables.Keys) {
+        if (@($Enables[$feature] -like 'dep:*').Count -gt 0) {
+            continue
+        }
+
+        foreach ($item in $Enables[$feature]) {
+            if ($item -notmatch '^(?<alias>[^/?]+)/(?<feature>.+)$' -or
+                -not $mount[$Matches['alias']]) {
+                continue
+            }
+
+            [string] $alias = $Matches['alias']
+            [string] $passed = $Matches['feature']
+
+            if (-not $read.ContainsKey($alias)) {
+                [string] $path = Join-Path -Path $Root -ChildPath $mount[$alias] 'Cargo.toml'
+                $read[$alias] = Get-TomlValue -Node (Read-XmipToml -Path $path) -Name 'features'
+            }
+
+            foreach ($link in @(Get-TomlValue -Node $read[$alias] -Name $passed -Default @())) {
+                if ($link -match '^dep:(.+)$' -and $Workspace[$Matches[1]] -like 'xmip-*') {
+                    [pscustomobject] @{
+                        Technology = $Workspace[$Matches[1]]
+                        Feature    = $feature
+                    }
+                }
+            }
+        }
     }
 }

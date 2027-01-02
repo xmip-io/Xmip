@@ -21,4 +21,6 @@ technologies = [
   "xmip-core-contract-hl7-v2",
   "xmip-core-transport-http",
   "xmip-core-contract-fhir",
+  "xmip-core-path-hl7-v2",
+  "xmip-core-path-fhirpath",
 ]

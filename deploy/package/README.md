@@ -99,18 +99,30 @@ technologies = [
   "xmip-core-transport-sftp",
   "xmip-core-transport-smtp",
   "xmip-core-transport-imap",
+  "xmip-core-identity-mutual-tls",
   "xmip-core-identity-location",
   "xmip-core-route-content",
   "xmip-core-route-contract",
   "xmip-core-route-metadata",
   "xmip-core-route-regex",
   "xmip-core-path-edi",
+  "xmip-core-path-xpath",
+  "xmip-core-path-dot",
+  "xmip-core-contract-xml-schema",
+  "xmip-core-contract-json-schema",
+  "xmip-core-transform-xslt",
 ]
+
+[size]
+linux-x64 = 46.4
 ```
 
 `xmip-core-identity-location` is the `location` policy, which admits at
 each Location the node starts what its configuration says; without a
-policy nothing is permitted. The other example sites are `b2b-exchange`,
+policy nothing is permitted. The contracts, paths and transformation engines
+are chosen as the transports are: a design that names another is refused as
+the node starts. `[size]` is how many megabytes the program may be on a
+platform, which Xmip's own tests hold; yours needs none. The other example sites are `b2b-exchange`,
 `factory-gateway`, `field-sensor` and `hospital-interface`. What a target
 and a role bring is under `deploy/profile/`.
 

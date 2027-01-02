@@ -25,6 +25,10 @@ roles = ["receiving", "work-processing", "sending", "monitoring", "storage"]
 # are routed: the `content` route technology, over the `edi` path language,
 # reads an EDIFACT or X12 interchange's message type and recipient
 # (ADR-0046, amendment 2026-11-11); the System Tests' flows route by them.
+# An XML or a JSON document is held to its schema, read by `xpath` or the
+# content selector `dot` into the context and into a filter, and an XML one
+# transformed by an XSLT stylesheet: each contract, path and engine is chosen
+# here as a transport is (ADR-0015, amendment 2027-01-02).
 # What a Message knows of itself, the contract it is bound to and a pattern
 # over either are route technologies too.
 # Each sign-in mechanism is a module of its own (ADR-0068): a Party known by
@@ -44,4 +48,15 @@ technologies = [
   "xmip-core-route-metadata",
   "xmip-core-route-regex",
   "xmip-core-path-edi",
+  "xmip-core-path-xpath",
+  "xmip-core-path-dot",
+  "xmip-core-contract-xml-schema",
+  "xmip-core-contract-json-schema",
+  "xmip-core-transform-xslt",
 ]
+
+# How large xmip-service is, in megabytes of a million bytes, by the platform
+# it was measured on. Xmip.Test.Module builds it and holds it to this, so what
+# a change adds is seen in the change (ADR-0015, amendment 2027-01-02).
+[size]
+linux-x64 = 46.4

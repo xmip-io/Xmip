@@ -9154,26 +9154,6 @@ as XML, and a `method` that is none of the standard's panics inside `xrust`,
 which the step's own guard catches. Needed: both reported to `xrust` and
 mended there, or the engine let go now that another serves XSLT 1.0.
 
-## 740. A node that validates carries every format there is
-
-**At GA:** required. Xmip's footprint is to be as small as possible, and a node that
-reads one format carries twenty.
-
-The owner, 2026-12-29: *Xmip's footprint shall be as small as possible. That is
-why we are in Rust.* `receive-contracts` is one switch: it links
-`xmip-core-unit`, and with it every contract, every path language, both XSLT
-engines and OpenPGP. A site names its transports and its routes one by one
-(`technologies`), and these it cannot. Measured that day, a personal computer's
-node built for release with the switch on, stripped: 37.6 MB before XPath 3.1,
-XSLT 3.0, XML Schema 1.1 and Schematron, 46.8 MB with them, 44.8 MB without the
-`xrust` engine beside Xmip's own. Built for size, the XML engine takes 2.0 MB
-less and checks Schematron's rules 37 percent slower, so it is built for speed.
-
-Needed: a site that names the contracts, paths, transformations and preparations
-it uses, as it names its transports; the units linking those alone; a design that
-names one the node was not built with refused in words, as now; and the size of
-a node held by a test, so that what a change adds is seen in the change.
-
 ## 743. The prerequisites name packages that AlmaLinux 10 does not have
 
 **At GA:** required. An operator who prepares an AlmaLinux 10 computer from the
