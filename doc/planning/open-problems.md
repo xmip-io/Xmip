@@ -9310,3 +9310,47 @@ Needed:
 Done when one Xmip Message with several order lines has them promoted as one
 array, is routed by a value reached by number and by one reached by name, and has
 both read by a Work Process and by a stylesheet.
+
+## 759. No node runs in Podman inside a virtual machine
+
+**At GA:** required. Containers and virtual machines are where Xmip runs at its
+users; processes on one computer are for tests and demos. A container in a virtual
+machine is not made by anything in the estate, and has never been run.
+
+The owner, 2027-01-02: *Containers on Hyper-V, Proxmox and VMware, the main target
+being Windows, Linux and Proxmox*; asked whether a container on Proxmox is
+Proxmox's own kind (LXC) or Podman's: *Podman in a virtual machine*; and: *nodes as
+processes for tests and demos. Containers and VMs for runtime. Xmip promotes
+Windows & Linux and certainly Proxmox*.
+
+As it stands `Deploy-XmipEnvironment` makes machines on Hyper-V, libvirt and
+Proxmox, one node each, and puts no Podman on them. `Start-XmipTest -Container`
+makes containers, for the System Tests alone, on the computer it runs on: WSL
+containers on Windows and Podman on Linux (ADR-0015, amendment 2026-11-25). The
+container image of every release (ADR-0015, clause 4) is not built.
+
+Needed:
+
+1. **The cluster file says which machine holds which containers**, in the one file
+   both levels are written in. How many, and where, is the user's.
+2. **`Deploy-XmipEnvironment` makes the Linux machine with Podman on it**, rootless,
+   its packages and the image taken from the media, so that it works offline.
+3. **The image of a release**, signed, holding `xmip-service` and no configuration.
+   The user may run another.
+4. **A node in a container is a node**: started with its machine and again after a
+   restart, its Storage, audit and secrets kept outside the container, upgraded
+   and taken down as a node on a machine is.
+5. **Nodes find each other by name** across the containers of one machine and of
+   several, and between containers and nodes on machines, over mutual TLS as
+   everywhere.
+6. **The System Tests roll on it**, and take the containers away at the end
+   (problem 210).
+
+Hyper-V, libvirt and Proxmox are the goal. VMware is no major goal: *if it can
+run on VMware, fine* (the same day; problem 326). These containers are Linux: a
+Windows node runs on a Windows machine, and Windows containers stay problem 209.
+Podman itself is unproven by a run (problem 211), which comes first.
+
+Done when one cluster file puts a cluster's nodes in Podman inside virtual machines
+on Hyper-V, libvirt and Proxmox, with nothing changed but where the machines are
+made, and the System Tests pass on each.

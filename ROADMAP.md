@@ -202,6 +202,7 @@ from BizTalk.
   current user in; asked of the owner 2026-12-08: before the demo or after
 - **758.** A value is a base type or an array with numbered or named index, read by
   Work Processes and Transformations
+- **759.** No node runs in Podman inside a virtual machine
 
 - **446.** No Receive Location, Send Port or Party names whom to ask
 - **447.** A Location names its own secret instead of its Party
