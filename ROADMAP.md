@@ -39,7 +39,7 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next** (the owner, 2026-12-31): 737, 740 and 735, in that order.
+- **Next** (the owner, 2026-12-31): 740 and 735, in that order.
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -167,7 +167,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
 - **735.** A Schematron finding its author marked as a warning refuses the Message
-- **737.** A Message is parsed anew by each step that reads it
 - **740.** A node that validates carries every format there is
 - **743.** The prerequisites name packages that AlmaLinux 10 does not have
 - **746.** The same code stands in more than one place
@@ -203,6 +202,8 @@ from BizTalk.
 - **433.** Refresh and verify provisioned directory membership
 - **444.** Where no directory is present, no TOML directory file signs the
   current user in; asked of the owner 2026-12-08: before the demo or after
+- **758.** Context properties are arrays too, reached by index and name, and read by
+  Work Processes and Transformations
 
 - **446.** No Receive Location, Send Port or Party names whom to ask
 - **447.** A Location names its own secret instead of its Party

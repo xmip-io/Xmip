@@ -799,7 +799,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 624510 lines of production
+Where each repository mounts and what it holds: 624914 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -973,11 +973,11 @@ hold no source to count.
 │   │   │   │   ├── self-signed                   76
 │   │   │   │       declared, not built 1
 │   │   │   │       platform
-│   │   │   ├── path                            2729
+│   │   │   ├── path                            2742
 │   │   │   │   ├── fhirpath                     678
 │   │   │   │   ├── edi                          354
 │   │   │   │   └── hl7-v2                       319
-│   │   │   ├── transform                       2627
+│   │   │   ├── transform                       2703
 │   │   │   │   ├── xrust                        646
 │   │   │   │       declared, not built 8
 │   │   │   │       handlebars  jolt  jq  jsonata  liquid  mustache  tera
@@ -1008,8 +1008,8 @@ hold no source to count.
 │   │   │   │   ├── yaml                         569
 │   │   │   │   ├── wsdl                         463
 │   │   │   │   ├── openapi                      439
-│   │   │   │   ├── schematron                   428
-│   │   │   │   ├── xml-schema                   389
+│   │   │   │   ├── schematron                   432
+│   │   │   │   ├── xml-schema                   385
 │   │   │   │   ├── toml                         358
 │   │   │   │   ├── fhir                         322
 │   │   │   │   ├── csv                          290
@@ -1135,10 +1135,10 @@ hold no source to count.
 │   │   ├── context                             1609
 │   │   ├── event                               1402
 │   │   ├── journey                             1105
-│   │   ├── stream                               803
+│   │   ├── stream                               940
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            88230
+│       ├── runtime                            88408
 │       ├── persist                            41503
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448

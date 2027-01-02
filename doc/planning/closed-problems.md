@@ -9,6 +9,25 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 737. A Message is parsed anew by each step that reads it — **Resolved**
+
+A Message with ten promoted properties is parsed ten
+times, and the time counts against the millisecond.
+
+Found 2026-12-29 checking the order of parsing, validation, addressing and
+transformation (`runtime-model.md`, section 20): `Check::apply`
+(`runtime/src/receiving/contracts/execute.rs`) makes a new `path::Content` for
+every Promote, so the form a path parses is shared by none of them, and the
+Contract before and the Transform after each parse the same Stream again.
+
+**Resolved 2027-01-02.** A Xmip Stream's parsed form is kept beside it while its steps
+and the routing run, and Validate, Promote, Demote, Transform and a Xmip Subscription's
+filters take the same one (ADR-0066, amendment 2027-01-02). Measured with a schema
+bound, two Promotes and a last step: JSON of 2.3 KB 135 µs before and 52 µs after,
+XML of 1.9 KB 446 µs and 268 µs.
+`arrival/tests/parsed_once.rs` in the runtime holds it. A step that makes a new
+Xmip Stream has it parsed anew, so two Demotes after each other parse twice.
+
 ## 749. The Linux node program is 516 MB, and 470 of them are for a debugger — **Resolved**
 
 Whoever compares Xmip with what they run today sees the

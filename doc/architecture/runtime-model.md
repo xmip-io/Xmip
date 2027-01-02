@@ -1804,6 +1804,12 @@ Message however many paths read it: the whole document for XPath and
 JSONPath, only the segment an `edi` path cuts or the field an `hl7-v2` path
 cuts (ADR-0066, amendments 2026-11-14 and 2026-11-15).
 
+**What one step parsed, the next one reads.** A Xmip Stream's parsed form, a JSON value
+or an XML document, is kept beside the Xmip Stream while its steps and the routing
+after them run: Validate, Promote, Demote, Transform and a Xmip Subscription's filters
+take the same one. It is let go when a step makes a new Xmip Stream, which is parsed
+anew, and when the routing is done (ADR-0066, amendment 2027-01-02).
+
 **A Path's prefixes are its configuration's.** A Path is a language, an
 expression and a `namespaces` table binding each prefix the expression uses
 to a URI; the language receives the table as it compiles, a prefix resolves

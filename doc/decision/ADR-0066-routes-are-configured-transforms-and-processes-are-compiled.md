@@ -2055,3 +2055,44 @@ is 1.0 alone and no longer kept; mending `xrust`, 1.0 with 3.0 in part.
 Evidence, 2026-12-29, Linux, by the W3C's own suites over the fork: XPath 3.1,
 22,382 of 22,382 that apply; XSLT 3.0, 99.2 percent, each failure explained;
 XSLT 3.0 streaming, 98.9 percent; XML, 99.82 percent.
+
+## Amendment, 2027-01-02: the steps over one Xmip Stream parse it once
+
+A Contract, each promoted property, a demotion and a stylesheet each parsed the
+Xmip Stream for itself (problem 737). The parsed form, a JSON value or an XML document,
+now lies beside the Xmip Stream, as its text in UTF-8 does, and every step takes it.
+
+- **It is kept while the steps and the routing run, and no longer.** A parsed
+  document is many times the size of its bytes, and the Xmip Stream lives until it is
+  sent. Who wants it kept holds it (`BaseStream::keep_forms`), and it goes with the
+  last one that does. The Xmip Stream is as immutable as it was: the form is read from
+  it and changes nothing of it.
+- **A step that makes a new Xmip Stream ends it.** The new one is parsed anew by the
+  first step that reads it, so two Demotes after each other parse twice.
+- **A refusal is kept as it was said**, and a Xmip Stream that could not be read is not
+  refused and is read again.
+- **Demote takes the value over** where it edits JSON, for nothing reads the Xmip Stream
+  after it. For XML it shares the document its paths read, and parses beside it
+  only what its writes are placed against.
+- **The contract every unit is written to is unchanged**, and so is the C ABI. A
+  transform unit may answer `transform_stream`; one that does not is given the
+  content a piece at a time, as `Script` and the converting units are. The `xrust`
+  engine has a tree of its own and parses for itself.
+
+Measured on Linux, Validate with a schema bound, two Promotes and a last step, the
+median of 200 in the `measured` profile:
+
+| Content | Before | After |
+| --- | --- | --- |
+| JSON, 2.3 KB, Demote last | 135 µs | 52 µs |
+| JSON, 68 KB, Demote last | 3.20 ms | 1.26 ms |
+| XML, 1.9 KB, a stylesheet last | 446 µs | 268 µs |
+| XML, 58 KB, a stylesheet last | 7.65 ms | 4.29 ms |
+
+Considered: a form given from step to step, which changes what every unit is
+written to; and one kept for as long as the Xmip Stream is, which holds every Xmip Message's
+document in memory until it is sent.
+
+Provenance: one parsed form for a Xmip Stream, kept until a step makes a new one, is
+problem 737 as it was written; where it is kept and the drafting are the
+assistant's, 2027-01-02.

@@ -45,7 +45,7 @@ BeforeAll {
         [pscustomobject]@{
             Word    = 'Stream'
             Pattern = [regex]($mtn + $own + '\bStreams?\b' + $mtnAfter)
-            Ceiling = 676
+            Ceiling = 674
         }
         [pscustomobject]@{
             Word    = 'Message'

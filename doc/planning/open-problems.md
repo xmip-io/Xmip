@@ -9154,19 +9154,6 @@ as XML, and a `method` that is none of the standard's panics inside `xrust`,
 which the step's own guard catches. Needed: both reported to `xrust` and
 mended there, or the engine let go now that another serves XSLT 1.0.
 
-## 737. A Message is parsed anew by each step that reads it
-
-**At GA:** required. A Message with ten promoted properties is parsed ten
-times, and the time counts against the millisecond.
-
-Found 2026-12-29 checking the order of parsing, validation, addressing and
-transformation (`runtime-model.md`, section 20): `Check::apply`
-(`runtime/src/receiving/contracts/execute.rs`) makes a new `path::Content` for
-every Promote, so the form a path parses is shared by none of them, and the
-Contract before and the Transform after each parse the same Stream again.
-Needed: one parsed form for a Stream, kept until a step makes a new Stream, that
-Validate, Promote, Demote and Transform take; measured before and after.
-
 ## 740. A node that validates carries every format there is
 
 **At GA:** required. Xmip's footprint is to be as small as possible, and a node that
@@ -9304,3 +9291,48 @@ grants carry today; a grant that reaches part of a cluster, an Xmip Application
 or its Locations; and several clusters on the same nodes, each apart.
 
 Done when the owner has chosen, and ADR-0077 says which a grant may reach.
+
+## 758. Context properties are arrays too, reached by index and name, and read by Work Processes and Transformations
+
+**At GA:** required. A value of a repeating element is what a Xmip Message with
+several order lines is routed and processed by, and the C ABI hands a property
+over as one value, which is not changed after GA.
+
+The owner, 2027-01-02: *BizTalk makes a difference of promoted fields and
+distinguished fields. BizTalk does not handle arrays of promoted or distinguished
+fields. I'd like Xmip to only have promoted fields, working as distinguished
+fields as well, in singular or array*; *the context properties have to be
+accessible from Work Processes and Transformations, not just expressions in
+subscriptions forming a route*; *an expression can result in a base type or an
+array of base types*; *named array, indexes should be supported by context
+properties and expressions*, by name too, *like [array]['A name of something']*;
+and *dot notation has been discussed before, so it should be in there*.
+
+As it stands a property is one value (`ScalarValue`), a path that finds several
+promotes the first, and an expression results in one value. The expressions of a
+Xmip Subscription and of a Work Process read the properties. A transform unit is
+handed the Xmip Message with its Context, and the `Stylesheet` unit ignores it.
+There are no distinguished fields, and there are to be none.
+
+Needed:
+
+1. **Only promoted fields.** They do what BizTalk's distinguished fields do as
+   well, and there are no distinguished fields.
+2. **A Context property is a base type or a named array of one.** So is what an
+   expression results in, on every surface and through the C ABI. Promote takes
+   every value a path finds where its promotion says array.
+3. **A value in an array is reached by number and by name**, in Context properties
+   and in expressions, in the dot notation the `dot` paths have:
+   `message.OrderLine[0]`, counted from 0, and `message.Address['Delivery']`. One
+   that is not there is absent, as a missing property is. A filter comparing a
+   whole array matches where one of its values does, unless it says all.
+4. **Work Processes read the Context properties**, arrays among them, in every
+   place they take a value.
+5. **Transformations read the Context properties**, arrays among them: every
+   transform unit, a stylesheet as `xsl:param`.
+6. **The expressions of a Xmip Subscription read them** as they do today, and
+   arrays.
+
+Done when one Xmip Message with several order lines has them promoted as one
+array, is routed by a value reached by number and by one reached by name, and has
+both read by a Work Process and by a stylesheet.

@@ -7708,6 +7708,7 @@ dependencies = [
  "xmip-core-library-file",
  "xmip-core-message",
  "xmip-core-node",
+ "xmip-core-stream",
 ]
 
 [[package]]
@@ -7730,6 +7731,7 @@ dependencies = [
  "xmip-core",
  "xmip-core-library-codec",
  "xmip-core-library-file",
+ "xmip-core-stream",
  "xmip-core-transform",
 ]
 

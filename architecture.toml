@@ -1079,7 +1079,7 @@ dependency = ["xmip-core-library-codec"]
     architecturalDomain = "Capability"
     repositoryRole = "common-capability"
     maturity = "scaffolded"
-    dependency = ["xmip-core", "xmip-core-node", "xmip-core-message", "xmip-core-library-codec"]
+    dependency = ["xmip-core", "xmip-core-node", "xmip-core-message", "xmip-core-stream", "xmip-core-library-codec"]
         [xmip.core.transform.handlebars]
         maturity = "reserved"
         [xmip.core.transform.jolt]
@@ -1106,7 +1106,7 @@ dependency = ["xmip-core-library-codec"]
         maturity = "scaffolded"
         description = "Xmip's own XSLT engine for the Stylesheet unit, XSLT 3.0, 2.0 and 1.0: a stylesheet compiled once for every thread, includes read from beside it and never over a network. A xmip-core-transform technology."
         specification = "W3C XSLT 3.0"
-        dependency = ["xmip-core-transform", "xmip-core-library-codec"]
+        dependency = ["xmip-core-transform", "xmip-core-library-codec", "xmip-core-stream"]
 
     [xmip.core.unit]
     description = "The standard units: Xmip's built-in module xmip of compiled units at receive, process and send, each implemented in its capability and opened here with the technologies it chooses among."
