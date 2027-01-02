@@ -9134,16 +9134,6 @@ bound, by name, where XML Schema reads the files beside its own. Needed: the
 files below the schema's own folder, by a relative reference, and never an
 address (ADR-0045).
 
-## 735. A Schematron finding its author marked as a warning refuses the Message
-
-**At GA:** required. Peppol's and the European invoice's rules mark some
-findings `flag="warning"`, and a sender is not to be refused for one.
-
-Found 2026-12-29 putting `schematron` on the XML engine, which reads `role` and `flag`.
-A `ValidationIssue` carries no severity, so every finding is a departure, as
-before. Needed: a severity on the issue, through the C ABI and every surface
-that shows one, and a Message refused by an error alone.
-
 ## 736. The `xrust` engine writes HTML as XML, and an output method it does not know ends in a panic
 
 **At GA:** after GA. Xmip's own engine writes what `xsl:output` names, for the

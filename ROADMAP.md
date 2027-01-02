@@ -39,7 +39,7 @@ of December. So let's say the 10th of December. So hold me back.*
 
 ## 2. After the demo
 
-- **Next** (the owner, 2026-12-31): 735.
+- **Next** is the owner's to say: what was put in order on 2026-12-31 has landed.
   Predictability is King.
 - **Consolidate common behavior across Xmip** (owner request, 2026-12-23).
   Map responsibilities and dependencies across repositories and crates.
@@ -166,7 +166,6 @@ every module pluggable, and no Message lost or held when a node stops.
 - **672.** Operations regression checks are out of step with accepted behaviour
 - **692.** Investigate Web Monitor response time during Chaos
 - **693.** Rehearse installation, configuration and deployment at an air-gapped site
-- **735.** A Schematron finding its author marked as a warning refuses the Message
 - **743.** The prerequisites name packages that AlmaLinux 10 does not have
 - **746.** The same code stands in more than one place
 

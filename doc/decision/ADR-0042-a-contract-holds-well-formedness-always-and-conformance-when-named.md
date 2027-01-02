@@ -334,3 +334,34 @@ Evidence, 2026-12-29, Linux, over the fork: the W3C's XML Schema 1.1 suite,
 99.41 percent; the Schematron conformance suite, 46 of 50, the four explained;
 the European invoice's rules (EN 16931), 1203 of 1203. A conforming order is
 validated in 8 µs in the median.
+
+## Amendment, 2027-01-02: an issue has a severity, and an error alone refuses
+
+Every issue refused the Xmip Message it was found in. Peppol's rules and those of
+the European invoice mark some findings `flag="warning"`, which their authors say
+and do not refuse for, so a Party that broke none of the rules that bind was
+turned away (problem 735).
+
+- **An issue is an error, a warning or information**, `xcore::Severity`. A Xmip Stream
+  is valid when none of its issues is an error. Every contract's issue is an
+  error unless the contract says otherwise, and `schematron` alone does today.
+- **Schematron reads what the author marked.** An assertion's own `flag`, `role` or
+  `severity`, else its rule's `flag` or `role`: `fatal` and `error` are an error,
+  `warning` and `warn` a warning, `information` and `info` information, in any case of
+  letters. Where several are named the most severe counts. No mark, or a word not
+  among them, is an error.
+- **Through the C ABI** a diagnostic says it, `XMIP_SEVERITY_ERROR`, `_WARNING` or
+  `_INFORMATION`, in four bytes the structure had unused, so its size is as it was:
+  the one severity the audit crosses with, now in `xmip_module.h` for both
+  headers. A number not known is read as an error, and the status decides: a
+  stream answered `XMIP_E_CONTRACT` is refused whatever its diagnostics say. `validate` answers `XMIP_OK` with what it found where none
+  of it is an error.
+- **What is let through is not lost.** The node audits `contract.warned`, once for
+  each Xmip Message and Contract: the artifact, how many findings, the code of each rule and the
+  Xmip Message's ID. The words of a finding may quote the content, so they are left out, as
+  they are of a refusal. The record is written behind the Xmip Message, which does not
+  wait for it, and every surface that reads the audit shows it.
+
+Provenance: that a warning must not refuse is the problem's, found 2026-12-29 and put
+in order by the owner 2026-12-31, started on the owner's word 2027-01-02. The words read, the
+unmarked one an error, and the audit are the assistant's.

@@ -248,7 +248,10 @@ or a Send Port Group.
   with the Contract technologies its site names
   ([built, in the assembled service](doc/architecture/estate-map.md#arrival-validation)).
   Large-message Contracts still prevent startup.
-  *Audited: the validation, and the refusal with its place and reason.*
+  A rule whose author marked it as a warning, as Peppol's and the European
+  invoice's do, refuses nothing: an error alone does.
+  *Audited: the validation, the refusal with its place and reason, and each
+  warning a Message was let through with.*
 - **Message.** A unit of content and context formed from a Stream.
   Validation precedes acceptance and publication. The content is immutable and
   recorded in the Ledger before delivery.

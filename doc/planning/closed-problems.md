@@ -9,6 +9,22 @@ A problem moves here, whole and under its own number, in the change that
 resolves it, and the last one closed comes first. `test/OpenProblem.Test.ps1`
 holds it.
 
+## 735. A Schematron finding its author marked as a warning refuses the Message — **Resolved**
+
+Peppol's and the European invoice's rules mark some
+findings `flag="warning"`, and a sender is not to be refused for one.
+
+Found 2026-12-29 putting `schematron` on the XML engine, which reads `role` and `flag`.
+A `ValidationIssue` carried no severity, so every finding was a departure.
+
+**Resolved 2027-01-02.** An issue is an error, a warning or information, and a
+Xmip Message is refused by an error alone (ADR-0042, amendment 2027-01-02). `schematron`
+reads the author's `flag`, `role` or `severity`, an assertion's own before its rule's,
+and what is not marked is an error. The C ABI's diagnostic says it too. What is let
+through is audited as `contract.warned`, with the codes of the rules and never the
+content, and every surface that reads the audit shows it. `arrival/tests/warned.rs`
+in the runtime holds it.
+
 ## 740. A node that validates carries every format there is — **Resolved**
 
 Xmip's footprint is to be as small as possible, and a node that

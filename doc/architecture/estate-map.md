@@ -800,7 +800,7 @@ what it received. Records: ADR-0031 (amendment 2026-10-02).
 
 ## The tree
 
-Where each repository mounts and what it holds: 624934 lines of production
+Where each repository mounts and what it holds: 625200 lines of production
 source, every file charged to the deepest repository containing it, so a
 parent is its own code and never its children added again. Counted by
 `Get-XmipSourceFile`, which is also what `test/Rust.Style.Test.ps1` gates file
@@ -995,7 +995,7 @@ hold no source to count.
 │   │   │   │   ├── keychain                      96
 │   │   │   │       declared, not built 5
 │   │   │   │       aws-kms  azure-key-vault  keyring  pkcs11  vault
-│   │   │   ├── contract                        1169
+│   │   │   ├── contract                        1230
 │   │   │   │   ├── json-schema                 3401
 │   │   │   │   ├── avro                         958
 │   │   │   │   ├── graphql-schema               935
@@ -1008,8 +1008,8 @@ hold no source to count.
 │   │   │   │   ├── hl7-v2                       600
 │   │   │   │   ├── yaml                         569
 │   │   │   │   ├── wsdl                         463
+│   │   │   │   ├── schematron                   461
 │   │   │   │   ├── openapi                      439
-│   │   │   │   ├── schematron                   432
 │   │   │   │   ├── xml-schema                   385
 │   │   │   │   ├── toml                         358
 │   │   │   │   ├── fhir                         322
@@ -1114,7 +1114,7 @@ hold no source to count.
 │   │       ├── declaration                      142
 │   │       └── diagnose                           9
 │   ├── foundation/
-│   │   ├── abi                                11834  C# 6341 · Rust 5098 · PowerShell 395
+│   │   ├── abi                                11856  C# 6356 · Rust 5105 · PowerShell 395
 │   │   ├── core                                5913
 │   │   ├── message                             2283
 │   │   │   ├── avro                             305
@@ -1139,7 +1139,7 @@ hold no source to count.
 │   │   ├── stream                               940
 │   │   └── party                                197
 │   └── platform/
-│       ├── runtime                            88410
+│       ├── runtime                            88567
 │       ├── persist                            41503
 │       │   ├── sqlite                           723
 │       │   ├── rocksdb                          448
@@ -1149,7 +1149,7 @@ hold no source to count.
 │       └── cluster                             5926
 └── test/
     └── core/
-        ├── system-test                        26797
+        ├── system-test                        26794
         └── module                                83
 ```
 
